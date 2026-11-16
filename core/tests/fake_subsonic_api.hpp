@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <utility>
 #include <map>
@@ -21,6 +22,7 @@ public:
     std::map<std::string, apollo::PlaylistWithSongs> playlists;
     bool failing = false;
     std::vector<std::string> calls;
+    std::function<void()> onSimilarSongs;
 
     void ping() override { call("ping"); }
     std::vector<apollo::Artist> getArtists() override { call("getArtists"); return {}; }
@@ -45,6 +47,7 @@ public:
         return {};
     }
     std::vector<apollo::Song> getSimilarSongs(const std::string& id, int count) override {
+        if (onSimilarSongs) onSimilarSongs();
         call("getSimilarSongs:" + id + ":" + std::to_string(count));
         return take(similar, id, count);
     }
