@@ -32,3 +32,7 @@
   built once as `static const` because compiling a regex is the expensive part.
 - Parsing untrusted JSON (lyrics_finder.cpp, `lrclib`): `Json::parse(body, nullptr, false)`
   returns a "discarded" value instead of throwing, then `is_object()`/`is_string()` checks.
+- `key()` limits: only Latin-1 and Latin Extended-A are case-folded (Greek and Cyrillic keep their case);
+  combining marks are kept as letters.
+- ASCII helpers (text.cpp, `apollo::ascii`): `trim`, `isSpace`, `lowerAscii`, `upperAscii`. `<cctype>`
+  follows the C locale, which Qt changes with `setlocale`, so core never calls it.

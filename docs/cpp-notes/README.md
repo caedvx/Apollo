@@ -2,6 +2,8 @@
 
 One file per area, added alongside the code it explains. Each lists the C++ techniques that module uses, why, and where they show up. This file covers the build setup.
 
+Areas: [models](models.md), [eq](eq.md), [lyrics](lyrics.md), [taste](taste.md), [mix](mix.md), [library](library.md). Shared ASCII text helpers are in the lyrics note.
+
 ## CMake
 `CMakeLists.txt` describes targets, not compiler commands. `apollo_core` (core/CMakeLists.txt) is a static library: compiled once, linked into anything that needs it. `target_include_directories(... PUBLIC src)` lets dependants write `#include "apollo/error.hpp"`; PUBLIC means the setting travels with the target.
 

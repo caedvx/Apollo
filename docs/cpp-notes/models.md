@@ -19,5 +19,8 @@
 - `override` on every overriding method makes the compiler reject a signature typo. See
   `core/tests/fake_subsonic_api.hpp`.
 - `const std::string&` parameters avoid copying strings on every call.
-- Designated state in tests: the fake exposes public members (`calls`, `failing`) so a test
+- Public state in tests: the fake exposes public members (`calls`, `failing`) so a test
   can arrange and inspect it directly.
+- Inherited constructors: `struct ApiError : std::runtime_error { using std::runtime_error::runtime_error; };`
+  gives `ApiError` every constructor of its base, so `ApiError{"message"}` works with no code
+  (`core/src/apollo/error.hpp`).
