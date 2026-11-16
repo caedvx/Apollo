@@ -19,6 +19,7 @@ using Json = nlohmann::json;
 
 constexpr const char* baseUrl = "https://lrclib.net/api/";
 constexpr const char* userAgent = "Apollo/1.0 ( https://github.com/caedvx )";
+constexpr std::size_t maxCleanTitleBytes = 1024;
 constexpr int maxAttempts = 3;
 constexpr double durationToleranceSec = 4;
 constexpr double missingDurationSort = 99.0;
@@ -124,7 +125,10 @@ bool isNonAsciiSeparator(char32_t cp) {
 
 char32_t lowerNonAscii(char32_t cp) {
     if (inRange(cp, 0xC0, 0xDE)) return cp + 0x20;
-    if (inRange(cp, 0x100, 0x17F) && cp % 2 == 0) return cp + 1;
+    const bool upperIsEven = inRange(cp, 0x100, 0x137) || inRange(cp, 0x14A, 0x177);
+    const bool upperIsOdd = inRange(cp, 0x139, 0x148) || inRange(cp, 0x179, 0x17E);
+    if ((upperIsEven && cp % 2 == 0) || (upperIsOdd && cp % 2 == 1)) return cp + 1;
+    if (cp == 0x178) return 0xFF;
     return cp;
 }
 
@@ -256,6 +260,7 @@ std::string LyricsFinder::cleanTitle(std::string_view title) {
     static const std::regex dashEdition(R"(\s+-\s+.*(remaster|version|mono|stereo|edit|live|mix).*$)",
                                         std::regex::icase);
     const std::string original(title);
+    if (original.size() > maxCleanTitleBytes) return original;
     auto cleaned = std::regex_replace(original, edition, "");
     cleaned = trim(std::regex_replace(cleaned, dashEdition, ""));
     return cleaned.empty() ? original : cleaned;

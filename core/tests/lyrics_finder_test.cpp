@@ -20,6 +20,7 @@ namespace {
 
 std::string readData(const std::string& name) {
     std::ifstream in(std::string(APOLLO_TEST_DATA_DIR) + "/lrclib/" + name);
+    REQUIRE(in.is_open());
     std::ostringstream out;
     out << in.rdbuf();
     return out.str();
@@ -291,4 +292,17 @@ TEST_CASE("key drops malformed utf-8 without reading past the end") {
     CHECK(LyricsFinder::key("\xFF\xFE" "ab") == "ab");
     CHECK(LyricsFinder::key("x\xE2\x80") == "x");
     CHECK(LyricsFinder::key("") == "");
+}
+
+TEST_CASE("key folds Latin Extended-A case") {
+    CHECK(LyricsFinder::key("Łódź") == LyricsFinder::key("łódź"));
+    CHECK(LyricsFinder::key("łódź") == "łódź");
+    CHECK(LyricsFinder::key("Žižek") == "žižek");
+    CHECK(LyricsFinder::key("Żywiec") == "żywiec");
+    CHECK(LyricsFinder::key("Ÿ") == "ÿ");
+}
+
+TEST_CASE("cleanTitle skips the regex for huge titles") {
+    const std::string huge(100'000, 'a');
+    CHECK(LyricsFinder::cleanTitle(huge) == huge);
 }
