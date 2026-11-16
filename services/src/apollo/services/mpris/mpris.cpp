@@ -19,13 +19,20 @@ namespace {
 QString qs(const std::string& s) { return QString::fromStdString(s); }
 
 QString trackPath(const std::string& id) {
-    // One '_' per code point that is not [A-Za-z0-9_], as the the old app regex does.
+    // One '_' per UTF-16 unit that is not [A-Za-z0-9_], as the the old app regex does (an emoji gives "__").
     QString path = QStringLiteral("/com/caedvx/apollo/track/");
-    for (char32_t c : QString::fromStdString(id).toUcs4()) {
-        bool keep = (c >= U'A' && c <= U'Z') || (c >= U'a' && c <= U'z') || (c >= U'0' && c <= U'9') || c == U'_';
-        path += keep ? QChar(static_cast<char16_t>(c)) : QChar(u'_');
+    if (id.empty()) return path + u'_';  // a path may not end in '/'
+    for (QChar c : QString::fromStdString(id)) {
+        char16_t u = c.unicode();
+        bool keep = (u >= u'A' && u <= u'Z') || (u >= u'a' && u <= u'z') || (u >= u'0' && u <= u'9') || u == u'_';
+        path += keep ? c : QChar(u'_');
     }
     return path;
+}
+
+/// The player's duration once known, else the song's tagged length.
+std::int64_t lengthMs(const PlayerState& s, const Song& song) {
+    return s.durationMs > 0 ? s.durationMs : std::int64_t{song.durationSec.value_or(0)} * 1000;
 }
 
 QString nextConnectionName() {
@@ -64,8 +71,8 @@ Mpris::Mpris(PlayerActions& player, const std::string& busSuffix, CoverUrl cover
 
     connect(&player_, &PlayerActions::stateChanged, this, &Mpris::onStateChanged);
     sendPropertiesChanged({
-        {QStringLiteral("PlaybackStatus"), playbackStatus()},
-        {QStringLiteral("Metadata"), metadata()},
+        {QStringLiteral("PlaybackStatus"), playbackStatus(s)},
+        {QStringLiteral("Metadata"), metadata(s)},
         {QStringLiteral("CanGoNext"), true},
         {QStringLiteral("CanGoPrevious"), true},
     });
@@ -80,21 +87,18 @@ Mpris::~Mpris() {
     QDBusConnection::disconnectFromBus(connectionName_);
 }
 
-QString Mpris::playbackStatus() const {
-    PlayerState s = player_.state();
+QString Mpris::playbackStatus(const PlayerState& s) const {
     if (!s.current()) return QStringLiteral("Stopped");
     return s.playing ? QStringLiteral("Playing") : QStringLiteral("Paused");
 }
 
-QVariantMap Mpris::metadata() const {
-    PlayerState s = player_.state();
+QVariantMap Mpris::metadata(const PlayerState& s) const {
     const Song* song = s.current();
     if (!song) return {{QStringLiteral("mpris:trackid"), QVariant::fromValue(QDBusObjectPath(NO_TRACK))}};
-    std::int64_t lengthMs = s.durationMs > 0 ? s.durationMs : std::int64_t{song->durationSec.value_or(0)} * 1000;
     QVariantMap m{
         {QStringLiteral("mpris:trackid"), QVariant::fromValue(QDBusObjectPath(trackPath(song->id)))},
         {QStringLiteral("xesam:title"), qs(song->title)},
-        {QStringLiteral("mpris:length"), QVariant::fromValue(qlonglong{lengthMs * 1000})},
+        {QStringLiteral("mpris:length"), QVariant::fromValue(qlonglong{lengthMs(s, *song) * 1000})},
     };
     if (song->artist) m[QStringLiteral("xesam:artist")] = QStringList{qs(*song->artist)};
     if (song->album) m[QStringLiteral("xesam:album")] = qs(*song->album);
@@ -125,8 +129,8 @@ void Mpris::onStateChanged() {
     lastPlaying_ = s.playing;
     lastDurationMs_ = s.durationMs;
     sendPropertiesChanged({
-        {QStringLiteral("PlaybackStatus"), playbackStatus()},
-        {QStringLiteral("Metadata"), metadata()},
+        {QStringLiteral("PlaybackStatus"), playbackStatus(s)},
+        {QStringLiteral("Metadata"), metadata(s)},
         {QStringLiteral("CanGoNext"), true},
         {QStringLiteral("CanGoPrevious"), true},
     });
@@ -143,9 +147,26 @@ MprisRootAdaptor::MprisRootAdaptor(Mpris* mpris) : QDBusAbstractAdaptor(mpris), 
 
 MprisPlayerAdaptor::MprisPlayerAdaptor(Mpris* mpris) : QDBusAbstractAdaptor(mpris), mpris_(mpris) {}
 
+bool Mpris::isCurrentTrack(const PlayerState& s, const QString& path) const {
+    const Song* song = s.current();
+    return song && trackPath(song->id) == path;
+}
+
+std::int64_t Mpris::currentLengthMs(const PlayerState& s) const {
+    const Song* song = s.current();
+    return song ? lengthMs(s, *song) : 0;
+}
+
+QString MprisPlayerAdaptor::playbackStatus() const { return mpris_->playbackStatus(mpris_->player().state()); }
+
+QVariantMap MprisPlayerAdaptor::metadata() const { return mpris_->metadata(mpris_->player().state()); }
+
 double MprisPlayerAdaptor::volume() const { return mpris_->player().state().volume / 100.0; }
 
-void MprisPlayerAdaptor::setVolume(double v) { mpris_->player().setVolume(static_cast<int>(std::lround(v * 100))); }
+void MprisPlayerAdaptor::setVolume(double v) {
+    if (!std::isfinite(v)) return;
+    mpris_->player().setVolume(static_cast<int>(std::lround(std::clamp(v, 0.0, 1.0) * 100)));
+}
 
 qlonglong MprisPlayerAdaptor::position() const { return mpris_->player().state().positionMs * 1000; }
 
@@ -154,17 +175,20 @@ void MprisPlayerAdaptor::Next() { mpris_->player().next(); }
 void MprisPlayerAdaptor::Previous() { mpris_->player().previous(); }
 
 void MprisPlayerAdaptor::Pause() {
-    if (mpris_->player().state().playing) mpris_->player().toggle();
+    PlayerActions& p = mpris_->player();
+    if (p.state().playing) p.toggle();
 }
 
 void MprisPlayerAdaptor::PlayPause() { mpris_->player().toggle(); }
 
 void MprisPlayerAdaptor::Stop() {
-    if (mpris_->player().state().playing) mpris_->player().toggle();
+    PlayerActions& p = mpris_->player();
+    if (p.state().playing) p.toggle();
 }
 
 void MprisPlayerAdaptor::Play() {
-    if (!mpris_->player().state().playing) mpris_->player().toggle();
+    PlayerActions& p = mpris_->player();
+    if (!p.state().playing) p.toggle();
 }
 
 void MprisPlayerAdaptor::Seek(qlonglong offset) {
@@ -172,8 +196,14 @@ void MprisPlayerAdaptor::Seek(qlonglong offset) {
     p.seek(std::max<std::int64_t>(0, p.state().positionMs + offset / 1000));
 }
 
-void MprisPlayerAdaptor::SetPosition(const QDBusObjectPath&, qlonglong position) {
-    mpris_->player().seek(position / 1000);
+void MprisPlayerAdaptor::SetPosition(const QDBusObjectPath& trackId, qlonglong position) {
+    // MPRIS: ignore a stale track id and positions outside [0, length].
+    PlayerActions& p = mpris_->player();
+    PlayerState s = p.state();
+    if (!mpris_->isCurrentTrack(s, trackId.path()) || position < 0) return;
+    std::int64_t length = mpris_->currentLengthMs(s);
+    if (length > 0 && position > length * 1000) return;
+    p.seek(position / 1000);
 }
 
 }  // namespace apollo::services

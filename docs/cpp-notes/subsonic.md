@@ -12,6 +12,9 @@
   "any callable"; the return type is deduced from the lambda.
 - `Json::parse(body, nullptr, false)` (`decode`): no throw on bad text, returns a discarded value
   that fails `is_object()`. The envelope is checked before anything reads it.
+- Range-checked numbers (`wholeNumber`, `toInt`): `get<int>()` on a double that doesn't fit is
+  undefined behaviour. The helper accepts integers in range and floats with no fraction (`180.0`),
+  and throws `json::out_of_range` otherwise, which `parsed` turns into `ApiError`.
 - DTOs folded into functions (subsonic_dto.cpp): the old app needs `@Serializable` classes then
   `toModel()`; here each `song(json)` builds the core struct directly with designated
   initialisers (`.id = ..., .title = ...`), which must follow declaration order and make every
@@ -21,7 +24,8 @@
   the C++ stand-in for the old app's `String?`.
 - Injected randomness (`SaltSource`, a `std::function<std::string()>`): production uses
   `QRandomGenerator::system()`; a test passes a counter lambda to check which salt goes where
-  (image salt fixed per instance, a fresh one per request and stream URL).
+  (image salt fixed per instance, a fresh one per request and stream URL). Requests run on several
+  workers, so the source must be thread-safe; the test counter is a `std::atomic<int>`.
 - Qt stays in the .cpp: `QCryptographicHash` for MD5, `QRandomGenerator` for salts. The header
   speaks `std::string` and core structs; `nlohmann/json_fwd.hpp` declares `json` without the
   full parser for the private `call()` return type.

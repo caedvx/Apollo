@@ -37,10 +37,13 @@ public:
     bool registered() const { return registered_; }
     std::string busName() const { return busName_.toStdString(); }
 
-    // Read by the D-Bus adaptors.
+    // Read by the D-Bus adaptors, from one state snapshot per call.
     PlayerActions& player() { return player_; }
-    QString playbackStatus() const;
-    QVariantMap metadata() const;
+    QString playbackStatus(const PlayerState& s) const;
+    QVariantMap metadata(const PlayerState& s) const;
+    bool isCurrentTrack(const PlayerState& s, const QString& trackPath) const;
+    /// Length of the current track in ms, 0 when unknown or nothing is loaded.
+    std::int64_t currentLengthMs(const PlayerState& s) const;
     bool canRaise() const { return static_cast<bool>(raise_); }
     bool canQuit() const { return static_cast<bool>(quit_); }
     void raise() const;

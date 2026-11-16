@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "apollo/services/subsonic/subsonic_dto.hpp"
 
+#include <cmath>
+#include <limits>
 #include <optional>
 #include <string>
 
@@ -29,7 +31,7 @@ std::optional<std::string> optString(const Json& j, std::string_view key) {
 std::optional<int> optInt(const Json& j, std::string_view key) {
     const Json* v = field(j, key);
     if (!v) return std::nullopt;
-    return v->get<int>();
+    return toInt(*v);
 }
 
 std::string stringOr(const Json& j, std::string_view key, std::string fallback) {
@@ -56,6 +58,34 @@ std::optional<std::string> musicBrainzId(const Json& j) {
 }
 
 }  // namespace
+
+std::int64_t wholeNumber(const Json& v, std::int64_t min, std::int64_t max) {
+    if (v.is_number_unsigned()) {
+        auto n = v.get<std::uint64_t>();
+        if (max >= 0 && n <= static_cast<std::uint64_t>(max)) return static_cast<std::int64_t>(n);
+    } else if (v.is_number_integer()) {
+        auto n = v.get<std::int64_t>();
+        if (n >= min && n <= max) return n;
+    } else if (v.is_number_float()) {
+        double d = v.get<double>();
+        // max + 1.0 rather than max: for int64 max the double rounds up to 2^63, which is already out of range.
+        bool whole = std::isfinite(d) && d == std::trunc(d);
+        if (whole && d >= static_cast<double>(min) && d < static_cast<double>(max) + 1.0) {
+            return static_cast<std::int64_t>(d);
+        }
+    } else {
+        throw Json::type_error::create(302, "type must be number, but is " + std::string(v.type_name()), &v);
+    }
+    throw Json::out_of_range::create(406, "number " + v.dump() + " is not a whole number in range", &v);
+}
+
+int toInt(const Json& v) {
+    return static_cast<int>(wholeNumber(v, std::numeric_limits<int>::min(), std::numeric_limits<int>::max()));
+}
+
+std::int64_t toInt64(const Json& v) {
+    return wholeNumber(v, std::numeric_limits<std::int64_t>::min(), std::numeric_limits<std::int64_t>::max());
+}
 
 Song song(const Json& j) {
     return Song{

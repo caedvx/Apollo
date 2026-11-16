@@ -2,6 +2,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <atomic>
 #include <fstream>
 #include <iterator>
 #include <memory>
@@ -247,7 +248,8 @@ TEST_CASE("HTTP errors and broken JSON become ApiError", "[subsonic]") {
 
 TEST_CASE("injected salt drives the token", "[subsonic]") {
     Api api("getAlbum");
-    int n = 0;
+    // SaltSource must be thread-safe, so the counter is atomic.
+    std::atomic<int> n = 0;
     SubsonicClient client(api.server.url(), "Yuru", "pw", [&] { return "salt" + std::to_string(n++); });
     // Salts 0 and 1 go to the image and aligner salts in the constructor.
     auto auth = client.authParams();
@@ -270,4 +272,18 @@ TEST_CASE("model mapping: starred presence, blank musicBrainzId, zero rating", "
     REQUIRE(s.starred);
     REQUIRE(s.musicBrainzId == std::nullopt);
     REQUIRE(s.userRating == std::nullopt);
+}
+
+TEST_CASE("numbers out of int range become ApiError, whole floats are accepted", "[subsonic]") {
+    // The requested id is the duration the fake server answers with.
+    FakeHttpServer server([](const FakeRequest& r) {
+        return FakeResponse{.status = 200,
+                            .body = R"({"subsonic-response":{"status":"ok","song":{"id":"s1","duration":)" +
+                                    r.param("id") + "}}}"};
+    });
+    SubsonicClient client(server.url(), "Yuru", "pw");
+    REQUIRE_THROWS_AS(client.getSong("1e300"), ApiError);
+    REQUIRE_THROWS_AS(client.getSong("3000000000"), ApiError);
+    REQUIRE_THROWS_AS(client.getSong("180.5"), ApiError);
+    REQUIRE(client.getSong("180.0").durationSec == 180);
 }

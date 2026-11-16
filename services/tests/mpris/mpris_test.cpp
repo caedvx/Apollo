@@ -12,6 +12,7 @@
 #include <QStringList>
 #include <QVariantMap>
 #include <functional>
+#include <limits>
 #include <optional>
 #include <string>
 #include <vector>
@@ -189,6 +190,58 @@ TEST_CASE("root properties, cover URL and raise", "[mpris]") {
     REQUIRE(meta.value("mpris:artUrl").toString() == "http://art/al-1");
     REQUIRE(meta.value("mpris:length").toLongLong() == 259'000'000);
     REQUIRE(meta.value("mpris:trackid").value<QDBusObjectPath>().path() == "/com/caedvx/apollo/track/tr_1__");
+}
+
+QString trackIdFor(FakePlayer& player, const std::string& id) {
+    PlayerState s = player.state();
+    s.queue.at(0).id = id;
+    player.setState(s);
+    return metadata().value("mpris:trackid").value<QDBusObjectPath>().path();
+}
+
+TEST_CASE("track ids map per UTF-16 unit and are never empty", "[mpris]") {
+    if (noBus()) SKIP("no D-Bus session bus available");
+    FakePlayer player;
+    Mpris mpris(player, uniqueSuffix());
+    REQUIRE(mpris.registered());
+
+    // U+1F3B5 is one code point but two UTF-16 units, so it becomes "__" like the the old app regex.
+    REQUIRE(trackIdFor(player, "a\U0001F3B5b") == "/com/caedvx/apollo/track/a__b");
+    REQUIRE(trackIdFor(player, "") == "/com/caedvx/apollo/track/_");
+}
+
+TEST_CASE("volume writes are clamped and non-finite ones ignored", "[mpris]") {
+    if (noBus()) SKIP("no D-Bus session bus available");
+    FakePlayer player;
+    Mpris mpris(player, uniqueSuffix());
+    REQUIRE(mpris.registered());
+
+    auto setVolume = [](double v) {
+        call(QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Set"),
+             {QString(Mpris::PLAYER_IFACE), QStringLiteral("Volume"), QVariant::fromValue(QDBusVariant(v))});
+    };
+    setVolume(2.5);
+    setVolume(-1.0);
+    setVolume(std::numeric_limits<double>::quiet_NaN());
+    setVolume(std::numeric_limits<double>::infinity());
+    REQUIRE(player.calls == std::vector<std::string>{"volume:100", "volume:0"});
+}
+
+TEST_CASE("SetPosition ignores a stale track id and out-of-range positions", "[mpris]") {
+    if (noBus()) SKIP("no D-Bus session bus available");
+    FakePlayer player;
+    Mpris mpris(player, uniqueSuffix());
+    REQUIRE(mpris.registered());
+
+    auto setPosition = [](const char* path, qlonglong us) {
+        call(Mpris::PLAYER_IFACE, QStringLiteral("SetPosition"),
+             {QVariant::fromValue(QDBusObjectPath(path)), QVariant::fromValue(us)});
+    };
+    setPosition("/com/caedvx/apollo/track/other", 1'000'000);
+    setPosition("/com/caedvx/apollo/track/s1", -1);
+    setPosition("/com/caedvx/apollo/track/s1", 259'000'001);
+    setPosition("/com/caedvx/apollo/track/s1", 259'000'000);
+    REQUIRE(player.calls == std::vector<std::string>{"seek:259000"});
 }
 
 TEST_CASE("state changes emit PropertiesChanged", "[mpris]") {

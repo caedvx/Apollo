@@ -64,11 +64,11 @@ class MprisPlayerAdaptor : public QDBusAbstractAdaptor {
 public:
     explicit MprisPlayerAdaptor(Mpris* mpris);
 
-    QString playbackStatus() const { return mpris_->playbackStatus(); }
+    QString playbackStatus() const;
     QString loopStatus() const { return QStringLiteral("None"); }
     double rate() const { return 1.0; }
     bool shuffle() const { return false; }
-    QVariantMap metadata() const { return mpris_->metadata(); }
+    QVariantMap metadata() const;
     double volume() const;
     void setVolume(double v);
     qlonglong position() const;

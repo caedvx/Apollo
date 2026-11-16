@@ -16,8 +16,12 @@
   and volume so it only fires when they move (the old app's `distinctUntilChanged`).
 - `std::function` injection (`CoverUrl`, raise, quit): the caller decides what a cover URL is and
   what raising means; an empty function is testable with `static_cast<bool>`.
-- `QString::toUcs4()` (trackPath): iterate code points, not UTF-8 bytes, so a non-ASCII id
-  gives one `_` per character like the the old app regex.
+- Iterating a `QString` (trackPath) walks UTF-16 units, the same units the old app's regex sees, so an
+  emoji (two units) gives `__`. An empty id becomes `.../track/_`: a D-Bus path may not end in `/`.
+- One snapshot per call: `player().state()` copies the whole queue, so each entry point takes it
+  once and passes `const PlayerState&` to `playbackStatus`/`metadata`.
+- Spec edge cases: `setVolume` drops NaN/inf and `std::clamp`s to [0, 1]; `SetPosition` ignores
+  a track id that isn't the current one and positions outside [0, length].
 - Tests (tests/mpris): the service and client share the main thread, so calls use
   `QDBus::BlockWithGui`, which spins the event loop while waiting instead of deadlocking.
   Signals are caught by a small `Q_OBJECT` recorder; a `.cpp` with `Q_OBJECT` needs

@@ -25,7 +25,8 @@ struct SubsonicError : ApiError {
 /// Executor worker, never from the UI thread.
 class SubsonicClient : public SubsonicApi {
 public:
-    /// Returns a fresh random salt each call; tests inject a predictable one.
+    /// Returns a fresh random salt each call; tests inject a predictable one. Must be thread-safe: every request
+    /// draws a salt, and requests run on several Executor workers at once.
     using SaltSource = std::function<std::string()>;
 
     SubsonicClient(std::string serverUrl, std::string user, std::string password, SaltSource salt = {},

@@ -108,7 +108,8 @@ Json decode(const std::string& method, const HttpReply& reply) {
     if (response.value("status", std::string{}) != "ok") {
         const Json& error = child(response, "error");
         if (!error.is_object()) throw SubsonicError(-1, "Subsonic call " + method + " failed");
-        int code = error.value("code", -1);
+        const Json& rawCode = child(error, "code");
+        int code = rawCode.is_null() ? -1 : dto::toInt(rawCode);
         std::string message = error.value("message", std::string{});
         throw SubsonicError(code, message);
     }
@@ -327,7 +328,7 @@ std::optional<Lyrics> SubsonicClient::getLyrics(const std::string& songId) {
         for (const Json& line : dto::list(*best, "line")) {
             std::optional<std::int64_t> start;
             if (lyrics.synced && line.contains("start") && !line["start"].is_null()) {
-                start = line["start"].get<std::int64_t>();
+                start = dto::toInt64(line["start"]);
             }
             std::string text{ascii::trim(line.value("value", std::string{}))};
             lyrics.lines.push_back(LyricLine{.startMs = start, .text = std::move(text), .words = std::nullopt});
