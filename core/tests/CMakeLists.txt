@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 include(Catch)
 
 add_executable(apollo_core_tests
