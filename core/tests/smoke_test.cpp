@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <string>
 #include <vector>
@@ -20,8 +21,8 @@ TEST_CASE("fake_api_logs_calls") {
     REQUIRE(result.size() == 50);
     REQUIRE(result.front().id == "s1");
     REQUIRE(api.calls == std::vector<std::string>{"getSimilarSongs:t1:50"});
+    REQUIRE_THROWS_WITH(api.getSong("missing"), "not found: missing");
+    REQUIRE_THROWS_WITH(api.getAlbum("missing"), "not found: missing");
     api.failing = true;
     REQUIRE_THROWS_AS(api.getSimilarSongs("t1", 50), apollo::ApiError);
-    REQUIRE_THROWS_AS(api.getSong("missing"), apollo::ApiError);
-    REQUIRE_THROWS_AS(api.getAlbum("missing"), apollo::ApiError);
 }
