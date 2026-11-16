@@ -113,3 +113,29 @@ TEST_CASE("output watcher without a default sink has no output", "[output_watche
     OutputWatcher watcher(shared, options);
     REQUIRE_FALSE(watcher.outputId());
 }
+
+TEST_CASE("output watcher survives close() from a slot on its own signal", "[output_watcher]") {
+    int calls = 0;
+    auto config = [&calls] {
+        Config c;
+        c.exclusiveDevice = "hw:" + std::to_string(calls++);
+        return c;
+    };
+    OutputWatcher::Options options;
+    options.retry = 100ms;
+    options.subscribeCommand = {"sh", "-c", "echo \"Event 'change' on server #1\""};
+    OutputWatcher watcher(config, options);
+
+    int seen = 0;
+    QObject::connect(&watcher, &OutputWatcher::outputChanged, [&] {
+        ++seen;
+        watcher.close();
+    });
+    REQUIRE(waitFor([&] { return seen > 0; }));
+    spin(400ms);
+    REQUIRE(seen == 1);
+}
+
+TEST_CASE("output id is a registered metatype for queued connections", "[output_watcher]") {
+    REQUIRE(QMetaType::fromType<std::optional<std::string>>().isRegistered());
+}

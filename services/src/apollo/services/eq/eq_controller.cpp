@@ -2,6 +2,7 @@
 #include "apollo/services/eq/eq_controller.hpp"
 
 #include <algorithm>
+#include <exception>
 #include <utility>
 
 #include "apollo/eq/eq_json.hpp"
@@ -13,6 +14,9 @@ namespace {
 std::optional<std::string> idOf(const std::optional<EqProfile>& p) {
     return p ? std::optional<std::string>(p->id) : std::nullopt;
 }
+
+const QString SETTINGS_FAILED = QStringLiteral("Couldn't save EQ settings");
+const QString PROFILE_FAILED = QStringLiteral("Couldn't save EQ profile");
 
 // EqProfile has no operator==; its JSON form covers every field.
 bool same(const std::optional<EqProfile>& a, const std::optional<EqProfile>& b) {
@@ -57,7 +61,20 @@ void EqController::refresh(bool announce) {
     active_ = now;
     if (changed) emit activeChanged();
     sink_.setEq(enabled_ ? now : std::nullopt, autoPreamp_);
-    if (announce && idOf(now) != before) emit notice(now ? "EQ: " + now->name : "EQ: off for this output");
+    if (announce && idOf(now) != before) {
+        emit notice(now ? QStringLiteral("EQ: ") + QString::fromStdString(now->name) : QStringLiteral("EQ: off for this output"));
+    }
+}
+
+// Runs a write to disk; a failure becomes a notice instead of escaping into the UI's event loop.
+bool EqController::attempt(const QString& failure, const std::function<void()>& action) {
+    try {
+        action();
+        return true;
+    } catch (const std::exception&) {
+        emit notice(failure);
+        return false;
+    }
 }
 
 void EqController::reload() {
@@ -80,7 +97,7 @@ void EqController::setEnabled(bool on) {
     }
     Config c = config_();
     c.eqEnabled = on;
-    saveConfig_(c);
+    attempt(SETTINGS_FAILED, [&] { saveConfig_(c); });
     refresh();
 }
 
@@ -91,7 +108,7 @@ void EqController::setAutoPreamp(bool on) {
     }
     Config c = config_();
     c.eqAutoPreamp = on;
-    saveConfig_(c);
+    attempt(SETTINGS_FAILED, [&] { saveConfig_(c); });
     refresh();
 }
 
@@ -103,19 +120,19 @@ void EqController::bindToCurrentOutput(const std::optional<std::string>& id) {
     } else {
         c.eqBindings.erase(*outputId_);
     }
-    saveConfig_(c);
+    attempt(SETTINGS_FAILED, [&] { saveConfig_(c); });
     refresh();
 }
 
 void EqController::setDefault(const std::optional<std::string>& id) {
     Config c = config_();
     c.eqDefaultProfileId = id;
-    saveConfig_(c);
+    attempt(SETTINGS_FAILED, [&] { saveConfig_(c); });
     refresh();
 }
 
 void EqController::update(const EqProfile& profile) {
-    store_.save(profile);
+    if (!attempt(PROFILE_FAILED, [&] { store_.save(profile); })) return;
     for (EqProfile& p : profiles_) {
         if (p.id == profile.id) p = profile;
     }
@@ -126,19 +143,19 @@ void EqController::update(const EqProfile& profile) {
 std::optional<EqProfile> EqController::importText(const std::string& text, const std::string& name) {
     auto p = EqProfile::parse(text, name);
     if (!p) return std::nullopt;
-    store_.save(*p);
+    if (!attempt(PROFILE_FAILED, [&] { store_.save(*p); })) return std::nullopt;
     reload();
     return p;
 }
 
 void EqController::rename(const std::string& id, const std::string& name) {
-    store_.rename(id, name);
+    if (!attempt(PROFILE_FAILED, [&] { store_.rename(id, name); })) return;
     reload();
     refresh();
 }
 
 void EqController::duplicate(const std::string& id) {
-    store_.duplicate(id);
+    if (!attempt(PROFILE_FAILED, [&] { store_.duplicate(id); })) return;
     reload();
 }
 
@@ -147,7 +164,7 @@ void EqController::remove(const std::string& id) {
     Config c = config_();
     std::erase_if(c.eqBindings, [&](const auto& binding) { return binding.second == id; });
     if (c.eqDefaultProfileId == id) c.eqDefaultProfileId.reset();
-    saveConfig_(c);
+    attempt(SETTINGS_FAILED, [&] { saveConfig_(c); });
     reload();
     refresh();
 }

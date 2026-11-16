@@ -5,6 +5,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -87,4 +88,17 @@ TEST_CASE("eq store missing dir and missing ids", "[eq_store]") {
     store.rename("nope", "x");
     REQUIRE(store.list().empty());
     REQUIRE_THROWS_AS(store.duplicate("nope"), std::runtime_error);
+}
+
+TEST_CASE("eq store skips and refuses ids that aren't safe file names", "[eq_store]") {
+    QTemporaryDir tmp;
+    EqStore store(pathOf(tmp) / "eq");
+    store.save(profile("Good"));
+    EqProfile evil = profile("Evil");
+    evil.id = "../escape";
+    std::ofstream(pathOf(tmp) / "eq" / "evil.json") << profileToJson(evil);
+    REQUIRE(names(store.list()) == std::vector<std::string>{"Good"});
+    REQUIRE_FALSE(store.get("../escape"));
+    REQUIRE_THROWS_AS(store.save(evil), std::invalid_argument);
+    REQUIRE_FALSE(std::filesystem::exists(pathOf(tmp) / "escape.json"));
 }

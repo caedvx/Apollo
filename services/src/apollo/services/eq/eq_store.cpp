@@ -26,6 +26,14 @@ std::optional<std::string> readFile(const fs::path& path) {
     return std::move(buffer).str();
 }
 
+// The id becomes a file name, so "../x" or "a/b" must never get that far.
+bool safeId(const std::string& id) {
+    if (id.empty()) return false;
+    return std::ranges::all_of(id, [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-';
+    });
+}
+
 // the old app's lowercase() then String comparison: Unicode lowercasing, UTF-16 code unit order.
 QString sortKey(const EqProfile& p) { return QString::fromStdString(p.name).toLower(); }
 
@@ -37,11 +45,16 @@ std::vector<EqProfile> EqStore::list() const {
     std::vector<EqProfile> out;
     std::error_code ec;
     if (!fs::is_directory(dir_, ec)) return out;
-    for (const fs::directory_entry& entry : fs::directory_iterator(dir_, ec)) {
-        if (entry.path().extension() != ".json" || !entry.is_regular_file(ec)) continue;
+    // The range-for form would throw if reading the next entry failed; increment(ec) reports it instead.
+    fs::directory_iterator it(dir_, ec);
+    for (; !ec && it != fs::directory_iterator(); it.increment(ec)) {
+        const fs::directory_entry& entry = *it;
+        std::error_code fileEc;
+        if (entry.path().extension() != ".json" || !entry.is_regular_file(fileEc)) continue;
         auto text = readFile(entry.path());
         if (!text) continue;
-        if (auto p = profileFromJson(*text)) out.push_back(std::move(*p));
+        auto p = profileFromJson(*text);
+        if (p && safeId(p->id)) out.push_back(std::move(*p));
     }
     std::ranges::stable_sort(out, [](const EqProfile& a, const EqProfile& b) { return sortKey(a) < sortKey(b); });
     return out;
@@ -55,6 +68,7 @@ std::optional<EqProfile> EqStore::get(const std::string& id) const {
 }
 
 void EqStore::save(const EqProfile& profile) const {
+    if (!safeId(profile.id)) throw std::invalid_argument("Bad EQ profile id " + profile.id);
     fs::create_directories(dir_);
     fs::path target = dir_ / (profile.id + ".json");
     fs::path tmp = dir_ / (profile.id + ".json.tmp");
@@ -70,6 +84,7 @@ void EqStore::save(const EqProfile& profile) const {
 }
 
 void EqStore::remove(const std::string& id) const {
+    if (!safeId(id)) return;
     std::error_code ec;
     fs::remove(dir_ / (id + ".json"), ec);
 }

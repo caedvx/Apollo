@@ -25,7 +25,8 @@ public:
                       const std::string& appName, std::function<bool(int)> onRelease);
     ~ReservationHolder() override;
 
-    /// Takes the name, asking a current owner to release it when ours is the higher priority.
+    /// Takes the name, asking a current owner to release it when ours is the higher priority. Every bus call
+    /// gives up after 2 s.
     std::expected<void, std::string> acquire();
     void release();
 
@@ -35,10 +36,12 @@ public:
     QString applicationName() const { return appName_; }
 
 public slots:
+    /// Asks onRelease when the caller's priority is higher; when it agrees, our name is released.
     bool RequestRelease(int priority);
 
 private:
     std::expected<bool, std::string> requestName(unsigned flags);
+    void releaseName();
 
     QDBusConnection connection_;
     std::string busName_;

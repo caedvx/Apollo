@@ -113,6 +113,12 @@ TEST_CASE("eq json rejects what the JSON library rejects", "[eq_json]") {
     REQUIRE_FALSE(profileFromJson(R"({"id":1,"name":"n","left":{"preampDb":0,"filters":[]},"right":null})"));
 }
 
+TEST_CASE("eq json rejects numbers too big for a double", "[eq_json]") {
+    REQUIRE_FALSE(profileFromJson(R"({"id":"a","name":"n","left":{"preampDb":1e400,"filters":[]},"right":null})"));
+    REQUIRE_FALSE(profileFromJson(
+        R"({"id":"a","name":"n","left":{"preampDb":0,"filters":[{"type":"PEAK","fc":-1e400,"gainDb":1,"q":1}]},"right":null})"));
+}
+
 TEST_CASE("eq json escapes names like the JSON library", "[eq_json]") {
     EqProfile p{"id", "a\\b\n\t\x01", EqChannel{1.5, {}}, std::nullopt};
     std::string text = profileToJson(p);

@@ -23,3 +23,12 @@
   `QTimer::singleShot`. A sequence number (`latestQuery_`) drops answers from stale queries.
 - Pure functions in a namespace (`output_watcher::isOutputEvent`, `parseDefaultSink`,
   `outputIdFor`) keep the parsing testable without pactl; tests swap the commands via `Options`.
+- `directory_iterator::increment(ec)` (eq_store.cpp): the range-for form throws if the next entry
+  can't be read; a manual loop with an `error_code` just stops. Ids are checked against
+  `[A-Za-z0-9-]+` with `std::ranges::all_of` before they become file names.
+- `try`/`catch (const std::exception&)` in one helper (`EqController::attempt`): a failed write
+  becomes a `notice` signal; an exception must never unwind through Qt's event loop.
+- Signal types: `QString` for `notice`; `std::optional<std::string>` for `outputChanged` is made
+  known to Qt with `Q_DECLARE_METATYPE` + `qRegisterMetaType` so queued connections can copy it.
+- Reentrancy: a slot on `outputChanged` may call `close()` while one of the subscriber's own
+  signals is running, so `close()` uses `deleteLater()` and each handler keeps its own pointer.

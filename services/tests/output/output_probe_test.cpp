@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <catch2/catch_test_macros.hpp>
 
+#include <QElapsedTimer>
+
 #include <algorithm>
 
 #include "apollo/services/output/alsa_devices.hpp"
 #include "apollo/services/output/hw_params.hpp"
 #include "apollo/services/output/pipewire_check.hpp"
+#include "apollo/services/output/run_command.hpp"
 
 using namespace apollo::services;
 
@@ -73,4 +76,16 @@ TEST_CASE("sink card from pactl json", "[output]") {
     REQUIRE(hw_params::sinkCard(json, "alsa_output.pci.hdmi") == std::pair{1, 3});
     REQUIRE_FALSE(hw_params::sinkCard(json, "missing"));
     REQUIRE_FALSE(hw_params::sinkCard("not json", "missing"));
+}
+
+TEST_CASE("run command returns output, fails on non-zero exit and gives up after 5 s", "[output]") {
+    REQUIRE(runCommand({"sh", "-c", "echo out; echo err >&2"}) == "out\nerr\n");
+    REQUIRE_FALSE(runCommand({"false"}));
+    REQUIRE_FALSE(runCommand({"/nonexistent/apollo-command"}));
+    REQUIRE_FALSE(runCommand({}));
+
+    QElapsedTimer clock;
+    clock.start();
+    REQUIRE_FALSE(runCommand({"sleep", "30"}));
+    REQUIRE(clock.elapsed() < 7000);
 }

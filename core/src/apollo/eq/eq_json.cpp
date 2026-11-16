@@ -83,10 +83,13 @@ void writeChannel(std::string& out, const EqChannel& c, int level) {
     out += "\n" + indent(level) + "}";
 }
 
+// A literal too big for a double (1e400) parses as infinity, which the JSON library rejects and number() can't print.
 std::optional<double> numberField(const Json& j, const char* key) {
     auto it = j.find(key);
     if (it == j.end() || !it->is_number()) return std::nullopt;
-    return it->get<double>();
+    double value = it->get<double>();
+    if (!std::isfinite(value)) return std::nullopt;
+    return value;
 }
 
 std::optional<EqFilter> filterFromJson(const Json& j) {

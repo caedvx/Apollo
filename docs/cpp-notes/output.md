@@ -5,7 +5,8 @@
 - Pure parsers plus thin runners: `parse*`/`warnings`/`sinkCard` take strings and are tested on
   fixed text; `list`, `current`, `read`, `probe` only fetch that text from a command or /proc.
 - `QProcess` (run_command.cpp): `MergedChannels` joins stderr into stdout like the old app's
-  `redirectErrorStream`; `waitForFinished(5000)` then `kill()` gives the 5 s limit.
+  `redirectErrorStream`; a `QElapsedTimer` gives start + finish one 5 s budget, then `kill()`
+  and a bounded wait.
 - `std::regex` with raw strings `R"(...)"`; `static const` compiles each pattern once.
   `sregex_iterator` walks every match (`parseVolume` keeps the lowest), `sregex_token_iterator`
   with `-1` splits on the pattern (`parseAllowedRates`). the old app's MULTILINE `^` becomes a
@@ -27,3 +28,6 @@
   forward-declared `ReservationHolder` in a `unique_ptr` keeps Qt out of its header.
 - Threads in the test: QtDBus delivers a call on the receiving object's thread. The fake owner is
   moved to its own `QThread` so it can answer while the test thread blocks in `acquire()`.
+- Every bus call passes a 2 s timeout to `QDBusConnection::call` instead of the 25 s default.
+  `RequestRelease` catches anything `onRelease` throws (`catch (...)`), since an exception must
+  not unwind into QtDBus, and on agreeing releases our own name as ReserveDevice1 expects.

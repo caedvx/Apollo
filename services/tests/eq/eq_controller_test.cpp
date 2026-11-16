@@ -4,6 +4,7 @@
 #include <QTemporaryDir>
 
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -34,6 +35,7 @@ struct Fixture {
     FakeSink sink;
     Config config;
     std::vector<std::string> notices;
+    bool saveFails = false;
     EqProfile hd = profile("HD600");
     EqProfile iem = profile("IEM");
 
@@ -47,8 +49,13 @@ struct Fixture {
 
     std::unique_ptr<EqController> make(std::optional<std::string> output) {
         auto eq = std::make_unique<EqController>(
-            store, sink, std::move(output), [this] { return config; }, [this](const Config& c) { config = c; });
-        QObject::connect(eq.get(), &EqController::notice, [this](const std::string& n) { notices.push_back(n); });
+            store, sink, std::move(output), [this] { return config; },
+            [this](const Config& c) {
+                if (saveFails) throw std::runtime_error("disk full");
+                config = c;
+            });
+        QObject::connect(eq.get(), &EqController::notice,
+                         [this](const QString& n) { notices.push_back(n.toStdString()); });
         return eq;
     }
 };
@@ -188,5 +195,23 @@ TEST_CASE("eq controller ignores text that isn't AutoEq", "[eq_controller]") {
     Fixture f;
     auto eq = f.make(std::nullopt);
     REQUIRE_FALSE(eq->importText("hello", "Bad"));
+    REQUIRE(eq->profiles().size() == 2);
+}
+
+TEST_CASE("eq controller turns failed writes into notices", "[eq_controller]") {
+    Fixture f;
+    auto eq = f.make(std::nullopt);
+    f.saveFails = true;
+    REQUIRE_NOTHROW(eq->setEnabled(false));
+    REQUIRE_NOTHROW(eq->setDefault(f.iem.id));
+    REQUIRE(f.config.eqEnabled);
+    REQUIRE(f.notices == std::vector<std::string>{"Couldn't save EQ settings", "Couldn't save EQ settings"});
+
+    f.notices.clear();
+    REQUIRE_NOTHROW(eq->duplicate("missing"));
+    EqProfile bad = f.hd;
+    bad.id = "../bad";
+    REQUIRE_NOTHROW(eq->update(bad));
+    REQUIRE(f.notices == std::vector<std::string>{"Couldn't save EQ profile", "Couldn't save EQ profile"});
     REQUIRE(eq->profiles().size() == 2);
 }

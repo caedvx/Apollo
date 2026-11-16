@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QObject>
+#include <QString>
 
 #include <functional>
 #include <optional>
@@ -16,7 +17,8 @@
 namespace apollo::services {
 
 /// Picks the active profile (the current output's binding, else the default) and pushes it to the sink.
-/// Lives on the UI thread; connect OutputWatcher::outputChanged to setOutputId.
+/// Lives on the UI thread; connect OutputWatcher::outputChanged to setOutputId. A store or config write that
+/// fails is reported through `notice`, never thrown.
 class EqController : public QObject {
     Q_OBJECT
 
@@ -54,12 +56,13 @@ signals:
     void enabledChanged();
     void autoPreampChanged();
     void outputIdChanged();
-    void notice(const std::string& message);
+    void notice(const QString& message);
 
 private:
     std::optional<EqProfile> resolve() const;
     void refresh(bool announce = false);
     void reload();
+    bool attempt(const QString& failure, const std::function<void()>& action);
 
     EqStore& store_;
     EqSink& sink_;

@@ -32,6 +32,7 @@ std::optional<std::string> outputIdFor(const Config& config, const std::optional
 namespace {
 
 constexpr int SINK_TIMEOUT_MS = 3000;
+constexpr int KILL_WAIT_MS = 1000;
 
 QString program(const std::vector<std::string>& command) {
     return command.empty() ? QString() : QString::fromStdString(command.front());
@@ -52,6 +53,7 @@ OutputWatcher::OutputWatcher(std::function<Config()> config, QObject* parent)
 
 OutputWatcher::OutputWatcher(std::function<Config()> config, Options options, QObject* parent)
     : QObject(parent), config_(std::move(config)), options_(std::move(options)) {
+    qRegisterMetaType<std::optional<std::string>>();
     Config c = config_();
     std::optional<std::string> sink;
     // The first answer is waited for, so the EQ starts on the right profile.
@@ -62,7 +64,7 @@ OutputWatcher::OutputWatcher(std::function<Config()> config, Options options, QO
             sink = output_watcher::parseDefaultSink(p.readAllStandardOutput().toStdString(), succeeded(p));
         } else {
             p.kill();
-            p.waitForFinished();
+            p.waitForFinished(KILL_WAIT_MS);
         }
     }
     outputId_ = output_watcher::outputIdFor(c, sink);
@@ -105,28 +107,32 @@ void OutputWatcher::close() {
     QProcess* p = std::exchange(subscriber_, nullptr);
     p->disconnect(this);
     p->kill();
-    p->waitForFinished(1000);
-    delete p;
+    p->waitForFinished(KILL_WAIT_MS);
+    // close() may run inside one of p's own signals (a slot on outputChanged), so it can't be deleted right now.
+    p->deleteLater();
 }
 
 void OutputWatcher::startSubscriber() {
     if (closed_) return;
-    subscriber_ = new QProcess(this);
-    subscriber_->setProcessChannelMode(QProcess::MergedChannels);
-    connect(subscriber_, &QProcess::readyReadStandardOutput, this, &OutputWatcher::readSubscriber);
-    connect(subscriber_, &QProcess::finished, this, [this] {
+    auto* p = new QProcess(this);
+    subscriber_ = p;
+    p->setProcessChannelMode(QProcess::MergedChannels);
+    connect(p, &QProcess::readyReadStandardOutput, this, &OutputWatcher::readSubscriber);
+    // The handlers keep their own `p`: reading the last lines can emit outputChanged, and a slot may call close(),
+    // which clears subscriber_.
+    connect(p, &QProcess::finished, this, [this, p] {
         readSubscriber();
-        subscriber_->deleteLater();
-        subscriber_ = nullptr;
+        if (subscriber_ == p) subscriber_ = nullptr;
+        p->deleteLater();
         if (!closed_) QTimer::singleShot(options_.retry, this, &OutputWatcher::startSubscriber);
     });
     // A subscriber that can't start at all (no pactl) is given up on, as in the old app.
-    connect(subscriber_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+    connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError error) {
         if (error != QProcess::FailedToStart) return;
-        subscriber_->deleteLater();
-        subscriber_ = nullptr;
+        if (subscriber_ == p) subscriber_ = nullptr;
+        p->deleteLater();
     });
-    subscriber_->start(program(options_.subscribeCommand), arguments(options_.subscribeCommand));
+    p->start(program(options_.subscribeCommand), arguments(options_.subscribeCommand));
 }
 
 void OutputWatcher::readSubscriber() {

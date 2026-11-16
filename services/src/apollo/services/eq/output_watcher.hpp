@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <QMetaType>
 #include <QObject>
 
 #include <chrono>
@@ -46,10 +47,11 @@ public:
     const std::optional<std::string>& outputId() const { return outputId_; }
     /// Re-reads the output id; in shared mode the answer arrives asynchronously.
     void refresh();
-    /// Stops following and never restarts the subscriber.
+    /// Stops following and never restarts the subscriber. Safe to call from a slot connected to outputChanged.
     void close();
 
 signals:
+    /// Registered as a metatype below, so it can also cross threads in a queued connection.
     void outputChanged(const std::optional<std::string>& outputId);
 
 private:
@@ -66,3 +68,5 @@ private:
 };
 
 }  // namespace apollo::services
+
+Q_DECLARE_METATYPE(std::optional<std::string>)
