@@ -15,3 +15,6 @@ Carried over from Plan 1's reviews. Plan 2 must settle each one.
 - `MixEngine` may be shared between threads (its RNG is locked); `ContinuousPlay::topUp` returns 0 immediately when another top-up is running.
 - Qt calls `setlocale(LC_ALL, "")`; core uses `apollo/text.hpp` (`apollo::ascii`) for whitespace and case, so it is unaffected. Keep it that way.
 - Before the mobile build, re-check `std::regex` deep-recursion limits under libc++ (EQ parse, `cleanTitle`).
+
+## Execution
+- Owner, 2026-11-16: run Plan 2 with the clanker army (max parallel, upfront contracts, disjoint file sets).
