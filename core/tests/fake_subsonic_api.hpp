@@ -2,6 +2,9 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdint>
+#include <optional>
+#include <utility>
 #include <map>
 #include <string>
 #include <vector>
@@ -31,11 +34,11 @@ public:
     }
     apollo::AlbumWithSongs getAlbum(const std::string& id) override {
         call("getAlbum:" + id);
-        return albums.at(id);
+        return find(albums, id);
     }
     apollo::Song getSong(const std::string& id) override {
         call("getSong:" + id);
-        return songs.at(id);
+        return find(songs, id);
     }
     apollo::SearchResult search3(const std::string&, int, int, int) override {
         call("search3");
@@ -63,6 +66,13 @@ private:
     void call(std::string name) {
         calls.push_back(std::move(name));
         if (failing) throw apollo::ApiError{"offline"};
+    }
+
+    template <typename V>
+    static V find(const std::map<std::string, V>& m, const std::string& id) {
+        auto it = m.find(id);
+        if (it == m.end()) throw apollo::ApiError{"not found: " + id};
+        return it->second;
     }
 
     static std::vector<apollo::Song> take(const std::map<std::string, std::vector<apollo::Song>>& m,
