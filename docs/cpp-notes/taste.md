@@ -13,8 +13,10 @@
 - `std::optional<std::string>` for nullable fields (`TasteEntry::artistId`), `value_or` for a default.
 - JSON default omission (taste_json.cpp, `entryToJson`): fields equal to their default are not
   written, matching the old app `encodeDefaults = false`. `nlohmann::ordered_json` keeps keys in the order
-  they were inserted, so output matches the the old app field order byte for byte.
-- Decoding never throws: `Json::parse(..., nullptr, false)` returns a "discarded" value on bad input
+  they were inserted, so each entry matches the the old app field order (the order of song ids is unspecified).
+- Decoding does not throw on bad JSON: `Json::parse(..., nullptr, false)` returns a "discarded" value on bad input
   instead of throwing, and every field is checked with `find` + `is_*` before use. Failure is
   `std::nullopt` or an empty state.
 - `std::set<std::string>` for members: sorted, so the JSON array comes out in a stable order.
+- Encoding: `dumpJson` passes `error_handler_t::replace`, so invalid UTF-8 in an id becomes U+FFFD
+  instead of a `type_error.316` (taste_json.cpp).

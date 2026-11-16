@@ -274,3 +274,11 @@ TEST_CASE("learning_taste_tracks_picked_songs_until_hand_queued") {
     CHECK_FALSE(rig.taste.isPicked("x"));
     CHECK(rig.taste.isPicked("y"));
 }
+
+TEST_CASE("invalid_utf8_in_an_id_is_replaced_not_thrown") {
+    TasteEntry e = entry(1.0, 0.0, 5);
+    e.artistId = std::string("bad\xff") + "id";
+    const TasteState state{TasteState::Entries{{"x", e}}};
+    CHECK_NOTHROW(encodeWire(state));
+    CHECK_NOTHROW(snapshotToJson(TasteSnapshot{state.entries(), {}, 0}));
+}

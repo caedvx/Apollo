@@ -96,3 +96,25 @@ TEST_CASE("lrc_without_stamps_is_empty_synced") {
     CHECK(l.lines.empty());
     CHECK(l.indexAt(5000) == -1);
 }
+
+TEST_CASE("lrc_stamp_grammar_edges") {
+    CHECK(lrc::parse("[1234:00.00]x").lines.empty());
+    CHECK(lrc::parse("[00:123.00]x").lines.empty());
+    CHECK(lrc::parse("[00:12.3456]x").lines.empty());
+    CHECK(lrc::parse("[00:12.]x").lines.empty());
+
+    auto colon = lrc::parse("[00:12:34]x");
+    REQUIRE(colon.lines.size() == 1);
+    CHECK(colon.lines[0].startMs == 12'340);
+
+    auto mid = lrc::parse("la la [00:12.34]hello");
+    REQUIRE(mid.lines.size() == 1);
+    CHECK(mid.lines[0].startMs == 12'340);
+    CHECK(mid.lines[0].text == "hello");
+}
+
+TEST_CASE("json_with_absent_optional_keys_decodes") {
+    Lyrics expected{false, {LyricLine{std::nullopt, "x", std::nullopt}}};
+    auto j = nlohmann::json::parse(R"({"synced":false,"lines":[{"text":"x"}]})");
+    CHECK(j.get<Lyrics>() == expected);
+}

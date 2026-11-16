@@ -8,6 +8,9 @@ namespace {
 
 using Json = nlohmann::ordered_json;
 
+// Invalid UTF-8 in an id is replaced rather than thrown on, so saving never fails.
+std::string dumpJson(const Json& j) { return j.dump(-1, ' ', false, Json::error_handler_t::replace); }
+
 // Mirrors the old app encodeDefaults = false: default values are left out.
 Json entryToJson(const TasteEntry& e) {
     Json j = Json::object();
@@ -67,7 +70,7 @@ std::string snapshotToJson(const TasteSnapshot& snapshot) {
     j["entries"] = entriesToJson(snapshot.entries);
     j["members"] = Json(snapshot.members);
     if (snapshot.membersAtMs != 0) j["membersAtMs"] = snapshot.membersAtMs;
-    return j.dump();
+    return dumpJson(j);
 }
 
 std::optional<TasteSnapshot> snapshotFromJson(std::string_view text) {
@@ -94,7 +97,7 @@ std::optional<TasteSnapshot> snapshotFromJson(std::string_view text) {
 std::string encodeWire(const TasteState& state) {
     Json j = Json::object();
     if (!state.entries().empty()) j["e"] = entriesToJson(state.entries());
-    return j.dump();
+    return dumpJson(j);
 }
 
 TasteState decodeWire(std::optional<std::string_view> comment) {
