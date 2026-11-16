@@ -4,6 +4,7 @@ add_library(apollo_core STATIC
   src/apollo/eq/eq_profile.cpp
   src/apollo/lyrics/lyrics.cpp
   src/apollo/lyrics/lrc.cpp
+  src/apollo/lyrics/lyrics_finder.cpp
   src/apollo/taste/taste_state.cpp
   src/apollo/taste/taste_json.cpp
   src/apollo/taste/taste_sync.cpp

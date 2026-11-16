@@ -18,3 +18,17 @@
   `j.get<Lyrics>()` just work. `json_fwd.hpp` in the header keeps the full json include out.
 - `std::optional` for "missing" (`LyricLine::startMs`, `words`): `from_json` treats an absent key
   and `null` the same, and `to_json` omits `words` but writes `"startMs": null`, matching the old app.
+- `std::variant` (lyrics_finder.hpp, `LyricsStore::Entry`): a closed "one of these types" that
+  replaces the old app's sealed interface. Read it with `std::get_if<Found>(&entry)`, which gives a
+  pointer or nullptr (lyrics_finder.cpp, `cached`); `std::visit` is the alternative when every
+  case needs handling. Needs no inheritance and no heap.
+- Injecting time (lyrics_finder.hpp, `sleep` constructor argument): the finder calls a
+  `std::function` instead of `std::this_thread::sleep_for`, so tests pass a lambda that records
+  the delays and the retry tests finish instantly. Same idea for `LyricsHttp` and `LyricsStore`.
+- UTF-8 vs code points (lyrics_finder.cpp, `decodeUtf8`/`key`): a `char` is a byte, but "é" is two
+  bytes and "夜" three. To drop punctuation and lowercase per character, decode to `char32_t`
+  code points, decide, then re-encode. Bad bytes are skipped instead of throwing.
+- `std::regex` with `std::regex::icase` (lyrics_finder.cpp, `cleanTitle`): fine for short titles;
+  built once as `static const` because compiling a regex is the expensive part.
+- Parsing untrusted JSON (lyrics_finder.cpp, `lrclib`): `Json::parse(body, nullptr, false)`
+  returns a "discarded" value instead of throwing, then `is_object()`/`is_string()` checks.

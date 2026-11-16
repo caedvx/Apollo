@@ -20,6 +20,7 @@ public:
     std::map<std::string, std::vector<apollo::Song>> similar2;
     std::vector<apollo::Song> random;
     std::map<std::string, apollo::PlaylistWithSongs> playlists;
+    std::map<std::string, apollo::Lyrics> lyrics;
     bool failing = false;
     std::vector<std::string> calls;
     std::function<void()> onSimilarSongs;
@@ -91,6 +92,12 @@ public:
         auto it = playlists.find(id);
         if (it == playlists.end()) throw apollo::ApiError{"not found: " + id};
         if (update.comment) it->second.playlist.comment = update.comment;
+    }
+    std::optional<apollo::Lyrics> getLyrics(const std::string& id) override {
+        call("getLyrics:" + id);
+        auto it = lyrics.find(id);
+        if (it == lyrics.end()) return std::nullopt;
+        return it->second;
     }
     std::string streamUrl(const std::string& id) override { return "stream/" + id; }
     std::string coverArtUrl(const std::string& id, std::optional<int>) override { return "cover/" + id; }
