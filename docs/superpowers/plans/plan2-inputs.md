@@ -12,7 +12,7 @@ Carried over from Plan 1's reviews. Plan 2 must settle each one.
 - Never call core's blocking methods on the UI thread: `TasteSync::state()` holds its lock across network I/O; `LyricsFinder::lyrics()` and `MixEngine` block on the network.
 - Drain the executor passed to `LearningTaste` before destroying it or its `TasteSync`.
 - The file `LyricsStore` must unwrap `{"lyrics": {...}}` in `~/.cache/apollo/lyrics/*` and turn a throwing `from_json` (bad file) into a cache miss.
-- `MixEngine` may be shared between threads (its RNG is locked); `ContinuousPlay::topUp` returns 0 immediately when another top-up is running.
+- `MixEngine` may be shared between threads only if the `SubsonicApi`, `MixHooks` and `Taste` it holds are thread-safe (its own RNG is locked; its header overstates this); `ContinuousPlay::topUp` returns 0 immediately when another top-up is running.
 - Qt calls `setlocale(LC_ALL, "")`; core uses `apollo/text.hpp` (`apollo::ascii`) for whitespace and case, so it is unaffected. Keep it that way.
 - Before the mobile build, re-check `std::regex` deep-recursion limits under libc++ (EQ parse, `cleanTitle`).
 
