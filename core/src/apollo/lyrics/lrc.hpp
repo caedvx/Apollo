@@ -7,7 +7,7 @@
 
 namespace apollo::lrc {
 
-// Parses LRC text, including enhanced <mm:ss.xx> word tags. Lines without a stamp are dropped.
+/// Parses LRC text, including enhanced <mm:ss.xx> word tags. Lines without a stamp are dropped.
 Lyrics parse(std::string_view text);
 
 Lyrics plain(std::string_view text);

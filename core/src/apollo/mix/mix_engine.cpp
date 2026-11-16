@@ -6,6 +6,8 @@
 #include <unordered_set>
 #include <utility>
 
+#include "apollo/error.hpp"
+
 namespace apollo {
 
 MixHooks& noHooks() {

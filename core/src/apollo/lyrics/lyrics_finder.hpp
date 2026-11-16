@@ -34,7 +34,7 @@ public:
 /// ApiError; nothing else may escape.
 class LyricsStore {
 public:
-    /** `final`: synced, or the online catalogue has already been asked, so don't look again. */
+    /// `final`: synced, or the online catalogue has already been asked, so don't look again.
     struct Found {
         Lyrics lyrics;
         bool final = true;
@@ -49,11 +49,9 @@ public:
 
 void realSleep(std::chrono::milliseconds duration);
 
-/**
- * Lyrics for a song, preferring synced ones: the server's (embedded or .lrc), then LRCLIB by exact
- * match, then LRCLIB search matched on title and length. Results are remembered in the store; a busy or
- * unreachable LRCLIB is asked again next time rather than recorded as a miss.
- */
+/// Lyrics for a song, preferring synced ones: the server's (embedded or .lrc), then LRCLIB by exact
+/// match, then LRCLIB search matched on title and length. Results are remembered in the store; a busy or
+/// unreachable LRCLIB is asked again next time rather than recorded as a miss.
 class LyricsFinder {
 public:
     LyricsFinder(SubsonicApi& api, LyricsHttp& http, LyricsStore& store,
@@ -63,11 +61,11 @@ public:
     std::optional<Lyrics> cached(const std::string& songId);
     std::optional<Lyrics> lyrics(const Song& song);
 
-    /** "Here Comes The Sun (Remastered 2009)" -> "Here Comes The Sun". */
+    /// "Here Comes The Sun (Remastered 2009)" -> "Here Comes The Sun".
     static std::string cleanTitle(std::string_view title);
-    /** "Kanye West; Lil Wayne" or "The Weeknd featuring Kendrick" -> the first artist; "Simon & Garfunkel" stays whole. */
+    /// "Kanye West; Lil Wayne" or "The Weeknd featuring Kendrick" -> the first artist; "Simon & Garfunkel" stays whole.
     static std::string mainArtist(const std::optional<std::string>& artist);
-    /** Lowercased letters and digits only, for comparing titles. */
+    /// Lowercased letters and digits only, for comparing titles.
     static std::string key(std::string_view text);
 
 private:

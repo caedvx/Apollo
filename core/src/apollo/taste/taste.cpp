@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "apollo/taste/taste.hpp"
 
-#include <algorithm>
+#include <utility>
 
 namespace apollo {
 

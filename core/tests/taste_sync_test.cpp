@@ -13,8 +13,8 @@ using namespace apollo;
 
 namespace {
 
-constexpr std::int64_t T0 = 1'000'000'000'000;
-constexpr std::int64_t DAY = 86'400'000;
+inline constexpr std::int64_t T0 = 1'000'000'000'000;
+inline constexpr std::int64_t DAY = 86'400'000;
 
 class MemCache : public TasteCache {
 public:

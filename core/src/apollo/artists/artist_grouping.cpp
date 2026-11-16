@@ -2,6 +2,8 @@
 #include "apollo/artists/artist_grouping.hpp"
 
 #include <algorithm>
+#include <iterator>
+#include <optional>
 #include <unordered_set>
 #include <utility>
 

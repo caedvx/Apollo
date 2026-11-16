@@ -50,9 +50,9 @@ private:
 
 namespace taste_rules {
 
-constexpr std::int64_t HALF_LIFE_MS = 14 * 86'400'000LL;
-constexpr double BURY_AT = 1.5;
-constexpr int ARTIST_PENALTY_FROM = 3;
+inline constexpr std::int64_t HALF_LIFE_MS = 14 * 86'400'000LL;
+inline constexpr double BURY_AT = 1.5;
+inline constexpr int ARTIST_PENALTY_FROM = 3;
 
 double decay(std::int64_t elapsedMs);
 

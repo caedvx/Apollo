@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-// ASCII-only text helpers, independent of the C locale (Qt changes it with setlocale).
+/// ASCII-only text helpers, independent of the C locale (Qt changes it with setlocale).
 namespace apollo::ascii {
 
 bool isSpace(char c);

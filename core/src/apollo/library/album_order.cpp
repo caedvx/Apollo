@@ -2,6 +2,7 @@
 #include "apollo/library/album_order.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <optional>
 #include <utility>
 

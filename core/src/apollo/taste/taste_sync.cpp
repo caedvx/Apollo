@@ -6,6 +6,8 @@
 #include <iterator>
 #include <vector>
 
+#include "apollo/error.hpp"
+
 namespace apollo {
 
 std::int64_t currentTimeMs() {

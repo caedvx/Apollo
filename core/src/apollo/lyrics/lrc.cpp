@@ -16,7 +16,7 @@ namespace {
 using ascii::isSpace;
 using ascii::trim;
 
-constexpr std::int64_t OPEN = -1;
+inline constexpr std::int64_t OPEN = -1;
 
 struct Tag {
     std::size_t begin;  // index of the opening bracket

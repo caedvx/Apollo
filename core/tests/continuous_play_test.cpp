@@ -55,7 +55,7 @@ private:
     std::string id_;
 };
 
-constexpr ContinuousSettings defaults{true, true, 3};
+inline constexpr ContinuousSettings DEFAULTS{true, true, 3};
 
 bool called(const FakeSubsonicApi& api, const std::string& prefix) {
     return std::ranges::any_of(api.calls, [&](const std::string& c) { return c.starts_with(prefix); });
@@ -68,7 +68,7 @@ TEST_CASE("purges played songs beyond keep", "[continuous]") {
     FakeQueue queue{songs("q", 0, 11), 10};
     api.similar["q10"] = songs("n", 1, 25);
     MixEngine engine{api};
-    ContinuousPlay play{engine, api, [] { return defaults; }};
+    ContinuousPlay play{engine, api, [] { return DEFAULTS; }};
     play.topUp(queue, queue.songs[10]);
     REQUIRE(queue.removed == std::vector<std::pair<int, int>>{{0, 7}});
     REQUIRE(queue.songs[queue.index].id == "q10");
@@ -80,7 +80,7 @@ TEST_CASE("enqueues only songs not in queue", "[continuous]") {
     api.similar["q0"] = songs("q", 0, 4);
     for (const auto& s : songs("n", 1, 20)) api.similar["q0"].push_back(s);
     MixEngine engine{api};
-    ContinuousPlay play{engine, api, [] { return defaults; }};
+    ContinuousPlay play{engine, api, [] { return DEFAULTS; }};
     REQUIRE(play.topUp(queue, song("q0", std::nullopt)) == 20);
     REQUIRE(queue.songs.size() == 25);
 }
@@ -92,7 +92,7 @@ TEST_CASE("random fallback when nothing new", "[continuous]") {
     api.random = songs("q", 1, 2);
     for (const auto& s : songs("r", 1, 23)) api.random.push_back(s);
     MixEngine engine{api};
-    ContinuousPlay play{engine, api, [] { return defaults; }};
+    ContinuousPlay play{engine, api, [] { return DEFAULTS; }};
     REQUIRE(play.topUp(queue, song("q0", std::nullopt)) == 23);
     REQUIRE(called(api, "getRandomSongs:25"));
 }
@@ -124,7 +124,7 @@ TEST_CASE("concurrent calls run once", "[continuous][concurrent]") {
 
     FakeQueue queue{songs("q", 0, 1), 0};
     MixEngine engine{api};
-    ContinuousPlay play{engine, api, [] { return defaults; }};
+    ContinuousPlay play{engine, api, [] { return DEFAULTS; }};
 
     int first = -1;
     int second = -1;
@@ -167,7 +167,7 @@ TEST_CASE("random fallback goes through taste", "[continuous]") {
     api.random = songs("r", 1, 5);
     DropTaste taste{"r1"};
     MixEngine engine{api, noHooks(), taste};
-    ContinuousPlay play{engine, api, [] { return defaults; }};
+    ContinuousPlay play{engine, api, [] { return DEFAULTS; }};
     REQUIRE(play.topUp(queue, song("q0", std::nullopt)) == 4);
     REQUIRE(std::ranges::none_of(queue.songs, [](const Song& s) { return s.id == "r1"; }));
 }

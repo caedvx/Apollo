@@ -15,9 +15,9 @@ struct BiquadCoeffs {
 
 namespace biquad {
 
-constexpr double NYQUIST_GUARD = 0.45;
+inline constexpr double NYQUIST_GUARD = 0.45;
 
-// RBJ cookbook coefficients normalised by a0; nullopt when the filter is disabled or sits at or above 0.45*fs.
+/// RBJ cookbook coefficients normalised by a0; nullopt when the filter is disabled or sits at or above 0.45*fs.
 std::optional<BiquadCoeffs> coeffs(const EqFilter& f, int sampleRate);
 double magnitudeDb(const BiquadCoeffs& c, double freq, int sampleRate);
 std::vector<double> responseDb(const EqChannel& channel, int sampleRate,

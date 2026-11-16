@@ -27,7 +27,7 @@ struct Song {
     std::optional<std::string> genre;
     std::optional<int> year;
     std::optional<int> playCount;
-    /** MusicBrainz recording id, when the file is tagged with one. */
+    /// MusicBrainz recording id, when the file is tagged with one.
     std::optional<std::string> musicBrainzId;
     bool operator==(const Song&) const = default;
 };

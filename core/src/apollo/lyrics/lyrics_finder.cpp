@@ -18,12 +18,12 @@ namespace {
 
 using Json = nlohmann::json;
 
-constexpr const char* baseUrl = "https://lrclib.net/api/";
-constexpr const char* userAgent = "Apollo/1.0 ( https://github.com/caedvx )";
-constexpr std::size_t maxCleanTitleBytes = 1024;
-constexpr int maxAttempts = 3;
-constexpr double durationToleranceSec = 4;
-constexpr double missingDurationSort = 99.0;
+inline constexpr const char* BASE_URL = "https://lrclib.net/api/";
+inline constexpr const char* USER_AGENT = "Apollo/1.0 ( https://github.com/caedvx )";
+inline constexpr std::size_t MAX_CLEAN_TITLE_BYTES = 1024;
+inline constexpr int MAX_ATTEMPTS = 3;
+inline constexpr double DURATION_TOLERANCE_SEC = 4;
+inline constexpr double MISSING_DURATION_SORT = 99.0;
 
 bool isBlank(const std::string& s) { return ascii::trim(s).empty(); }
 
@@ -218,12 +218,12 @@ LyricsFinder::Online LyricsFinder::lrclib(const Song& song) {
         const auto d = number(r, "duration");
         const auto t = key(cleanTitle(text(r, "trackName").value_or("")));
         const bool titleMatches = !t.empty() && (t == want || t.starts_with(want) || want.starts_with(t));
-        const bool lengthMatches = !len || !d || std::abs(*d - *len) <= durationToleranceSec;
+        const bool lengthMatches = !len || !d || std::abs(*d - *len) <= DURATION_TOLERANCE_SEC;
         if (titleMatches && lengthMatches) close.push_back(&r);
     }
     std::ranges::stable_sort(close, {}, [&](const Json* r) {
         const auto d = number(*r, "duration");
-        return d ? std::abs(*d - len.value_or(0)) : missingDurationSort;
+        return d ? std::abs(*d - len.value_or(0)) : MISSING_DURATION_SORT;
     });
 
     for (const auto* r : close) {
@@ -237,16 +237,16 @@ LyricsFinder::Online LyricsFinder::lrclib(const Song& song) {
 
 // GET on LRCLIB, retrying a busy server; nullopt when it stays unreachable.
 std::optional<HttpResponse> LyricsFinder::request(const std::string& path, const Params& query) {
-    const Params headers{{"User-Agent", userAgent}};
-    for (int attempt = 0; attempt < maxAttempts; ++attempt) {
+    const Params headers{{"User-Agent", USER_AGENT}};
+    for (int attempt = 0; attempt < MAX_ATTEMPTS; ++attempt) {
         std::optional<HttpResponse> res;
         try {
-            res = http_.get(baseUrl + path, query, headers);
+            res = http_.get(BASE_URL + path, query, headers);
         } catch (const ApiError&) {
             res = std::nullopt;
         }
         if (res && res->status != 503 && res->status != 429) return res;
-        if (attempt < maxAttempts - 1) sleep_(retryDelay_ * (attempt + 1));
+        if (attempt < MAX_ATTEMPTS - 1) sleep_(retryDelay_ * (attempt + 1));
     }
     return std::nullopt;
 }
@@ -258,7 +258,7 @@ std::string LyricsFinder::cleanTitle(std::string_view title) {
     static const std::regex dashEdition(R"(\s+-\s+.*(remaster|version|mono|stereo|edit|live|mix).*$)",
                                         std::regex::icase);
     const std::string original(title);
-    if (original.size() > maxCleanTitleBytes) return original;
+    if (original.size() > MAX_CLEAN_TITLE_BYTES) return original;
     auto cleaned = std::regex_replace(original, edition, "");
     cleaned = std::string(ascii::trim(std::regex_replace(cleaned, dashEdition, "")));
     return cleaned.empty() ? original : cleaned;

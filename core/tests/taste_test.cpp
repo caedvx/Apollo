@@ -23,8 +23,8 @@ using Catch::Approx;
 
 namespace {
 
-constexpr std::int64_t DAY = 86'400'000;
-constexpr std::int64_t T0 = 1'000'000'000'000;
+inline constexpr std::int64_t DAY = 86'400'000;
+inline constexpr std::int64_t T0 = 1'000'000'000'000;
 
 Song tsong(const std::string& id, std::optional<std::string> artistId = std::nullopt,
            std::optional<int> rating = std::nullopt, bool starred = false) {

@@ -2,11 +2,12 @@
 #pragma once
 
 #include <cstdint>
-#include <nlohmann/json_fwd.hpp>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
+
+#include <nlohmann/json_fwd.hpp>
 
 namespace apollo {
 
@@ -36,13 +37,13 @@ struct Lyrics {
     std::vector<LyricLine> lines;
 
     bool hasWords() const;
-    // Index of the line playing at positionMs; -1 before the first line.
+    /// Index of the line playing at positionMs; -1 before the first line.
     int indexAt(std::int64_t positionMs) const;
     LyricPosition positionAt(std::int64_t positionMs) const;
     bool operator==(const Lyrics&) const = default;
 };
 
-// Splits on ASCII whitespace, dropping empty pieces.
+/// Splits on ASCII whitespace, dropping empty pieces.
 std::vector<std::string> tokens(std::string_view text);
 
 void to_json(nlohmann::json& j, const Word& w);

@@ -34,11 +34,9 @@ public:
 using Clock = std::function<std::int64_t()>;
 std::int64_t currentTimeMs();
 
-/**
- * Keeps taste in step with Navidrome: the "Auto DJ: buried" playlist holds buried and banned songs, its comment
- * the scores. A song taken out of the playlist anywhere is forgotten on the next pull. record() only updates local
- * state; the caller calls flush() a few seconds after the last record() to push.
- */
+/// Keeps taste in step with Navidrome: the "Auto DJ: buried" playlist holds buried and banned songs, its comment
+/// the scores. A song taken out of the playlist anywhere is forgotten on the next pull. record() only updates local
+/// state; the caller calls flush() a few seconds after the last record() to push.
 class TasteSync {
 public:
     static constexpr std::int64_t PULL_EVERY_MS = 5 * 60'000;
