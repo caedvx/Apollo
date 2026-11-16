@@ -59,6 +59,36 @@ public:
     void scrobble(const std::string& id, bool submission, std::optional<std::int64_t>) override {
         call("scrobble:" + id + ":" + (submission ? "true" : "false"));
     }
+    std::vector<apollo::Playlist> getPlaylists() override {
+        call("getPlaylists");
+        std::vector<apollo::Playlist> out;
+        for (const auto& [id, pl] : playlists) out.push_back(pl.playlist);
+        return out;
+    }
+    apollo::PlaylistWithSongs getPlaylist(const std::string& id) override {
+        call("getPlaylist:" + id);
+        return find(playlists, id);
+    }
+    void createPlaylist(const std::string& name, const std::vector<std::string>& songIds) override {
+        call("createPlaylist:" + name);
+        apollo::PlaylistWithSongs pl;
+        pl.playlist.id = "pl" + std::to_string(playlists.size());
+        pl.playlist.name = name;
+        setSongs(pl, songIds);
+        playlists[pl.playlist.id] = pl;
+    }
+    void replacePlaylistSongs(const std::string& id, const std::vector<std::string>& songIds) override {
+        call("replacePlaylistSongs:" + id);
+        auto it = playlists.find(id);
+        if (it == playlists.end()) throw apollo::ApiError{"not found: " + id};
+        setSongs(it->second, songIds);
+    }
+    void updatePlaylist(const std::string& id, const apollo::UpdatePlaylist& update) override {
+        call("updatePlaylist:" + id);
+        auto it = playlists.find(id);
+        if (it == playlists.end()) throw apollo::ApiError{"not found: " + id};
+        if (update.comment) it->second.playlist.comment = update.comment;
+    }
     std::string streamUrl(const std::string& id) override { return "stream/" + id; }
     std::string coverArtUrl(const std::string& id, std::optional<int>) override { return "cover/" + id; }
 
@@ -66,6 +96,16 @@ private:
     void call(std::string name) {
         calls.push_back(std::move(name));
         if (failing) throw apollo::ApiError{"offline"};
+    }
+
+    static void setSongs(apollo::PlaylistWithSongs& pl, const std::vector<std::string>& ids) {
+        pl.songs.clear();
+        for (const auto& id : ids) {
+            apollo::Song s;
+            s.id = id;
+            pl.songs.push_back(s);
+        }
+        pl.playlist.songCount = static_cast<int>(ids.size());
     }
 
     template <typename V>

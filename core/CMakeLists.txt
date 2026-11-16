@@ -5,7 +5,10 @@ add_library(apollo_core STATIC
   src/apollo/lyrics/lyrics.cpp
   src/apollo/lyrics/lrc.cpp
   src/apollo/taste/taste_state.cpp
-  src/apollo/taste/taste_json.cpp)
+  src/apollo/taste/taste_json.cpp
+  src/apollo/taste/taste_sync.cpp
+  src/apollo/taste/taste.cpp
+  src/apollo/mix/mix_engine.cpp)
 target_include_directories(apollo_core PUBLIC src)
 target_link_libraries(apollo_core PUBLIC nlohmann_json::nlohmann_json)
 
