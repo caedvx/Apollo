@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Builds and runs one services area's tests in build/area-<name>, holding a machine-wide build lock so
+# parallel checkouts don't build at once and exhaust memory. Usage: scripts/area-test.sh <area> [catch args]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+area=$1; shift
+deps=${APOLLO_DEPS:-/home/caedvx/Projects/Coding/CAEDVX/Apollo/build/dev/_deps}
+dir=build/area-$area
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/apollo-build.lock"
+flock 9
+if [ ! -f "$dir/build.ninja" ]; then
+  cmake -S . -B "$dir" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+    -DFETCHCONTENT_SOURCE_DIR_CATCH2="$deps/catch2-src" \
+    -DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON="$deps/nlohmann_json-src"
+fi
+if [ "$area" = core ]; then target=apollo_core_tests; bin=core/tests/apollo_core_tests
+else target=apollo_${area}_tests; bin=services/tests/apollo_${area}_tests; fi
+cmake --build "$dir" --target "$target" -j3
+flock -u 9
+QT_QPA_PLATFORM=offscreen "$dir/$bin" "$@"

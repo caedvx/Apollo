@@ -4,6 +4,7 @@ include(Catch)
 add_executable(apollo_core_tests
   smoke_test.cpp
   eq_test.cpp
+  eq_json_test.cpp
   lyrics_test.cpp
   lyrics_finder_test.cpp
   taste_test.cpp
@@ -11,6 +12,7 @@ add_executable(apollo_core_tests
   mix_engine_test.cpp
   continuous_play_test.cpp
   artist_grouping_test.cpp
+  artist_aliases_json_test.cpp
   album_order_test.cpp
   text_test.cpp)
 target_link_libraries(apollo_core_tests PRIVATE apollo_core Catch2::Catch2WithMain)
