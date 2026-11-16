@@ -1,0 +1,21 @@
+# C++ notes
+
+One file per area, added alongside the code it explains. Each lists the C++ techniques that module uses, why, and where they show up. This file covers the build setup.
+
+## CMake
+`CMakeLists.txt` describes targets, not compiler commands. `apollo_core` (core/CMakeLists.txt) is a static library: compiled once, linked into anything that needs it. `target_include_directories(... PUBLIC src)` lets dependants write `#include "apollo/error.hpp"`; PUBLIC means the setting travels with the target.
+
+## FetchContent
+Dependencies are downloaded at configure time (root CMakeLists.txt): Catch2 from a git tag, nlohmann_json from a release tarball. Pinned versions keep builds repeatable; nothing is installed system-wide. The tarball is much faster than cloning the json repo.
+
+## Presets
+`CMakePresets.json` stores configure/build/test settings under the name `dev`, so `cmake --preset dev` replaces a long command line. Output goes to `build/dev`, which is git-ignored.
+
+## Sanitizers
+`-fsanitize=address,undefined` is passed at compile and link time. AddressSanitizer catches out-of-bounds access, use-after-free and leaks; UBSan catches signed overflow, bad shifts and similar. The cost is speed, fine for tests.
+
+## Warnings
+`-Wall -Wextra -Wpedantic -Werror` turns every warning into an error, so problems are fixed when they appear.
+
+## Tests
+Catch2 gives `TEST_CASE` and `REQUIRE`. `catch_discover_tests` asks the built binary for its test names and registers each with ctest, so `ctest` lists every case individually.
