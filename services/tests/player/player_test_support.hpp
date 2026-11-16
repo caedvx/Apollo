@@ -114,6 +114,7 @@ public:
     apollo::SearchResult search3(const std::string&, int, int, int) override { return {}; }
     std::vector<apollo::Song> getSimilarSongs(const std::string& id, int count) override {
         ++similarCalls;
+        if (id == "boom") throw std::logic_error("not an ApiError");
         if (similarDelayMs > 0) apollo::services::cancellableSleep(std::chrono::milliseconds(similarDelayMs.load()));
         return take(similar, id, count);
     }
@@ -125,7 +126,10 @@ public:
         std::lock_guard lock(mutex_);
         scrobbles_.push_back(id + ":" + (submission ? "true" : "false"));
     }
+    /// "bad..." ids have no URL at all; "X..." ids point at a file that does not exist.
     std::string streamUrl(const std::string& id) override {
+        if (id.starts_with("bad")) throw apollo::ApiError{"no stream for " + id};
+        if (id.starts_with("X")) return "/nonexistent/apollo-test/" + id + ".flac";
         const bool longOne = id == "long" || id.starts_with("L");
         return tone(id, longOne ? 8.0 : 2.0, id.starts_with("hi") ? 96000 : 44100);
     }

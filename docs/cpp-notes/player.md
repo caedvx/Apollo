@@ -19,8 +19,6 @@
   on the UI thread. `onUiThread<T>` posts the work and waits with `future.wait_for(20ms)` in a loop, checking
   `throwIfStopped()` each time; it never uses `Qt::BlockingQueuedConnection`, which would deadlock while the UI
   thread joins that worker in the destructor. The promise is in a `shared_ptr` so a late run has somewhere to write.
-- **A small member function template.** `onUiThread<T>` is defined in the `.cpp` before its only users, so it needs
-  no header definition.
 - **`std::stop_source` for "replace the old job".** A new mix or queue calls `request_stop()` on the current source
   and starts a fresh one (`cancelMixAndTopUp`); jobs carry the token and `cancellableSleep`/HTTP give up. A
   `mixId_` counter also drops results a replaced mix had already posted.
@@ -36,3 +34,7 @@
   "unavailable" (an invalid QVariant), like the old app's `doubleOrNull`.
 - **Tests on the main thread.** `waitFor` pumps `QCoreApplication::processEvents` until a condition holds or a
   deadline passes (`tests/player/player_test_support.hpp`); tones come from `ffmpeg` into a `QTemporaryDir`.
+- **Locale checked, not set:** `setlocale` is process-wide, so `main()` sets `LC_NUMERIC=C`; `Mpv` throws if not.
+- **Commit, then rethrow:** `loadAll`/`insertAt` keep the queue and `entries_` equal length if a `loadfile` throws.
+- **Stale events:** `awaitingStart_` and `failedEntry_` drop events of a replaced or failed song (`onEvent`).
+- **Follow-up (UI phase):** `reserveOutput` runs on the UI thread (blocking D-Bus call + 300 ms settle).

@@ -38,6 +38,7 @@ struct PlayerOptions {
     std::function<OutputHold(const Config&)> reserveOutput = [](const Config&) { return OutputHold{}; };
     std::function<std::string(const Config&)> deviceLabel = [](const Config& c) { return c.exclusiveDevice; };
     /// Rate/format the hardware is actually running at; when empty, mpv's own output parameters are shown.
+    /// Must return within a few seconds: shutdown waits for a probe that is already running.
     std::function<std::optional<DeviceRate>()> deviceRateProbe;
     std::function<void(int)> saveVolume = [](int) {};
 };
@@ -106,6 +107,7 @@ private:
     void insertAt(int position, const std::vector<Song>& songs);
     void removeAt(int from, int toExclusive);
     void leaving(bool userSkip);
+    void userActed();
     void cancelMixAndTopUp();
     /// Runs instantMix on the mix executor; onBatch and onDone run on the UI thread unless another mix or queue
     /// replaced this one meanwhile.
@@ -130,8 +132,13 @@ private:
     std::unique_ptr<Mpv> mpv_;
     OutputHold reservation_;
     bool hadPlayback_ = false;
-    /// From a playback failure until mpv is idle: files mpv had already moved on to must not show as playing.
-    bool failing_ = false;
+    /// The entry that failed (or that mpv moved on to after it) until mpv is idle or the user acts; its events
+    /// are dropped so it never shows as playing.
+    std::optional<std::int64_t> failedEntry_;
+    /// Counts user actions, so a stop queued after a failure never undoes one made meanwhile.
+    int userActions_ = 0;
+    /// After the queue is replaced or a jump: events of the old song are dropped until the new one starts.
+    bool awaitingStart_ = false;
 
     std::optional<EqProfile> eqProfile_;
     bool eqAuto_ = false;

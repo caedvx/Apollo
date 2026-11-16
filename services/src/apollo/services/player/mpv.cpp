@@ -6,6 +6,8 @@
 #include <QPointer>
 #include <QVariantList>
 #include <QVariantMap>
+#include <clocale>
+#include <cstring>
 #include <mutex>
 
 namespace apollo::services {
@@ -51,11 +53,23 @@ std::pair<std::string, std::string> splitOption(const std::string& arg) {
     return {body, "yes"};
 }
 
+/// libmpv parses numbers with the C library, so it refuses to start unless LC_NUMERIC is "C". The locale is
+/// process-wide and not thread-safe to change, so main() sets it once before any thread starts; here we only check.
+mpv_handle* createHandle() {
+    const char* numeric = std::setlocale(LC_NUMERIC, nullptr);
+    if (numeric == nullptr || std::strcmp(numeric, "C") != 0) {
+        throw MpvError(std::string("mpv needs LC_NUMERIC=C but it is ") + (numeric ? numeric : "unset") +
+                       "; call std::setlocale(LC_NUMERIC, \"C\") in main() after creating the Qt application");
+    }
+    mpv_handle* handle = mpv_create();
+    if (handle == nullptr) throw MpvError("mpv could not be created");
+    return handle;
+}
+
 }  // namespace
 
 Mpv::Mpv(const std::vector<std::string>& args, QObject* parent)
-    : QObject(parent), handle_(mpv_create()), waker_(std::make_unique<Waker>()) {
-    if (handle_ == nullptr) throw MpvError("mpv could not be created");
+    : QObject(parent), handle_(createHandle()), waker_(std::make_unique<Waker>()) {
     try {
         for (const auto& arg : args) {
             auto [name, value] = splitOption(arg);
@@ -115,7 +129,8 @@ void Mpv::drain() {
             case MPV_EVENT_PROPERTY_CHANGE: {
                 auto* prop = static_cast<mpv_event_property*>(e->data);
                 out.property = prop->name;
-                if (prop->format == MPV_FORMAT_NODE) out.data = toVariant(*static_cast<mpv_node*>(prop->data));
+                if (prop->format == MPV_FORMAT_NODE && prop->data != nullptr)
+                    out.data = toVariant(*static_cast<mpv_node*>(prop->data));
                 break;
             }
             case MPV_EVENT_SHUTDOWN:

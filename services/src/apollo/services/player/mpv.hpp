@@ -42,6 +42,7 @@ class Mpv : public QObject {
 
 public:
     /// Applies mpv command-line style options ("--name=value", "--name", "--no-name") before initialising.
+    /// Throws MpvError when LC_NUMERIC is not "C" (main() must set it) or an option is rejected.
     explicit Mpv(const std::vector<std::string>& args, QObject* parent = nullptr);
     ~Mpv() override;
     Mpv(const Mpv&) = delete;

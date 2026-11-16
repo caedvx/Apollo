@@ -216,27 +216,39 @@ void PlayerController::loadAll(const std::vector<Song>& songs, int startIndex, s
     ensureOutput();
     Mpv& m = player();
     ++generation_;
-    failing_ = false;
+    userActed();
+    awaitingStart_ = true;
     m.command({"stop"});
-    std::vector<std::int64_t> ids;
-    for (int i = 0; i < static_cast<int>(songs.size()); ++i) {
-        const Song& song = songs[static_cast<std::size_t>(i)];
-        if (i == startIndex && startMs > 0) {
-            const std::string start = "start=" + eq_lavfi::formatDouble(static_cast<double>(startMs) / 1000.0);
-            ids.push_back(entryId(m.command({"loadfile", url(song), "append", "-1", start})));
-        } else {
-            ids.push_back(entryId(m.command({"loadfile", url(song), "append"})));
-        }
-    }
-    entries_ = std::move(ids);
+    entries_.clear();
     currentEntry_.reset();
-    const int last = std::max(static_cast<int>(songs.size()) - 1, 0);
-    update([&](PlayerState& s) {
-        s.queue = songs;
-        s.index = std::clamp(startIndex, 0, last);
-        s.positionMs = 0;
-        s.error.reset();
-    });
+    // Each song joins the queue as soon as mpv has it, so a failing loadfile leaves both lists the same length.
+    std::vector<Song> loaded;
+    auto commit = [&] {
+        const int last = std::max(static_cast<int>(loaded.size()) - 1, 0);
+        update([&](PlayerState& s) {
+            s.queue = loaded;
+            s.index = std::clamp(startIndex, 0, last);
+            s.positionMs = 0;
+            s.durationMs = 0;
+            s.error.reset();
+        });
+    };
+    try {
+        for (int i = 0; i < static_cast<int>(songs.size()); ++i) {
+            const Song& song = songs[static_cast<std::size_t>(i)];
+            std::vector<std::string> load = {"loadfile", url(song), "append"};
+            if (i == startIndex && startMs > 0) {
+                const std::string start = "start=" + eq_lavfi::formatDouble(static_cast<double>(startMs) / 1000.0);
+                load.insert(load.end(), {"-1", start});
+            }
+            entries_.push_back(entryId(m.command(load)));
+            loaded.push_back(song);
+        }
+    } catch (...) {
+        commit();
+        throw;
+    }
+    commit();
     if (!songs.empty()) {
         m.command({"playlist-play-index", std::to_string(startIndex)});
         m.setProperty("pause", "no");
@@ -248,20 +260,31 @@ void PlayerController::insertAt(int position, const std::vector<Song>& songs) {
     std::vector<Song> q = state_.queue;
     const int size = static_cast<int>(q.size());
     const int at = std::clamp(position, 0, size);
-    std::vector<std::int64_t> ids;
-    for (int k = 0; k < static_cast<int>(songs.size()); ++k) {
-        const Song& s = songs[static_cast<std::size_t>(k)];
-        if (at >= size) ids.push_back(entryId(m.command({"loadfile", url(s), "append"})));
-        else ids.push_back(entryId(m.command({"loadfile", url(s), "insert-at", std::to_string(at + k)})));
-    }
-    q.insert(q.begin() + at, songs.begin(), songs.end());
     const auto entryAt = std::min(static_cast<std::size_t>(at), entries_.size());
-    entries_.insert(entries_.begin() + static_cast<std::ptrdiff_t>(entryAt), ids.begin(), ids.end());
-    const int current = indexOfCurrent();
-    update([&](PlayerState& s) {
-        s.queue = std::move(q);
-        if (current >= 0) s.index = current;
-    });
+    // As in loadAll: whatever mpv accepted before a failure is kept in the queue too.
+    int added = 0;
+    auto commit = [&] {
+        q.insert(q.begin() + at, songs.begin(), songs.begin() + added);
+        const int current = indexOfCurrent();
+        update([&](PlayerState& s) {
+            s.queue = std::move(q);
+            if (current >= 0) s.index = current;
+        });
+    };
+    try {
+        for (const Song& s : songs) {
+            const auto reply = at >= size
+                                   ? m.command({"loadfile", url(s), "append"})
+                                   : m.command({"loadfile", url(s), "insert-at", std::to_string(at + added)});
+            const auto id = entryId(reply);
+            entries_.insert(entries_.begin() + static_cast<std::ptrdiff_t>(entryAt) + added, id);
+            ++added;
+        }
+    } catch (...) {
+        commit();
+        throw;
+    }
+    commit();
 }
 
 void PlayerController::removeAt(int from, int toExclusive) {
@@ -288,6 +311,11 @@ void PlayerController::leaving(bool userSkip) {
     else if (isFullPlay(state_.positionMs, dur)) taste_.playedThrough(*song);
 }
 
+void PlayerController::userActed() {
+    failedEntry_.reset();
+    ++userActions_;
+}
+
 void PlayerController::cancelMixAndTopUp() {
     mixStop_.request_stop();
     mixStop_ = std::stop_source{};
@@ -310,7 +338,8 @@ void PlayerController::startMix(const std::string& seedId, SeedType type, int co
                         if (id == mixId_) onBatch(batch);
                     });
                 });
-            } catch (const ApiError&) {
+            } catch (...) {
+                // Cancelled or failed: the mix still has to end below.
             }
             submit([this, id, onDone] {
                 if (id != mixId_) return;
@@ -419,22 +448,31 @@ void PlayerController::mixFrom(const std::string& seedId, SeedType type, const s
 }
 
 void PlayerController::toggle() {
-    submit([this] { player().command({"cycle", "pause"}); });
+    submit([this] {
+        userActed();
+        player().command({"cycle", "pause"});
+    });
 }
 
 void PlayerController::next() {
     submit([this] {
         if (state_.index < static_cast<int>(state_.queue.size()) - 1) {
+            userActed();
             leaving(true);
             player().command({"playlist-next"});
+            awaitingStart_ = true;
         }
     });
 }
 
 void PlayerController::previous() {
     submit([this] {
+        userActed();
         if (state_.positionMs > 3'000 || state_.index == 0) player().command({"seek", "0", "absolute"});
-        else player().command({"playlist-prev"});
+        else {
+            player().command({"playlist-prev"});
+            awaitingStart_ = true;
+        }
     });
 }
 
@@ -457,7 +495,9 @@ void PlayerController::setVolume(int percent) {
 void PlayerController::jumpTo(int index) {
     submit([this, index] {
         if (index != state_.index) leaving(true);
+        userActed();
         player().command({"playlist-play-index", std::to_string(index)});
+        awaitingStart_ = true;
     });
 }
 
@@ -554,10 +594,15 @@ void PlayerController::maybeSubmitScrobble(std::int64_t posMs) {
 
 void PlayerController::onEvent(const MpvEvent& e) {
     if (e.name == "start-file") {
-        if (failing_) return;
+        if (failedEntry_) {
+            // mpv moved on by itself after a failure; the stop queued for it ends this file too.
+            failedEntry_ = e.entryId;
+            return;
+        }
         currentEntry_ = e.entryId;
         const int index = indexOfCurrent();
         if (index < 0) return;
+        awaitingStart_ = false;
         hadPlayback_ = true;
         update([&](PlayerState& s) {
             s.index = index;
@@ -569,24 +614,32 @@ void PlayerController::onEvent(const MpvEvent& e) {
         return;
     }
     if (e.name == "end-file") {
-        if (e.reason == "eof") {
-            const Song* song = state_.current();
-            if (song != nullptr && taste_.isPicked(song->id)) taste_.playedThrough(*song);
-        }
+        // An entry of a replaced queue, or one that already failed, has nothing more to say.
+        const auto at = static_cast<std::size_t>(std::ranges::find(entries_, e.entryId) - entries_.begin());
+        if (at >= entries_.size() || at >= state_.queue.size() || e.entryId == failedEntry_) return;
+        const Song& song = state_.queue[at];
+        if (e.reason == "eof" && !awaitingStart_ && taste_.isPicked(song.id))
+            taste_.playedThrough(song);
         if (e.reason == "error") {
             const std::string why = e.fileError.empty() ? "unknown error" : e.fileError;
             update([&](PlayerState& s) {
                 s.playing = false;
                 s.error = "Playback failed: " + why;
             });
-            failing_ = true;
-            if (Mpv* m = livePlayer()) m->command({"stop"});
+            failedEntry_ = e.entryId;
+            // Deferred like any other mpv call, so a failing stop lands in state().error. keep-playlist leaves
+            // mpv's playlist in step with the queue, so the user can pick another song.
+            submit([this, actions = userActions_] {
+                if (actions != userActions_) return;
+                if (Mpv* m = livePlayer()) m->command({"stop", "keep-playlist"});
+            });
         }
         return;
     }
     if (e.name != "property-change") return;
 
-    if (failing_ && (e.property == "pause" || e.property == "time-pos")) return;
+    if (failedEntry_ && (e.property == "pause" || e.property == "time-pos" || e.property == "duration")) return;
+    if (awaitingStart_ && (e.property == "time-pos" || e.property == "duration")) return;
     if (e.property == "pause") {
         const auto paused = asBool(e.data);
         if (!paused) return;
@@ -607,7 +660,7 @@ void PlayerController::onEvent(const MpvEvent& e) {
         update([&](PlayerState& s) { s.durationMs = static_cast<std::int64_t>(*sec * 1000); });
     } else if (e.property == "idle-active") {
         if (asBool(e.data) != true) return;
-        failing_ = false;
+        failedEntry_.reset();
         update([](PlayerState& s) { s.playing = false; });
         if (reservation_ && hadPlayback_) {
             submit([this] {
@@ -671,13 +724,16 @@ void PlayerController::updatePath(const std::string& name, const QVariant& data)
 
     if (!audioParams && options_.deviceRateProbe) {
         probeExec_.post([this, probe = options_.deviceRateProbe] {
+            // The destructor joins this thread: skip the probe once stopping, and drop a result that came too late.
+            // The probe itself can't be interrupted, so the worst case is its own bounded process calls.
             std::optional<DeviceRate> hw;
             try {
                 cancellableSleep(std::chrono::milliseconds(PROBE_DELAY_MS));
+                if (currentStop().stop_requested()) return;
                 hw = probe();
             } catch (const ApiError&) {
             }
-            if (!hw) return;
+            if (!hw || currentStop().stop_requested()) return;
             QMetaObject::invokeMethod(
                 this,
                 [this, hw = *hw] {

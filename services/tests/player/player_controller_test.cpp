@@ -416,3 +416,70 @@ TEST_CASE_METHOD(Fixture, "destroying while a top-up waits for the UI thread doe
     controllers.clear();
     REQUIRE(timer.elapsed() < 2'000);
 }
+
+TEST_CASE_METHOD(Fixture, "a song that fails to load keeps queue and mpv in step", "[player]") {
+    auto& c = make();
+    c.playQueue(songs({"q1", "bad1", "q3"}), 0);
+    waitFor([&] { return c.state().error.has_value(); });
+    REQUIRE(queueIds(c.state()) == std::vector<std::string>{"q1"});
+    REQUIRE(c.mpvPlaylistIdsForTest() == std::vector<std::string>{"q1"});
+
+    c.playQueue(songs({"L60"}), 0);
+    waitFor([&] { return c.state().playing; });
+    c.enqueue(songs({"q2", "bad2", "q4"}));
+    waitFor([&] { return c.state().error.has_value(); });
+    REQUIRE(queueIds(c.state()) == std::vector<std::string>{"L60", "q2"});
+    REQUIRE(c.mpvPlaylistIdsForTest() == std::vector<std::string>{"L60", "q2"});
+}
+
+TEST_CASE_METHOD(Fixture, "a mix that throws still ends", "[player]") {
+    auto& c = make();
+    std::vector<std::string> notices;
+    QObject::connect(&c, &PlayerActions::notice, [&](const QString& t) { notices.push_back(t.toStdString()); });
+    // The seed itself loads, then the similar-songs call throws something that is not an ApiError.
+    c.mixFrom("boom", SeedType::Track, "Boom");
+    waitFor([&] { return !notices.empty(); });
+    REQUIRE(notices.back() == "Mix from Boom");
+}
+
+TEST_CASE_METHOD(Fixture, "a failed file does not swallow the next user action", "[player]") {
+    auto& c = make();
+    c.playQueue(songs({"Xgone", "L61"}), 0);
+    waitFor([&] { return c.state().error.has_value(); });
+    REQUIRE(c.state().error->starts_with("Playback failed: "));
+    c.jumpTo(1);
+    waitFor([&] { return c.state().index == 1 && c.state().playing && c.state().positionMs > 0; });
+    REQUIRE(c.mpvPlaylistIdsForTest() == std::vector<std::string>{"Xgone", "L61"});
+}
+
+TEST_CASE_METHOD(Fixture, "a new queue starts clean of the old song", "[player]") {
+    auto& c = make();
+    c.playQueue(songs({"L62"}), 0);
+    waitFor([&] { return c.state().positionMs > 2'000 && c.state().durationMs > 0; });
+    std::vector<PlayerState> seen;
+    QObject::connect(&c, &PlayerActions::stateChanged, [&] {
+        if (!c.state().queue.empty() && c.state().queue.front().id == "L63") seen.push_back(c.state());
+    });
+    c.playQueue(songs({"L63"}), 0);
+    waitFor([&] { return !seen.empty(); });
+    delay(300);
+    REQUIRE(seen.front().durationMs == 0);
+    for (const auto& s : seen) REQUIRE(s.positionMs < 1'500);
+}
+
+TEST_CASE_METHOD(Fixture, "destroying while the device probe waits does not hang", "[player][shutdown]") {
+    std::atomic<int> probes = 0;
+    auto options = nullAudio();
+    options.deviceRateProbe = [&] {
+        ++probes;
+        return std::optional<DeviceRate>(DeviceRate{48000, "S32_LE"});
+    };
+    auto& c = make(options);
+    c.playQueue(songs({"L64"}), 0);
+    waitFor([&] { return c.state().playing; });
+    QElapsedTimer timer;
+    timer.start();
+    controllers.clear();
+    REQUIRE(timer.elapsed() < PlayerController::PROBE_DELAY_MS);
+    REQUIRE(probes == 0);
+}

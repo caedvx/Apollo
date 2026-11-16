@@ -2,6 +2,9 @@
 #include "apollo/services/player/mpv.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include <clocale>
 
 #include "player_test_support.hpp"
 
@@ -36,4 +39,13 @@ TEST_CASE("Mpv loadfile answers an entry id and events follow", "[mpv]") {
         });
     });
     REQUIRE_THROWS_AS(m.command({"no-such-command"}), MpvError);
+}
+
+TEST_CASE("Mpv explains a wrong LC_NUMERIC", "[mpv]") {
+    struct RestoreC {
+        ~RestoreC() { std::setlocale(LC_NUMERIC, "C"); }
+    } restore;
+    // C.UTF-8 formats numbers like C but is not "C", which is what libmpv checks for.
+    if (std::setlocale(LC_NUMERIC, "C.UTF-8") == nullptr) SKIP("no C.UTF-8 locale");
+    REQUIRE_THROWS_WITH(Mpv({"--idle=yes"}), Catch::Matchers::ContainsSubstring("LC_NUMERIC"));
 }
