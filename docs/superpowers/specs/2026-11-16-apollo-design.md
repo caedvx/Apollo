@@ -42,7 +42,7 @@ Who writes it (owner's pick): the builder writes all of it, fast, in readable st
 
 | | Approach | Trade-off | Outcome |
 |---|---|---|---|
-| A | Qt 6 + Qt Quick: C++ logic, screens as C++ Qt Quick items (originally Qt Quick markup; owner ruled Qt Quick markup out), GLSL glass via QSGMaterialShader | UI layer is Qt Quick markup, not C++; Qt is big. Only path where full parity on PC and mobile is realistic. | **Picked by owner** |
+| A | Qt 6 + Qt Quick: C++ logic, screens as C++ Qt Quick items (originally Qt Quick markup; owner ruled Qt Quick markup out), GLSL glass via QSGMaterialShader | Qt is big; no Qt Quick markup means more C++ per screen and own controls. Only path where full parity on PC and mobile is realistic. | **Picked by owner** |
 | B | Pure C++: SDL3 + Skia + homemade widget layer | Every line C++, SkSL glass ports 1:1, but a whole UI toolkit (layout, text, scrolling, input, IME, a11y) must be built first. | Rejected: toolkit becomes the project |
 | C | Slint / Dear ImGui | Slint has no custom shaders (no liquid glass); ImGui is for tools. | Dropped |
 
@@ -124,7 +124,7 @@ Then: redesign branch (own brainstorm), then mobile (own design doc). Redesign b
 
 ## Left to the builder
 
-- Exact class layout inside each module, Qt Quick markup file split, test granularity.
+- Exact class layout inside each module, split of C++ item classes, test granularity.
 - Choice of Qt HTTP server for the aligner (Qt HttpServer isn't installed on Arch; FetchContent it or use a small standalone C++ HTTP lib).
 - Whether `services` is one library or several.
 - Per-module "C++ notes" format (short markdown next to the code: what techniques it uses and why).
