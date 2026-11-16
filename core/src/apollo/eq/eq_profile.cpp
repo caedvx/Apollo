@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <random>
 #include <regex>
 
@@ -24,7 +25,10 @@ namespace {
 
 // Rounds to 6 decimals and strips trailing zeros; never scientific notation.
 std::string plain(double x) {
-    const long long scaled = std::llround(x * 1'000'000);
+    double v = x * 1'000'000;
+    if (std::isnan(v)) v = 0.0;
+    v = std::clamp(v, -9.0e18, 9.0e18);
+    const long long scaled = std::llrint(v);
     const unsigned long long mag = static_cast<unsigned long long>(scaled < 0 ? -scaled : scaled);
     std::string frac = std::to_string(mag % 1'000'000);
     frac.insert(0, 6 - frac.size(), '0');
@@ -61,6 +65,9 @@ std::vector<std::string> splitLines(std::string_view text) {
     lines.push_back(std::move(cur));
     return lines;
 }
+
+// strtod never throws: overflow gives infinity and underflow gives 0, like the old app's toDouble().
+double toDouble(const std::string& s) { return std::strtod(s.c_str(), nullptr); }
 
 std::string trim(const std::string& s) {
     auto space = [](unsigned char c) { return std::isspace(c) != 0; };
@@ -129,7 +136,7 @@ std::optional<EqProfile> EqProfile::parse(std::string_view text, std::string nam
         }
 
         if (std::regex_search(line, m, preampRe)) {
-            const double v = std::stod(m[1].str());
+            const double v = toDouble(m[1].str());
             if (std::abs(v) > MAX_GAIN_DB) return std::nullopt;
             if (toLeft) leftPre = v;
             if (toRight) rightPre = v;
@@ -150,9 +157,9 @@ std::optional<EqProfile> EqProfile::parse(std::string_view text, std::string nam
             continue;
         }
         if (upper(m[1].str()) == "OFF") continue;
-        const double fc = std::stod(m[3].str());
-        const double gain = std::stod(m[4].str());
-        const double q = std::stod(m[5].str());
+        const double fc = toDouble(m[3].str());
+        const double gain = toDouble(m[4].str());
+        const double q = toDouble(m[5].str());
         if (!std::isfinite(fc) || !std::isfinite(q) || fc < MIN_FC_HZ || q < 0.01 ||
             std::abs(gain) > MAX_GAIN_DB)
             continue;

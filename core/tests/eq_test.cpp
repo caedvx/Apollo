@@ -201,3 +201,25 @@ TEST_CASE("new_id_is_uuid_v4") {
     REQUIRE(std::string("89ab").find(id[19]) != std::string::npos);
     REQUIRE(EqProfile::newId() != id);
 }
+
+TEST_CASE("extreme_numbers_never_throw") {
+    const std::string huge(400, '9');
+    const std::string tiny = "0." + std::string(400, '0') + "1";
+    REQUIRE_FALSE(
+        EqProfile::parse("Preamp: " + huge + " dB\nFilter 1: ON PK Fc 100 Hz Gain 1 dB Q 1", "x")
+            .has_value());
+    REQUIRE_FALSE(
+        EqProfile::parse("Filter 1: ON PK Fc " + huge + " Hz Gain 1 dB Q 1", "x").has_value());
+    REQUIRE_FALSE(
+        EqProfile::parse("Filter 1: ON PK Fc 100 Hz Gain 1 dB Q " + tiny, "x").has_value());
+    auto p = EqProfile::parse("Filter 1: ON PK Fc 100 Hz Gain 1 dB Q 1\n"
+                              "Filter 2: ON PK Fc 100 Hz Gain 1 dB Q " + tiny, "x");
+    REQUIRE(p.has_value());
+    REQUIRE(p->left.filters.size() == 1);
+}
+
+TEST_CASE("to_text_huge_and_half_even") {
+    EqProfile p{"i", "n", EqChannel{0.0, {{FilterType::Peak, 1e300, 0.0000005, 1.0}}}, std::nullopt};
+    REQUIRE_NOTHROW(p.toText());
+    REQUIRE(p.toText().find("Gain 0 dB") != std::string::npos);
+}
