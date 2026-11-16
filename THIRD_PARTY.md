@@ -4,6 +4,6 @@
 |---|---|---|
 | Catch2 | BSL-1.0 | in use (tests) |
 | nlohmann_json | MIT | in use |
-| Qt 6 | LGPL-3.0 | planned |
-| libmpv / FFmpeg (GPL build) | GPL | planned |
+| Qt 6 (Core, Gui, Network, D-Bus) | LGPL-3.0 | in use (services) |
+| libmpv / FFmpeg (GPL build) | GPL | in use (player) |
 | Geist fonts | OFL-1.1 | planned |
