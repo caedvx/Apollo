@@ -9,7 +9,7 @@ target_include_directories(apollo_services_test_support PUBLIC support)
 target_link_libraries(apollo_services_test_support PUBLIC Qt6::Core Qt6::Network Catch2::Catch2)
 
 # One test binary per area, apollo_<area>_tests, from every .cpp in tests/<area>/.
-foreach(area exec net config taste subsonic lyrics art sync artists eq output player mpris)
+foreach(area exec net config taste subsonic lyrics art sync artists eq output player mpris runtime)
   file(GLOB tests CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${area}/*.cpp)
   if(tests)
     add_executable(apollo_${area}_tests ${tests})

@@ -28,5 +28,12 @@ apollo_services_area(output Qt6::DBus apollo_services_config)
 apollo_services_area(player PkgConfig::MPV apollo_services_api apollo_services_eq apollo_services_output
   apollo_services_exec apollo_services_config)
 apollo_services_area(mpris Qt6::DBus apollo_services_api)
+apollo_services_area(runtime apollo_services_subsonic apollo_services_taste apollo_services_player
+  apollo_services_eq apollo_services_output apollo_services_mpris apollo_services_art apollo_services_lyrics
+  apollo_services_artists apollo_services_sync)
+
+# Command-line entry for what exists before the UI: import the old app's data, check the login.
+add_executable(apollo-services tools/apollo_services_main.cpp)
+target_link_libraries(apollo-services PRIVATE apollo_services_runtime)
 
 add_subdirectory(tests)
