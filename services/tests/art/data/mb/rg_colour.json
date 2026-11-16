@@ -1,0 +1,19 @@
+{
+ "created": "2026-11-02T21:41:29.853Z",
+ "count": 2,
+ "offset": 0,
+ "release-groups": [
+  {
+   "id": "7822977a-984d-358d-823f-426139c0eaba",
+   "title": "The Colour and the Shape",
+   "score": 100,
+   "primary-type": "Album"
+  },
+  {
+   "id": "577ea7d3-12a7-44d5-b35f-2476e6941576",
+   "title": "The Colour and the Shape... Of Things to Come",
+   "score": 85,
+   "primary-type": "EP"
+  }
+ ]
+}
