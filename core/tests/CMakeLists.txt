@@ -1,6 +1,7 @@
 include(Catch)
 
 add_executable(apollo_core_tests
-  smoke_test.cpp)
+  smoke_test.cpp
+  eq_test.cpp)
 target_link_libraries(apollo_core_tests PRIVATE apollo_core Catch2::Catch2WithMain)
 catch_discover_tests(apollo_core_tests)
