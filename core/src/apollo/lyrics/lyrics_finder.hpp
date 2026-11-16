@@ -21,7 +21,7 @@ struct HttpResponse {
     std::string body;
 };
 
-/** nullopt means the server could not be reached at all. */
+/// nullopt or ApiError both mean the server could not be reached; nothing else may escape.
 class LyricsHttp {
 public:
     virtual ~LyricsHttp() = default;
@@ -30,7 +30,8 @@ public:
                                             const std::vector<std::pair<std::string, std::string>>& headers) = 0;
 };
 
-/** Where found lyrics, and songs known to have none, are kept. */
+/// Where found lyrics, and songs known to have none, are kept. Implementations translate every failure into
+/// ApiError; nothing else may escape.
 class LyricsStore {
 public:
     /** `final`: synced, or the online catalogue has already been asked, so don't look again. */

@@ -17,6 +17,7 @@ namespace apollo {
 
 inline constexpr std::string_view BURIED_PLAYLIST = "Auto DJ: buried";
 
+/// Implementations translate every failure into ApiError; nothing else may escape.
 class TasteCache {
 public:
     virtual ~TasteCache() = default;

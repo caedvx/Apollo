@@ -113,6 +113,7 @@ std::vector<Song> MixEngine::shuffled(const std::vector<Song>& candidates,
     std::uniform_real_distribution<double> unit{0.0, 1.0};
     std::vector<std::pair<double, std::size_t>> keyed;
     keyed.reserve(n);
+    std::scoped_lock lock{rngMutex_};
     for (std::size_t i = 0; i < n; ++i) {
         const double weight = static_cast<double>(n - i) * (boosted.contains(candidates[i].id) ? BOOST : 1.0);
         keyed.emplace_back(-std::log(1.0 - unit(rng_)) / weight, i);
@@ -124,7 +125,7 @@ std::vector<Song> MixEngine::shuffled(const std::vector<Song>& candidates,
     return out;
 }
 
-const std::vector<Song>& MixEngine::fetched(SeedType type, const std::string& seedId, const std::vector<Song>& songs) {
+std::vector<Song> MixEngine::fetched(SeedType type, const std::string& seedId, const std::vector<Song>& songs) {
     if (!songs.empty()) hooks_.save(type, seedId, songs);
     return songs;
 }

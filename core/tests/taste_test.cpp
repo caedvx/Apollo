@@ -2,12 +2,20 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdint>
+#include <functional>
+#include <optional>
 #include <string>
 #include <unordered_set>
+#include <utility>
+#include <vector>
 
 #include "apollo/taste/signals.hpp"
+#include "apollo/taste/taste.hpp"
 #include "apollo/taste/taste_json.hpp"
+#include "apollo/taste/taste_sync.hpp"
 #include "apollo/taste/taste_state.hpp"
+#include "fake_subsonic_api.hpp"
 #include "fixtures.hpp"
 
 using namespace apollo;
@@ -205,4 +213,64 @@ TEST_CASE("merge_keeps_newer_per_song") {
     CHECK(merged.entries().at("a").updatedMs == 2);
     CHECK(merged.entries().at("b").updatedMs == 3);
     CHECK(keys(merged) == std::unordered_set<std::string>{"a", "b", "c"});
+}
+
+namespace {
+
+struct TasteRig {
+    FakeSubsonicApi api;
+    NoTasteCache cache;
+    std::int64_t now = T0;
+    TasteSync sync{api, cache, [this] { return now; }};
+    std::vector<std::function<void()>> queued;
+    LearningTaste taste{sync, [this](std::function<void()> job) { queued.push_back(std::move(job)); },
+                        [this] { return now; }};
+
+    void runQueued() {
+        for (auto& job : queued) job();
+        queued.clear();
+    }
+};
+
+}  // namespace
+
+TEST_CASE("learning_taste_bans_one_star_candidates_and_drops_them") {
+    TasteRig rig;
+    const std::vector<Song> candidates{tsong("a"), tsong("b", std::nullopt, 1), tsong("c")};
+    const auto ranked = rig.taste.rank(candidates, 3);
+    CHECK(ids(ranked) == std::vector<std::string>{"a", "c"});
+    CHECK(rig.sync.state().bannedIds() == std::unordered_set<std::string>{"b"});
+}
+
+TEST_CASE("learning_taste_clears_a_ban_when_the_rating_is_cleared") {
+    TasteRig rig;
+    rig.taste.rank({tsong("b", std::nullopt, 1)}, 1);
+    REQUIRE(rig.sync.state().bannedIds().contains("b"));
+    const auto ranked = rig.taste.rank({tsong("b")}, 1);
+    CHECK(rig.sync.state().bannedIds().empty());
+    CHECK(ids(ranked) == std::vector<std::string>{"b"});
+}
+
+TEST_CASE("learning_taste_records_skips_and_plays_through_post") {
+    TasteRig rig;
+    rig.taste.skipped(tsong("s"));
+    rig.taste.playedThrough(tsong("p"));
+    CHECK(rig.queued.size() == 2);
+    CHECK(rig.sync.state().entries().empty());
+    rig.runQueued();
+    const auto state = rig.sync.state();
+    REQUIRE(state.entries().contains("s"));
+    CHECK(state.entries().at("s").skip > 0);
+    REQUIRE(state.entries().contains("p"));
+    CHECK(state.entries().at("p").play > 0);
+}
+
+TEST_CASE("learning_taste_tracks_picked_songs_until_hand_queued") {
+    TasteRig rig;
+    rig.taste.picked({"x", "y"});
+    CHECK(rig.taste.isPicked("x"));
+    CHECK_FALSE(rig.taste.isPicked("z"));
+    rig.taste.handQueued({"x"});
+    CHECK_FALSE(rig.taste.isPicked("x"));
+    CHECK(rig.taste.isPicked("y"));
 }

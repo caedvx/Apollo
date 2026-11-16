@@ -306,3 +306,12 @@ TEST_CASE("cleanTitle skips the regex for huge titles") {
     const std::string huge(100'000, 'a');
     CHECK(LyricsFinder::cleanTitle(huge) == huge);
 }
+
+TEST_CASE("an ApiError from the http layer counts as unreachable") {
+    Rig rig;
+    rig.http.handler = [](const Request&) -> std::optional<HttpResponse> { throw ApiError{"connection refused"}; };
+    CHECK_FALSE(rig.make().lyrics(videoGames("e1")));
+    CHECK(rig.http.requests.size() == 6);
+    CHECK(rig.slept == std::vector<std::chrono::milliseconds>{1500ms, 3000ms, 1500ms, 3000ms});
+    CHECK(rig.store.map.empty());
+}

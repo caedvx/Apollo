@@ -14,6 +14,8 @@
 - **`<random>` engines and seeding.** `std::mt19937_64` seeded from a `uint64_t`; production passes
   `std::random_device{}()`, tests pass fixed seeds (`mix_engine.cpp`, `shuffled`). A distribution object is
   separate from the engine: `std::uniform_real_distribution<double>` turns raw bits into [0, 1).
+- **A mutex around the generator.** `std::mt19937_64` is not thread-safe, so `shuffled` holds
+  `std::scoped_lock lock{rngMutex_}` while it draws; one `MixEngine` can be shared between threads.
 - **Exceptions as the error path.** API calls throw `ApiError`; `catch (const ApiError&)` takes the fallback
   route (`mix_engine.cpp`, `instantMix`). Only `ApiError` is caught, so a bug elsewhere is not hidden.
 - **Projections in `std::ranges`.** `std::ranges::find(lists, BURIED_PLAYLIST, &Playlist::name)` compares a

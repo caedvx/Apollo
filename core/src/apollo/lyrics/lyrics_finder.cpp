@@ -246,7 +246,12 @@ LyricsFinder::Online LyricsFinder::lrclib(const Song& song) {
 std::optional<HttpResponse> LyricsFinder::request(const std::string& path, const Params& query) {
     const Params headers{{"User-Agent", userAgent}};
     for (int attempt = 0; attempt < maxAttempts; ++attempt) {
-        auto res = http_.get(baseUrl + path, query, headers);
+        std::optional<HttpResponse> res;
+        try {
+            res = http_.get(baseUrl + path, query, headers);
+        } catch (const ApiError&) {
+            res = std::nullopt;
+        }
         if (res && res->status != 503 && res->status != 429) return res;
         if (attempt < maxAttempts - 1) sleep_(retryDelay_ * (attempt + 1));
     }

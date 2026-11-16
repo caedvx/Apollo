@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <mutex>
 #include <optional>
 #include <random>
 #include <string>
@@ -14,6 +15,7 @@
 
 namespace apollo {
 
+/// Implementations translate every failure into ApiError; nothing else may escape.
 class MixHooks {
 public:
     virtual ~MixHooks() = default;
@@ -24,6 +26,7 @@ public:
 
 MixHooks& noHooks();
 
+/// Safe to share between threads: the random generator is guarded by a mutex.
 class MixEngine {
 public:
     /// Candidates fetched per mix slot, so repeat mixes from one seed can differ.
@@ -48,11 +51,12 @@ private:
     std::vector<Song> continuousCandidates(const std::string& trackId, const std::optional<std::string>& artistId,
                                            int count);
     std::vector<Song> shuffled(const std::vector<Song>& candidates, const std::unordered_set<std::string>& boosted);
-    const std::vector<Song>& fetched(SeedType type, const std::string& seedId, const std::vector<Song>& songs);
+    std::vector<Song> fetched(SeedType type, const std::string& seedId, const std::vector<Song>& songs);
 
     SubsonicApi& api_;
     MixHooks& hooks_;
     Taste& taste_;
+    std::mutex rngMutex_;
     std::mt19937_64 rng_;
 };
 

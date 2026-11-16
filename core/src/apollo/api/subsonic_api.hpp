@@ -25,7 +25,7 @@ struct StarTargets {
     std::vector<std::string> artistIds;
 };
 
-/** Every call throws ApiError on network, HTTP or Subsonic errors. */
+/// Implementations translate every failure (network, HTTP, Subsonic) into ApiError; nothing else may escape.
 class SubsonicApi {
 public:
     virtual ~SubsonicApi() = default;
