@@ -36,7 +36,7 @@ Who writes it (owner's pick): the builder writes all of it, fast, in readable st
 - New repo, no shared git history: `/home/caedvx/Projects/Coding/CAEDVX/Apollo`.
 - Allowed reference for porting: the owner's own modules in `CAEDVX/the old app`: `shared/`, `shared-ui/`, `desktop/`, `aligner/`, `tools/word-align/`, plus docs/specs. All were written for Apollo from 2026-11-02 on.
 - Off limits: `the old app/app/`, `CAEDVX/Apollo/`, `CAEDVX/upstream/`, upstream an earlier app/an earlier app. mobile behaviour is re-derived from the Subsonic/OpenSubsonic API docs, the owner's specs in `Apollo/docs/superpowers/specs/` and memory, not from that code.
-- Licence: private, all rights reserved; no LICENSE file for now (my call). Third-party notices (Qt LGPL, libmpv/FFmpeg, Geist OFL, Catch2 BSL) go in `THIRD_PARTY.md`. The app is not distributed, so linking GPL-built libmpv is fine; revisit if that changes.
+- Licence (owner's pick): AGPL-3.0-or-later, copyright the owner. `LICENSE` holds the full AGPL text; each source file carries an SPDX header `SPDX-License-Identifier: AGPL-3.0-or-later`. Third-party notices (Qt LGPL, libmpv/FFmpeg GPL build, Geist OFL, Catch2 BSL) go in `THIRD_PARTY.md`; all are AGPL-compatible.
 
 ## Approaches considered
 
