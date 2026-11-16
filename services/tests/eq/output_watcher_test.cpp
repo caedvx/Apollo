@@ -137,5 +137,9 @@ TEST_CASE("output watcher survives close() from a slot on its own signal", "[out
 }
 
 TEST_CASE("output id is a registered metatype for queued connections", "[output_watcher]") {
+    OutputWatcher::Options options;
+    options.defaultSinkCommand = {"false"};
+    options.subscribeCommand = {"/nonexistent/apollo-pactl"};
+    OutputWatcher watcher([] { return Config{}; }, options);
     REQUIRE(QMetaType::fromType<std::optional<std::string>>().isRegistered());
 }

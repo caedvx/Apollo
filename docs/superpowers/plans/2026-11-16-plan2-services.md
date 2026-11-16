@@ -136,3 +136,16 @@ QtDBus adaptors for `org.mpris.MediaPlayer2` and `.Player` on `/org/mpris/MediaP
 ## Integration (main thread)
 
 Merge each area branch into `plan2`, add cpp-notes index lines, `AppServices` composition root + `apollo-services` smoke binary (`--import`, `--ping`), full ASan build (`scripts/test.sh`), then merge `plan2` into `c++`.
+
+## Outcome (2026-11-16)
+
+All nine areas landed, reviewed and fixed; `AppServices` + `apollo-services --import|--ping` added. Full ASan/UBSan build: 347/347 tests, three runs in a row. `--ping` logs in to the real Navidrome with the keyring password.
+
+Follow-ups for later plans:
+- `reserveOutput` runs on the UI thread (blocking D-Bus + 300 ms settle) on first exclusive play; move it off the UI thread with the UI work.
+- `OutputWatcher` blocks up to 3 s at construction (the old app parity, so the EQ starts on the right profile); revisit when the window exists.
+- Exclusive mode going idle destroys mpv to free the device, losing mpv's playlist while the queue is still shown (the old app parity).
+- `apollo::signals` clashes with Qt's `signals` macro; player includes it first. Consider `QT_NO_KEYWORDS` project-wide.
+- Some areas still keep a private atomic writer (eq, artists); fold into `config/atomic_file`.
+- The importer skips `aligner.json` and `aligner-lyrics/`; add them with the aligner port (phase 8).
+- Library SQLite store: Plan 3.

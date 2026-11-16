@@ -273,10 +273,14 @@ void PlayerController::insertAt(int position, const std::vector<Song>& songs) {
     };
     try {
         for (const Song& s : songs) {
-            const auto reply = at >= size
-                                   ? m.command({"loadfile", url(s), "append"})
-                                   : m.command({"loadfile", url(s), "insert-at", std::to_string(at + added)});
-            const auto id = entryId(reply);
+            std::vector<std::string> load = {"loadfile", url(s)};
+            if (at >= size) {
+                load.push_back("append");
+            } else {
+                load.push_back("insert-at");
+                load.push_back(std::to_string(at + added));
+            }
+            const auto id = entryId(m.command(load));
             entries_.insert(entries_.begin() + static_cast<std::ptrdiff_t>(entryAt) + added, id);
             ++added;
         }

@@ -59,7 +59,7 @@ struct Session {
 
 /// What tests swap out so they never touch the real keyring or the MPRIS name of a running player.
 struct AppOptions {
-    Keyring keyring;
+    Keyring keyring = Keyring();
     std::string mprisSuffix = "apollo";
 };
 
