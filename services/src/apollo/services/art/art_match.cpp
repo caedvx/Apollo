@@ -16,6 +16,12 @@ namespace {
 
 using Json = nlohmann::json;
 
+/// std::regex recurses per character, so a very long server string could overflow the stack; real titles and
+/// names are far shorter than this.
+constexpr std::size_t MAX_REGEX_INPUT = 512;
+
+std::string capped(std::string_view s) { return std::string(s.substr(0, MAX_REGEX_INPUT)); }
+
 const std::regex& editionNote() {
     static const std::regex re(R"(\s*[(\[][^)\]]*[)\]])");
     return re;
@@ -23,7 +29,9 @@ const std::regex& editionNote() {
 
 bool isSingle(const std::string& name) {
     static const std::regex re(R"(\s-\s(single|ep)$)", std::regex::icase);
-    return std::regex_search(name, re);
+    std::string_view tail = name;  // the suffix is all that matters, so cap from the front
+    if (tail.size() > MAX_REGEX_INPUT) tail.remove_prefix(tail.size() - MAX_REGEX_INPUT);
+    return std::regex_search(tail.begin(), tail.end(), re);
 }
 
 std::optional<std::string> str(const Json& object, const char* key) {
@@ -70,7 +78,7 @@ bool contains(const std::vector<std::string>& list, const std::string& value) {
 std::string norm(std::string_view s) {
     static const std::regex singleSuffix(R"(\s+-\s+(single|ep)$)");
     static const std::regex notAlnum("[^a-z0-9]+");
-    std::string out = ascii::lowerAscii(std::string(s));
+    std::string out = ascii::lowerAscii(capped(s));
     out = std::regex_replace(out, editionNote(), "");
     out = std::regex_replace(out, singleSuffix, "");
     replaceAll(out, "&", " and ");
@@ -82,9 +90,10 @@ std::string norm(std::string_view s) {
 
 std::vector<std::string> titles(std::string_view album) {
     static const std::regex yearPrefix(R"(^\d{4}\.\s*)");
-    std::string base = std::regex_replace(std::string(album), yearPrefix, "");
+    const std::string shortAlbum = capped(album);
+    std::string base = std::regex_replace(shortAlbum, yearPrefix, "");
     base = std::string(ascii::trim(std::regex_replace(base, editionNote(), "")));
-    if (base.empty()) base = std::string(album);
+    if (base.empty()) base = shortAlbum;
 
     std::vector<std::string> parts;
     std::string_view rest = base;
@@ -147,6 +156,7 @@ std::optional<std::string> itunes(std::string_view body, std::string_view album,
         auto title = str(r, "collectionName");
         if (!title) continue;
         std::string artist = norm(str(r, "artistName").value_or(""));
+        if (artist.empty()) continue;  // "" is inside every name, so it would match any artist
         std::vector<std::string> by;
         for (const auto& n : names) {
             if (artist == n || artist.find(n) != std::string::npos || n.find(artist) != std::string::npos) by.push_back(n);

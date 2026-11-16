@@ -100,3 +100,17 @@ TEST_CASE("junk bodies match nothing", "[art_match]") {
     REQUIRE_FALSE(art_match::itunes("not json", "Blue", {"Joni Mitchell"}));
     REQUIRE(art_match::releaseGroups(R"({"release-groups":"nope"})", "Blue").empty());
 }
+
+TEST_CASE("iTunes result with no artist name matches nobody", "[art_match]") {
+    REQUIRE_FALSE(art_match::itunes(itunesBody({{"Blue", ""}}), "Blue", {"Joni Mitchell"}));
+    REQUIRE_FALSE(art_match::itunes(R"({"results":[{"collectionName":"Blue","artworkUrl100":"https://a/100x100bb.jpg"}]})",
+                                    "Blue", {"Joni Mitchell"}));
+    REQUIRE(art_match::itunes(itunesBody({{"Blue", ""}, {"Blue", "Joni Mitchell"}}), "Blue", {"Joni Mitchell"}));
+}
+
+TEST_CASE("very long server strings are handled", "[art_match]") {
+    const std::string longTitle = "(" + std::string(200'000, 'x');
+    REQUIRE(art_match::norm(longTitle).size() <= 512);
+    REQUIRE_FALSE(art_match::titles(longTitle).empty());
+    REQUIRE_FALSE(art_match::itunes(itunesBody({{longTitle, longTitle}}), "Blue", {"Joni Mitchell"}));
+}

@@ -11,7 +11,9 @@ namespace apollo::services {
 bool isFirstLaunch(const DataDirs& to);
 
 /// Copies config.json and eq/ from `from.config`, and taste.json, artists.json, covers/, lyrics/, word-lyrics/ from
-/// `from.cache`, overwriting what `to` has. Missing items are skipped; a failed item doesn't stop the rest.
+/// `from.cache`, overwriting what `to` has. Each file it replaces is first copied, with the same layout, to
+/// `import-backup-<yyyyMMdd-HHmmss>/` inside `to.config` or `to.cache`. Missing items are skipped; a failed item
+/// doesn't stop the rest.
 /// Returns one line, e.g. "Imported config.json, eq (2 files), taste.json" or "Nothing to import".
 std::string importLegacy(const DataDirs& from, const DataDirs& to);
 

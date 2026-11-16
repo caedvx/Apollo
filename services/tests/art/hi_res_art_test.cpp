@@ -179,3 +179,21 @@ TEST_CASE("a found miss is remembered as none:2", "[hi_res_art]") {
     REQUIRE(art.status("al-gone") == HiResArt::NONE);
     REQUIRE_FALSE(art.model("al-gone", "Nowhere", "Nobody"));
 }
+
+TEST_CASE("cover ids that aren't plain file names are never looked up", "[hi_res_art]") {
+    QTemporaryDir tmp;
+    const auto covers = path(tmp) / "cache" / "covers";
+    std::filesystem::create_directories(covers);
+    std::ofstream(covers / "index.json") << R"({"al-sneaky":"../../outside.jpg"})";
+    std::ofstream(path(tmp) / "outside.jpg") << "x";
+    std::string small = jpeg(600);
+    FakeHttpServer server([&](const FakeRequest&) { return FakeResponse{.body = small}; });
+    HiResArt art(original(server), covers, endpoints(server), fast);
+    for (const std::string id : {"../escape", "/etc/passwd", "a/b", "..", "al-..-x", "", "al x"}) {
+        REQUIRE_FALSE(art.model(id, "Blue", "Joni Mitchell"));
+        REQUIRE_FALSE(art.status(id));
+    }
+    REQUIRE_FALSE(art.model("al-sneaky", "Blue", "Joni Mitchell"));
+    std::this_thread::sleep_for(100ms);
+    REQUIRE(server.requests().empty());
+}

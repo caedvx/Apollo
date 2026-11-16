@@ -4,6 +4,8 @@
 #include <QByteArray>
 #include <QtGlobal>
 #include <optional>
+#include <pwd.h>
+#include <unistd.h>
 
 #include "apollo/services/config/paths.hpp"
 
@@ -11,12 +13,13 @@ using namespace apollo::services;
 
 namespace {
 
-/// Sets an environment variable for one test and puts the old value back afterwards.
+/// Sets (or, with nullptr, unsets) an environment variable for one test and puts the old value back afterwards.
 class EnvOverride {
 public:
     EnvOverride(const char* name, const char* value) : name_(name) {
         if (qEnvironmentVariableIsSet(name)) old_ = qgetenv(name);
-        qputenv(name, value);
+        if (value) qputenv(name, value);
+        else qunsetenv(name);
     }
     ~EnvOverride() {
         if (old_) qputenv(name_, *old_);
@@ -50,4 +53,16 @@ TEST_CASE("blank XDG dirs fall back to HOME", "[paths]") {
     REQUIRE(currentDirs().cache == "/h/.cache/apollo");
     REQUIRE(legacyDirs().config == "/h/.config/apollo");
     REQUIRE(legacyDirs().cache == "/h/.cache/apollo");
+}
+
+TEST_CASE("unset HOME falls back to the user database", "[paths]") {
+    EnvOverride home("HOME", nullptr);
+    EnvOverride config("XDG_CONFIG_HOME", nullptr);
+    EnvOverride cache("XDG_CACHE_HOME", nullptr);
+    const passwd* user = getpwuid(getuid());
+    REQUIRE(user);
+    const std::filesystem::path userHome = user->pw_dir;
+    REQUIRE(configDir() == userHome / ".config" / "apollo");
+    REQUIRE(legacyCacheDir() == userHome / ".cache" / "apollo");
+    REQUIRE(configDir().is_absolute());
 }

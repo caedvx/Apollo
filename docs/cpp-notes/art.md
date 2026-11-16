@@ -23,8 +23,12 @@
   worker writes, so snapshots never go backwards.
 - Signal from a worker thread (`versionChanged`): emitting is thread-safe; with the default
   AutoConnection a receiver living on the UI thread gets it queued onto its event loop.
-- Atomic file writes (`writeAtomically`): write `<name>.tmp`, then `std::filesystem::rename`, so a
-  crash never leaves a half-written index.json or cover.
+- Atomic file writes: config's `writeFileAtomically` (temp file, `fsync`, rename), so a crash never
+  leaves a half-written index.json or cover.
+- Untrusted names (`isSafeName`): the server's cover id becomes a file name, so only `[A-Za-z0-9_.-]`
+  without ".." is accepted; anything else could reach outside the covers dir and is never looked up.
+- Regex input cap (art_match.cpp, `capped`): libstdc++'s `std::regex` recurses per character, so
+  server strings are cut to 512 bytes first; `isSingle` keeps the tail, where its suffix is.
 - Image size without decoding (`width`): `QImageReader::size()` reads the header only; `read()` is the
   fallback. `QByteArray::fromRawData` wraps the std::string bytes without copying.
 - Injectable endpoints and timing (`HiResArtEndpoints`, `HiResArtTiming`): tests point every host at

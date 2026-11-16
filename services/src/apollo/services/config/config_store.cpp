@@ -5,6 +5,7 @@
 #include <mutex>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
+#include <system_error>
 
 #include "apollo/services/config/atomic_file.hpp"
 #include "apollo/services/config/paths.hpp"
@@ -109,6 +110,16 @@ Config fromJson(const Json& root) {
     return c;
 }
 
+/// Keeps a config the app can't read as `config.json.bad`, since the next save replaces it with defaults.
+/// An older .bad copy is left alone: it is the first bad file, and likely the one worth recovering.
+void keepBadCopy(const std::filesystem::path& file) {
+    std::error_code ec;
+    if (std::filesystem::file_size(file, ec) == 0 || ec) return;
+    auto bad = file;
+    bad += ".bad";
+    std::filesystem::copy_file(file, bad, std::filesystem::copy_options::skip_existing, ec);
+}
+
 // Saves from different threads must not share the .tmp file at once.
 std::mutex saveMutex;
 
@@ -141,11 +152,18 @@ std::string configToJson(const Config& c) {
 }
 
 Config loadConfig(const std::filesystem::path& dir) {
-    const auto text = readTextFile(dir / CONFIG_FILE);
-    if (!text) return {};
+    const auto file = dir / CONFIG_FILE;
+    std::error_code ec;
+    if (!std::filesystem::exists(file, ec)) return {};
+    const auto text = readTextFile(file);
+    if (!text) {
+        keepBadCopy(file);
+        return {};
+    }
     try {
         return fromJson(Json::parse(*text));
     } catch (const std::exception&) {
+        keepBadCopy(file);
         return {};
     }
 }

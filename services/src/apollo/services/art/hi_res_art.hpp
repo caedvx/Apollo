@@ -52,7 +52,8 @@ public:
     ~HiResArt() override;
 
     /// A "file://" URL of the better cover once there is one; nullopt means "use the server's art". The first call
-    /// for an undecided cover queues its lookup.
+    /// for an undecided cover queues its lookup. An id that isn't a plain file name ([A-Za-z0-9_.-], no "..") is
+    /// never looked up.
     std::optional<std::string> model(const std::string& coverArt, const std::string& album,
                                      const std::optional<std::string>& artist);
     /// Goes up each time a new cover file is saved.

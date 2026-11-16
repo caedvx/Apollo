@@ -9,7 +9,8 @@
 namespace apollo::services {
 
 /// `<dir>/config.json`. Missing or unreadable file (bad JSON, wrong type, unknown enum name) gives defaults;
-/// unknown keys are ignored, missing keys take their defaults.
+/// unknown keys are ignored, missing keys take their defaults. A non-empty unreadable file is first copied to
+/// `config.json.bad` (unless one exists), so the next save doesn't lose it.
 Config loadConfig(const std::filesystem::path& dir);
 
 /// Writes every key, pretty-printed like the old app, through config.json.tmp. Throws on I/O failure.

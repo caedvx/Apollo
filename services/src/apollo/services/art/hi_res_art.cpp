@@ -6,6 +6,7 @@
 #include <QImage>
 #include <QImageReader>
 
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 #include <system_error>
@@ -14,6 +15,7 @@
 
 #include "apollo/error.hpp"
 #include "apollo/services/art/art_match.hpp"
+#include "apollo/services/config/atomic_file.hpp"
 #include "apollo/services/exec/cancel.hpp"
 #include "apollo/text.hpp"
 
@@ -38,15 +40,14 @@ int width(const std::string& bytes) {
     return image.isNull() ? 0 : image.width();
 }
 
-void writeAtomically(const std::filesystem::path& file, const std::string& content) {
-    std::filesystem::path tmp = file;
-    tmp += ".tmp";
-    {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        out.write(content.data(), static_cast<std::streamsize>(content.size()));
-        if (!out) throw ApiError{"Could not write " + tmp.string()};
-    }
-    std::filesystem::rename(tmp, file);
+/// The server's cover id becomes a file name, so only plain names are accepted: [A-Za-z0-9_.-]+ without "..".
+/// Navidrome ids look like "al-abc123_5f0e".
+bool isSafeName(const std::string& name) {
+    if (name.empty() || name.find("..") != std::string::npos) return false;
+    return std::ranges::all_of(name, [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '.' ||
+               c == '-';
+    });
 }
 
 /// Waits until `spacing` has passed since `last`, then returns the new "last".
@@ -97,8 +98,7 @@ void HiResArt::save(const std::string& cover, const std::string& status) {
         index_[cover] = status;
         snapshot = index_;
     }
-    std::filesystem::create_directories(dir_);
-    writeAtomically(dir_ / "index.json", Json(snapshot).dump(4));
+    writeFileAtomically(dir_ / "index.json", Json(snapshot).dump(4));
 }
 
 std::optional<std::string> HiResArt::status(const std::string& coverArt) const {
@@ -112,6 +112,7 @@ int HiResArt::version() const { return version_.load(); }
 
 std::optional<std::string> HiResArt::model(const std::string& coverArt, const std::string& album,
                                            const std::optional<std::string>& artist) {
+    if (!isSafeName(coverArt)) return std::nullopt;
     std::optional<std::string> current = status(coverArt);
     if (!current || *current == "none") {
         bool fresh = false;
@@ -122,7 +123,7 @@ std::optional<std::string> HiResArt::model(const std::string& coverArt, const st
         if (fresh) worker_.post([this, coverArt, album, artist] { decide(coverArt, album, artist); });
         return std::nullopt;
     }
-    if (*current == "native" || *current == NONE) return std::nullopt;
+    if (*current == "native" || *current == NONE || !isSafeName(*current)) return std::nullopt;
     std::filesystem::path file = dir_ / *current;
     std::error_code error;
     if (!std::filesystem::exists(file, error)) return std::nullopt;
@@ -209,8 +210,7 @@ void HiResArt::decide(const std::string& cover, const std::string& album, const 
         return;
     }
     std::string name = cover + ".jpg";
-    std::filesystem::create_directories(dir_);
-    writeAtomically(dir_ / name, *found);
+    writeFileAtomically(dir_ / name, *found);
     save(cover, name);
     emit versionChanged(++version_);
 }

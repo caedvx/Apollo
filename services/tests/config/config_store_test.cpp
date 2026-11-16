@@ -54,6 +54,29 @@ TEST_CASE("corruptFile_fallsBackToDefaults", "[config]") {
     REQUIRE(loadConfig(dir) == Config{});
 }
 
+TEST_CASE("unreadable config is kept as config.json.bad, first copy wins", "[config]") {
+    QTemporaryDir tmp;
+    const auto dir = tempPath(tmp);
+    write(dir / "config.json", R"({"user": 42})");
+    REQUIRE(loadConfig(dir) == Config{});
+    REQUIRE(readTextFile(dir / "config.json.bad") == R"({"user": 42})");
+
+    saveConfig(dir, Config{});
+    write(dir / "config.json", "{second bad");
+    REQUIRE(loadConfig(dir) == Config{});
+    REQUIRE(readTextFile(dir / "config.json.bad") == R"({"user": 42})");
+}
+
+TEST_CASE("good or empty config leaves no .bad copy", "[config]") {
+    QTemporaryDir tmp;
+    const auto dir = tempPath(tmp);
+    write(dir / "config.json", "");
+    loadConfig(dir);
+    saveConfig(dir, Config{});
+    loadConfig(dir);
+    REQUIRE_FALSE(fs::exists(dir / "config.json.bad"));
+}
+
 TEST_CASE("saved file matches the old app's layout", "[config]") {
     Config config;
     config.eqDefaultProfileId = "p2";

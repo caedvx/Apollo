@@ -22,6 +22,9 @@ struct DataDirs {
     std::filesystem::path cache;
 };
 
+/// "~" is $HOME, or the user database's home when HOME is unset; each function throws std::runtime_error when
+/// neither gives one.
+
 /// `$XDG_CONFIG_HOME/apollo`, or `~/.config/apollo` when it is unset or blank.
 std::filesystem::path configDir();
 /// `$XDG_CACHE_HOME/apollo`, or `~/.cache/apollo` when it is unset or blank.
