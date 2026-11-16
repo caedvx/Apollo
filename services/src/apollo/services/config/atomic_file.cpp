@@ -3,22 +3,11 @@
 
 #include <fstream>
 #include <iterator>
-#include <stdexcept>
+#include <system_error>
+
+#include "apollo/error.hpp"
 
 namespace apollo::services {
-
-void writeFileAtomically(const std::filesystem::path& file, std::string_view text) {
-    if (file.has_parent_path()) std::filesystem::create_directories(file.parent_path());
-    auto tmp = file;
-    tmp += ".tmp";
-    {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        out.write(text.data(), static_cast<std::streamsize>(text.size()));
-        out.close();
-        if (!out) throw std::runtime_error("Can't write " + tmp.string());
-    }
-    std::filesystem::rename(tmp, file);
-}
 
 std::optional<std::string> readTextFile(const std::filesystem::path& file) {
     std::ifstream in(file, std::ios::binary);
@@ -26,6 +15,30 @@ std::optional<std::string> readTextFile(const std::filesystem::path& file) {
     std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     if (in.bad()) return std::nullopt;
     return text;
+}
+
+void writeFileAtomically(const std::filesystem::path& file, std::string_view text) {
+    std::error_code error;
+    std::filesystem::create_directories(file.parent_path(), error);
+    if (error) throw ApiError{"Cannot create " + file.parent_path().string() + ": " + error.message()};
+
+    std::filesystem::path tmp = file;
+    tmp += ".tmp";
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        out.write(text.data(), static_cast<std::streamsize>(text.size()));
+        out.close();
+        if (!out) {
+            std::filesystem::remove(tmp, error);
+            throw ApiError{"Cannot write " + tmp.string()};
+        }
+    }
+    std::filesystem::rename(tmp, file, error);
+    if (error) {
+        std::error_code ignored;
+        std::filesystem::remove(tmp, ignored);
+        throw ApiError{"Cannot replace " + file.string() + ": " + error.message()};
+    }
 }
 
 }  // namespace apollo::services

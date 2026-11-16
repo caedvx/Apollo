@@ -10,7 +10,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "apollo/services/lyrics/text_file.hpp"
+#include "apollo/services/config/atomic_file.hpp"
 
 namespace apollo::services {
 
@@ -70,7 +70,7 @@ std::optional<WordRecord> WordLyricsService::readCopy(const std::string& songId)
 void WordLyricsService::writeCopy(const WordRecord& record) {
     try {
         const nlohmann::json json = record;
-        writeTextFileAtomically(copyFile(record.songId), json.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace));
+        writeFileAtomically(copyFile(record.songId), json.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace));
     } catch (const std::exception&) {
         // Losing the offline copy only costs a later download.
     }

@@ -5,7 +5,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "apollo/services/lyrics/text_file.hpp"
+#include "apollo/services/config/atomic_file.hpp"
 
 namespace apollo::services {
 
@@ -54,7 +54,7 @@ void FileLyricsStore::put(const Song& song, const Entry& entry) {
     } else {
         text = NONE;
     }
-    writeTextFileAtomically(file(song.id), text);
+    writeFileAtomically(file(song.id), text);
 }
 
 }  // namespace apollo::services

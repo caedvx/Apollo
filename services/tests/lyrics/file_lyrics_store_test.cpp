@@ -9,7 +9,7 @@
 
 #include "apollo/error.hpp"
 #include "apollo/services/lyrics/file_lyrics_store.hpp"
-#include "apollo/services/lyrics/text_file.hpp"
+#include "apollo/services/config/atomic_file.hpp"
 #include "lyrics_test_support.hpp"
 
 using namespace apollo;
@@ -124,7 +124,7 @@ TEST_CASE("round trip keeps lyrics, final and misses", "[lyrics][store]") {
 TEST_CASE("unwritable store throws ApiError", "[lyrics][store]") {
     QTemporaryDir tmp;
     const fs::path blocker = pathOf(tmp) / "file";
-    writeTextFileAtomically(blocker, "x");
+    writeFileAtomically(blocker, "x");
     FileLyricsStore store(blocker);
     REQUIRE_THROWS_AS(store.put(song("a"), LyricsStore::NotFound{}), ApiError);
 }

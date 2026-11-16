@@ -9,7 +9,7 @@
 namespace apollo::services {
 
 /// Writes `<file>.tmp`, then renames it over `file`, so readers see the old or the new content, never half.
-/// Creates missing parent directories. Throws std::filesystem::filesystem_error or std::runtime_error.
+/// Creates missing parent directories. Throws ApiError, removing the temp file, when any step fails.
 void writeFileAtomically(const std::filesystem::path& file, std::string_view text);
 
 /// The whole file, or nullopt when it can't be read.

@@ -8,10 +8,10 @@
   leaves the store. `json::parse(text, nullptr, false)` returns a discarded value instead of throwing.
 - `std::variant` + `std::get_if` (file_lyrics_store.cpp, `put`): `Entry` is `Found` or `NotFound`; `get_if`
   returns a pointer to the `Found` or nullptr. No inheritance, no heap.
-- Atomic file replace (text_file.cpp, `writeTextFileAtomically`): write `<name>.tmp`, close, check the stream,
+- Atomic file replace (config/atomic_file.cpp, `writeFileAtomically`): write `<name>.tmp`, close, check the stream,
   then `std::filesystem::rename`, which replaces the target in one step on the same file system. A crash leaves
   the old file or the new one, never half of each.
-- `std::error_code` overloads (text_file.cpp, word_lyrics_service.cpp `deleteCopy`): most `std::filesystem`
+- `std::error_code` overloads (config/atomic_file.cpp, word_lyrics_service.cpp `deleteCopy`): most `std::filesystem`
   calls throw `filesystem_error` unless given an `error_code&` to fill in. Use the non-throwing form where a
   failure is expected or ignorable.
 - `dump(-1, ' ', false, error_handler_t::replace)` (both writers): nlohmann throws on invalid UTF-8 by default;
