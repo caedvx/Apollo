@@ -2,20 +2,17 @@
 #include "apollo/library/album_order.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <optional>
 #include <utility>
+
+#include "apollo/text.hpp"
 
 namespace apollo::album_order {
 namespace {
 
 // ASCII-only lowercase: an approximation of the old app's Unicode-aware lowercase().
 std::string sortName(const std::string& name) {
-    auto first = name.find_first_not_of(" \t\n\r\f\v");
-    if (first == std::string::npos) return "";
-    auto last = name.find_last_not_of(" \t\n\r\f\v");
-    std::string s = name.substr(first, last - first + 1);
-    std::ranges::transform(s, s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    std::string s = ascii::lowerAscii(std::string(ascii::trim(name)));
     if (s.starts_with("the ")) s.erase(0, 4);
     return s;
 }

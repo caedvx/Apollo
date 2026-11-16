@@ -7,9 +7,14 @@
 #include <string>
 #include <vector>
 
+#include "apollo/text.hpp"
+
 namespace apollo::lrc {
 
 namespace {
+
+using ascii::isSpace;
+using ascii::trim;
 
 constexpr std::int64_t OPEN = -1;
 
@@ -18,10 +23,6 @@ struct Tag {
     std::size_t end;    // one past the closing bracket
     std::int64_t ms;
 };
-
-bool isSpace(char c) {
-    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
-}
 
 bool isDigit(char c) { return c >= '0' && c <= '9'; }
 
@@ -71,12 +72,6 @@ std::vector<Tag> findTags(std::string_view s, char open, char close) {
         }
     }
     return tags;
-}
-
-std::string_view trim(std::string_view s) {
-    while (!s.empty() && isSpace(s.front())) s.remove_prefix(1);
-    while (!s.empty() && isSpace(s.back())) s.remove_suffix(1);
-    return s;
 }
 
 std::string collapseSpaces(std::string_view s) {

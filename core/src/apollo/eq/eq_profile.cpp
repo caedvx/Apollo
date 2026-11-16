@@ -2,13 +2,14 @@
 #include "apollo/eq/eq_profile.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <random>
 #include <regex>
+
+#include "apollo/text.hpp"
 
 namespace apollo {
 
@@ -69,18 +70,6 @@ std::vector<std::string> splitLines(std::string_view text) {
 // strtod never throws: overflow gives infinity and underflow gives 0, like the old app's toDouble().
 double toDouble(const std::string& s) { return std::strtod(s.c_str(), nullptr); }
 
-std::string trim(const std::string& s) {
-    auto space = [](unsigned char c) { return std::isspace(c) != 0; };
-    auto b = std::find_if_not(s.begin(), s.end(), space);
-    auto e = std::find_if_not(s.rbegin(), std::make_reverse_iterator(b), space).base();
-    return std::string(b, e);
-}
-
-std::string upper(std::string s) {
-    for (auto& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-    return s;
-}
-
 }  // namespace
 
 std::string EqProfile::toText() const {
@@ -112,15 +101,15 @@ std::optional<EqProfile> EqProfile::parse(std::string_view text, std::string nam
     if (text.starts_with("\xEF\xBB\xBF")) text.remove_prefix(3);
 
     for (const auto& raw : splitLines(text)) {
-        const std::string line = trim(raw);
+        const std::string line(ascii::trim(raw));
         std::smatch m;
 
         if (std::regex_search(line, m, channelRe)) {
-            const std::string spec = upper(m[1].str());
+            const std::string spec = ascii::upperAscii(m[1].str());
             std::vector<std::string> parts;
             std::string cur;
             for (char c : spec) {
-                if (std::isspace(static_cast<unsigned char>(c))) {
+                if (ascii::isSpace(c)) {
                     parts.push_back(std::move(cur));
                     cur.clear();
                 } else {
@@ -142,10 +131,10 @@ std::optional<EqProfile> EqProfile::parse(std::string_view text, std::string nam
             if (toRight) rightPre = v;
             continue;
         }
-        if (upper(line).starts_with("PREAMP")) return std::nullopt;
+        if (ascii::upperAscii(line).starts_with("PREAMP")) return std::nullopt;
 
         if (!std::regex_search(line, m, filterRe)) continue;
-        const std::string kind = upper(m[2].str());
+        const std::string kind = ascii::upperAscii(m[2].str());
         FilterType type;
         if (kind == "PK" || kind == "PEQ") {
             type = FilterType::Peak;
@@ -156,7 +145,7 @@ std::optional<EqProfile> EqProfile::parse(std::string_view text, std::string nam
         } else {
             continue;
         }
-        if (upper(m[1].str()) == "OFF") continue;
+        if (ascii::upperAscii(m[1].str()) == "OFF") continue;
         const double fc = toDouble(m[3].str());
         const double gain = toDouble(m[4].str());
         const double q = toDouble(m[5].str());

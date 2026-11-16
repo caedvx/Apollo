@@ -10,6 +10,7 @@
 
 #include "apollo/error.hpp"
 #include "apollo/lyrics/lrc.hpp"
+#include "apollo/text.hpp"
 
 namespace apollo {
 
@@ -24,15 +25,7 @@ constexpr int maxAttempts = 3;
 constexpr double durationToleranceSec = 4;
 constexpr double missingDurationSort = 99.0;
 
-bool isSpace(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v'; }
-
-std::string trim(std::string_view s) {
-    while (!s.empty() && isSpace(s.front())) s.remove_prefix(1);
-    while (!s.empty() && isSpace(s.back())) s.remove_suffix(1);
-    return std::string(s);
-}
-
-bool isBlank(const std::string& s) { return trim(s).empty(); }
+bool isBlank(const std::string& s) { return ascii::trim(s).empty(); }
 
 bool success(int status) { return status >= 200 && status < 300; }
 
@@ -267,7 +260,7 @@ std::string LyricsFinder::cleanTitle(std::string_view title) {
     const std::string original(title);
     if (original.size() > maxCleanTitleBytes) return original;
     auto cleaned = std::regex_replace(original, edition, "");
-    cleaned = trim(std::regex_replace(cleaned, dashEdition, ""));
+    cleaned = std::string(ascii::trim(std::regex_replace(cleaned, dashEdition, "")));
     return cleaned.empty() ? original : cleaned;
 }
 
@@ -277,7 +270,7 @@ std::string LyricsFinder::mainArtist(const std::optional<std::string>& artist) {
     for (const std::string_view delimiter : {";", " feat.", " featuring ", " ft. "}) {
         end = std::min(end, a.find(delimiter));
     }
-    return trim(std::string_view(a).substr(0, end));
+    return std::string(ascii::trim(std::string_view(a).substr(0, end)));
 }
 
 std::string LyricsFinder::key(std::string_view text) {

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 add_library(apollo_core STATIC
   src/apollo/error.cpp
+  src/apollo/text.cpp
   src/apollo/eq/biquad.cpp
   src/apollo/eq/eq_profile.cpp
   src/apollo/lyrics/lyrics.cpp

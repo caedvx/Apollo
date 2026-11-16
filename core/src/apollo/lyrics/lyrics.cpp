@@ -5,17 +5,12 @@
 
 #include <nlohmann/json.hpp>
 
+#include "apollo/text.hpp"
+
 namespace apollo {
 
-namespace {
-
-bool isSpace(char c) {
-    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
-}
-
-}  // namespace
-
 std::vector<std::string> tokens(std::string_view text) {
+    using ascii::isSpace;
     std::vector<std::string> out;
     std::size_t i = 0;
     while (i < text.size()) {
