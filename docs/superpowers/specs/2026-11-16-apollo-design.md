@@ -14,7 +14,7 @@ Who writes it (owner's pick): the builder writes all of it, fast, in readable st
 
 1. **PC parity first.** A C++ desktop app that does everything the current the old app desktop app (`CAEDVX/the old app`, local `main`, pkgrel 24) does, including the CD world, liquid glass and Focus lyrics. the old app stays installed until the C++ one matches it, then the C++ package replaces it.
 2. **Redesign afterwards.** Only after parity ships: a ground-up visual redesign of the PC app on its own branch. The only thing it copies from the parity UI is the CD world (shelf, jewel cases, discs, case flight, Now Playing disc). Designed in its own brainstorm when the time comes.
-3. **mobile.** The phone app is rebuilt in C++ on the same core, with feature parity with today's phone app (local-first offline, whole library downloaded, offline mixes, offline playlist edits). It gets its own design doc before work starts.
+3. **mobile.** No the old runtime/the old app of our own: platform calls (media session, foreground service, audio focus) go through `QJniObject` from C++; Qt's bundled launcher is the only the old runtime and is never edited. The phone app is rebuilt in C++ on the same core, with feature parity with today's phone app (local-first offline, whole library downloaded, offline mixes, offline playlist edits). It gets its own design doc before work starts.
 
 ## Non-goals
 
@@ -42,16 +42,16 @@ Who writes it (owner's pick): the builder writes all of it, fast, in readable st
 
 | | Approach | Trade-off | Outcome |
 |---|---|---|---|
-| A | Qt 6 + Qt Quick: C++ logic, Qt Quick markup screens, GLSL glass as ShaderEffect | UI layer is Qt Quick markup, not C++; Qt is big. Only path where full parity on PC and mobile is realistic. | **Picked by owner** |
+| A | Qt 6 + Qt Quick: C++ logic, screens as C++ Qt Quick items (originally Qt Quick markup; owner ruled Qt Quick markup out), GLSL glass via QSGMaterialShader | UI layer is Qt Quick markup, not C++; Qt is big. Only path where full parity on PC and mobile is realistic. | **Picked by owner** |
 | B | Pure C++: SDL3 + Skia + homemade widget layer | Every line C++, SkSL glass ports 1:1, but a whole UI toolkit (layout, text, scrolling, input, IME, a11y) must be built first. | Rejected: toolkit becomes the project |
 | C | Slint / Dear ImGui | Slint has no custom shaders (no liquid glass); ImGui is for tools. | Dropped |
 
 ## Decided how
 
 - **Language:** C++23, GCC 16 / Clang. CMake + Ninja. Deps from Arch packages (Qt 6.12 incl. shadertools/svg, libmpv 0.41) or CMake `FetchContent` (Catch2). No conan/vcpkg.
-- **UI:** Qt Quick (Qt Quick markup) for screen declarations only. Every behaviour (state, sorting, mixes, gestures with logic) lives in C++ exposed via `Qt Quick markup_ELEMENT` types / view models. Qt Quick markup files stay thin.
+- **UI (owner, 2026-11-16: no the old runtime, nothing non-C++; Qt for UI):** Qt Quick driven entirely from C++: custom `QQuickItem` subclasses, scene-graph nodes (`QSGNode`, `QSGMaterial`), animations via `QPropertyAnimation`/`QVariantAnimation`, windows via `QQuickWindow`. No `.markup` files, no Qt Quick Controls; Apollo's own controls are C++ items (it never used stock controls anyway). Qt Widgets rejected: CPU-painted, no good glass path, poor on touch. The only non-C++ source is the glass lens: GLSL 440, compiled by `qsb` at build time, used from a C++ `QSGMaterialShader`.
 - **Audio:** libmpv C client API, same model as today's `desktop/player/Mpv` + `OutputArgs`: shared vs exclusive (Bit-perfect) output, device reservation, volume in Apollo at exact rate, EQ as a lavfi filter string built from biquad profiles (`EqLavfi`).
-- **Glass:** port the lens (uniforms: size, margin, radius, bevel, depth, chroma, dim, shine, zoom, lift, gloss, rimDim, source) from SkSL to GLSL 440, compiled with `qsb`, applied through `ShaderEffect` over a `ShaderEffectSource` of the backdrop layer. Keep the three styles (Frosted / Balanced / Liquid), Reduce motion, and the owner's tuned Liquid values: strong colour split and glowing rim (restored in 895e10c4). The GPU edge lesson carries over: bound the effect's sampling to the source rect and verify on GPU by pixel-diff, not eyeballing.
+- **Glass:** port the lens (uniforms: size, margin, radius, bevel, depth, chroma, dim, shine, zoom, lift, gloss, rimDim, source) from SkSL to GLSL 440, compiled with `qsb`, applied by a C++ `QSGMaterialShader` sampling a `QSGLayer` texture of the backdrop. Keep the three styles (Frosted / Balanced / Liquid), Reduce motion, and the owner's tuned Liquid values: strong colour split and glowing rim (restored in 895e10c4). The GPU edge lesson carries over: bound the effect's sampling to the source rect and verify on GPU by pixel-diff, not eyeballing.
 
 ## Architecture (PC)
 
@@ -63,7 +63,7 @@ Apollo/
   services/    Qt Core/Network/DBus: Subsonic client, config + caches, hi-res art,
                LRCLIB + word-lyrics client, ListenBrainz/MusicBrainz sync, taste sync,
                MPRIS, mpv player + output, EQ controller + output watcher.
-  app/         Qt Quick markup + view models: shell (Top bar / Side), pages, CD world,
+  app/         C++ Qt Quick items: shell (Top bar / Side), pages, CD world,
                Now Playing (Card / Spread), lyrics Focus, EQ, Settings, glass.
   aligner/     C++ port of the :aligner service (HTTP on 127.0.0.1:4534, Navidrome auth,
                work queue, GPU guard, record store) driving the existing the external tool tool.
