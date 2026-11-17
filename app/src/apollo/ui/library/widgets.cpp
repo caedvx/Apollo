@@ -13,6 +13,7 @@
 #include "apollo/ui/context.hpp"
 #include "apollo/ui/controls/controls.hpp"
 #include "apollo/ui/controls/hover_background.hpp"
+#include "apollo/ui/player/bar_parts.hpp"
 #include "apollo/ui/scene/icon.hpp"
 #include "apollo/ui/scene/rounded_rect.hpp"
 #include "apollo/ui/scene/text.hpp"
@@ -51,6 +52,8 @@ constexpr double THUMB = 40;
 constexpr double THUMB_RADIUS = 2;
 constexpr double THUMB_GAP = 12;
 constexpr double HEART = 30;
+// Library SongRow: the stars sit at the start of an 80 px box before the heart.
+constexpr double STARS_BOX = 80;
 constexpr double DURATION_GAP = 10;
 constexpr double PLAYING_ALPHA = 0.08;
 
@@ -102,7 +105,9 @@ int CoverImage::requestSize(double logical, double dpr) {
     return STEPS.back();
 }
 
-void CoverImage::setCover(const QString& coverArt) {
+void CoverImage::setCover(const QString& coverArt, const QString& album, const QString& artist) {
+    album_ = album;
+    artist_ = artist;
     if (coverArt == cover_ && requested_ > 0) return;
     cover_ = coverArt;
     requested_ = 0;
@@ -118,6 +123,9 @@ void CoverImage::fetch() {
     if (size <= requested_) return;
     const bool first = requested_ == 0;
     requested_ = size;
+    if (size >= CoverLoader::HI_RES_FROM_PX && !cover_.isEmpty() && !album_.isEmpty()) {
+        covers_.describe(cover_, album_, artist_);
+    }
     const QImage image = cover_.isEmpty() ? QImage() : covers_.get(cover_, size);
     if (!image.isNull()) {
         setImage(image);
@@ -195,7 +203,7 @@ AlbumTile::AlbumTile(UiContext& ui, QQuickItem* parent) : ContextPressable(paren
 
 void AlbumTile::setAlbum(const Album& album) {
     album_ = album;
-    cover_->setCover(qs(album.coverArt));
+    cover_->setCover(qs(album.coverArt), QString::fromStdString(album.name), qs(album.artist));
     title_->setText(QString::fromStdString(album.name));
     QStringList parts;
     if (album.artist) parts << QString::fromStdString(*album.artist);
@@ -251,6 +259,11 @@ SongRow::SongRow(UiContext& ui, QQuickItem* parent) : ContextPressable(parent) {
         setStarred(!starred_);
         emit starToggled(starred_);
     });
+    stars_ = new player::RatingStars(this);
+    connect(stars_, &player::RatingStars::rated, this, [this](int rating) {
+        setRating(rating);
+        emit rated(rating);
+    });
     connect(this, &Pressable::hoveredChanged, this, &SongRow::restyleHeart);
     duration_ = new Text(QString(), type::num(), colors::OnBgMuted, this);
     restyleHeart();
@@ -271,6 +284,7 @@ void SongRow::setSong(const Song& song, int number) {
     }
     duration_->setText(song.durationSec ? formatDuration(*song.durationSec) : QString());
     setStarred(song.starred);
+    setRating(song.userRating.value_or(0));
     layout();
 }
 
@@ -295,10 +309,25 @@ void SongRow::setStarred(bool starred) {
     restyleHeart();
 }
 
+void SongRow::setRating(int rating) {
+    rating_ = rating;
+    stars_->setRating(rating);
+    restyleHeart();
+}
+
+void SongRow::setRatable(bool ratable) {
+    if (ratable == ratable_) return;
+    ratable_ = ratable;
+    restyleHeart();
+    layout();
+}
+
+// The heart and the stars show on hover, or when they have something to say.
 void SongRow::restyleHeart() {
     heart_->setIcon(starred_ ? QStringLiteral("favorite") : QStringLiteral("favorite_border"));
     heart_->setTint(starred_ ? colors::OnBg : colors::OnBgMuted);
     heart_->setVisible(starred_ || hovered());
+    stars_->setVisible(ratable_ && (rating_ > 0 || hovered()));
 }
 
 double SongRow::heightFor(bool showAlbum) {
@@ -335,7 +364,13 @@ void SongRow::layout() {
     duration_->setPosition(QPointF(right - durationW, mid - duration_->implicitHeight() / 2));
     if (durationW > 0) right -= durationW + DURATION_GAP;
     heart_->setPosition(QPointF(right - HEART, mid - HEART / 2));
-    right -= HEART + ROW_PAD_X / 2;
+    right -= HEART;
+    if (ratable_) {
+        right -= STARS_BOX;
+        stars_->setPosition(QPointF(right, std::round(mid - stars_->height() / 2)));
+    } else {
+        right -= ROW_PAD_X / 2;
+    }
 
     const double textW = std::max(0.0, right - x);
     const double textH = title_->implicitHeight() + (detail_->text().isEmpty() ? 0 : detail_->implicitHeight());

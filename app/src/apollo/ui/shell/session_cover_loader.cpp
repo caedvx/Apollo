@@ -20,4 +20,8 @@ QImage SessionCoverLoader::get(const QString& coverArt, int sizePx) {
     return inner_ ? inner_->get(coverArt, sizePx) : QImage();
 }
 
+void SessionCoverLoader::describe(const QString& coverArt, const QString& album, const QString& artist) {
+    if (inner_) inner_->describe(coverArt, album, artist);
+}
+
 }  // namespace apollo::ui

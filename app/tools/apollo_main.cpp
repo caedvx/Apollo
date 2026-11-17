@@ -183,24 +183,21 @@ int main(int argc, char** argv) {
         shell->setPageFactory(makePages(*env));
         QObject::connect(library.get(), &LibraryData::notice, shell.get(), &AppShell::showNotice);
         QObject::connect(session.eq.get(), &services::EqController::notice, shell.get(), &AppShell::showNotice);
-        // Heart and stars from the player bar act on the playing song, off the UI thread.
-        services::Executor& work = *session.work;
-        services::PlayerController& player = *session.player;
-        QObject::connect(shell.get(), &AppShell::starToggled, shell.get(), [&work, &api, &player](bool starred) {
-            const services::PlayerState state = player.state();
-            const Song* song = state.current();
-            if (!song) return;
-            work.post([&api, id = song->id, starred] {
-                StarTargets targets{.songIds = {id}};
-                if (starred) api.star(targets);
-                else api.unstar(targets);
-            });
+        // Heart and stars from the player bar act on the playing song through the library, so every row agrees.
+        LibraryData* lib = library.get();
+        shell->setLibrary(lib);
+        lib->setExternalSync([&services] {
+            services::Session* now = services.session();
+            return now ? now->brainz : nullptr;
         });
-        QObject::connect(shell.get(), &AppShell::rated, shell.get(), [&work, &api, &player](int stars) {
+        services::PlayerController& player = *session.player;
+        QObject::connect(shell.get(), &AppShell::starToggled, lib, [lib, &player](bool starred) {
             const services::PlayerState state = player.state();
-            const Song* song = state.current();
-            if (!song) return;
-            work.post([&api, id = song->id, stars] { api.setRating(id, stars); });
+            if (const Song* song = state.current()) lib->setStarred(StarTargets{.songIds = {song->id}}, starred);
+        });
+        QObject::connect(shell.get(), &AppShell::rated, lib, [lib, &player](int stars) {
+            const services::PlayerState state = player.state();
+            if (const Song* song = state.current()) lib->rateSong(song->id, stars);
         });
     });
 

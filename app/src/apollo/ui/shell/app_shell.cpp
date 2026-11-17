@@ -237,9 +237,14 @@ void AppShell::open(const Dest& dest) {
 }
 
 void AppShell::root(const Dest& dest) {
+    // Asked for the page already showing: no new page, but it may want the keyboard again (Search's field).
+    const bool again = current_ && current_->dest == dest && current_->page;
     stack_.reset(dest);
     showCurrent();
+    if (again && current_ && current_->dest == dest && current_->page) current_->page->focusPrimary();
 }
+
+void AppShell::setLibrary(LibraryData* library) { playerBar_->setLibrary(library); }
 
 bool AppShell::back() {
     if (!stack_.back()) return false;

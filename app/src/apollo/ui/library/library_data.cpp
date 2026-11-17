@@ -8,6 +8,7 @@
 #include "apollo/error.hpp"
 #include "apollo/library/album_order.hpp"
 #include "apollo/services/exec/cancel.hpp"
+#include "apollo/services/sync/brainz_sync.hpp"
 
 namespace apollo::ui {
 
@@ -242,19 +243,115 @@ bool LibraryData::isStarred(const std::string& id, bool loaded) const {
 
 void LibraryData::setStarred(const StarTargets& targets, bool on) {
     for (const auto* ids : {&targets.songIds, &targets.albumIds, &targets.artistIds}) {
-        for (const std::string& id : *ids) starred_[id] = on;
+        for (const std::string& id : *ids) {
+            starred_[id] = on;
+            emit marksChanged(QString::fromStdString(id));
+        }
     }
     cache_.remove(QStringLiteral("starred"));
-    writes_.post([&api = api_, targets, on, self = QPointer<LibraryData>(this)] {
-        try {
-            if (on) api.star(targets);
-            else api.unstar(targets);
-        } catch (const std::exception& e) {
-            const QString text = QStringLiteral("Couldn't update favourite: ") + QString::fromUtf8(e.what());
-            QMetaObject::invokeMethod(
-                QCoreApplication::instance(), [self, text] { if (self) emit self->notice(text); }, Qt::QueuedConnection);
-        }
+    write(QStringLiteral("Couldn't update favourite"), [&api = api_, targets, on] {
+        if (on) api.star(targets);
+        else api.unstar(targets);
     });
+    // Only songs are loved on ListenBrainz (LibraryOps starSong).
+    for (const std::string& id : targets.songIds) {
+        mirror([id, on](services::BrainzSync& sync, SubsonicApi& api) { sync.songStarred(api.getSong(id), on); });
+    }
+}
+
+int LibraryData::ratingOf(const std::string& id, std::optional<int> loaded) const {
+    auto it = ratings_.find(id);
+    return it == ratings_.end() ? loaded.value_or(0) : it->second;
+}
+
+void LibraryData::rateSong(const std::string& id, int rating) {
+    ratings_[id] = rating;
+    emit marksChanged(QString::fromStdString(id));
+    write(QStringLiteral("Couldn't save rating"), [&api = api_, id, rating] { api.setRating(id, rating); });
+    mirror([id, rating](services::BrainzSync& sync, SubsonicApi& api) { sync.songRated(api.getSong(id), rating); });
+}
+
+void LibraryData::rateAlbum(const std::string& id, int rating) {
+    ratings_[id] = rating;
+    emit marksChanged(QString::fromStdString(id));
+    write(QStringLiteral("Couldn't save rating"), [&api = api_, id, rating] { api.setRating(id, rating); });
+    mirror([id, rating](services::BrainzSync& sync, SubsonicApi& api) { sync.albumRated(api.getAlbum(id).album, rating); });
+}
+
+void LibraryData::createPlaylist(const QString& name, std::vector<std::string> songIds) {
+    write(QStringLiteral("Couldn't create ") + name,
+          [&api = api_, name = name.toStdString(), songIds = std::move(songIds)] { api.createPlaylist(name, songIds); },
+          [this, name] { playlistsChanged(QStringLiteral("Created ") + name); });
+}
+
+void LibraryData::addToPlaylist(const Playlist& playlist, std::vector<std::string> songIds) {
+    const QString name = QString::fromStdString(playlist.name);
+    const QString done = songIds.size() == 1 ? QStringLiteral("Added to ") + name
+                                             : QStringLiteral("Added %1 songs to %2").arg(songIds.size()).arg(name);
+    write(QStringLiteral("Couldn't add to ") + name,
+          [&api = api_, id = playlist.id, songIds = std::move(songIds)] { api.updatePlaylist(id, UpdatePlaylist{.add = songIds}); },
+          [this, done] { playlistsChanged(done); });
+}
+
+void LibraryData::removeFromPlaylist(const Playlist& playlist, int index) {
+    write(QStringLiteral("Couldn't remove from ") + QString::fromStdString(playlist.name),
+          [&api = api_, id = playlist.id, index] { api.updatePlaylist(id, UpdatePlaylist{.removeIndexes = {index}}); },
+          [this] { playlistsChanged(); });
+}
+
+void LibraryData::reorderPlaylist(const Playlist& playlist, std::vector<std::string> songIds) {
+    write(QStringLiteral("Couldn't reorder ") + QString::fromStdString(playlist.name),
+          [&api = api_, id = playlist.id, songIds = std::move(songIds)] { api.replacePlaylistSongs(id, songIds); },
+          [this] { playlistsChanged(); });
+}
+
+void LibraryData::renamePlaylist(const Playlist& playlist, const QString& name) {
+    write(QStringLiteral("Couldn't rename"),
+          [&api = api_, id = playlist.id, name = name.toStdString()] { api.updatePlaylist(id, UpdatePlaylist{.name = name}); },
+          [this] { playlistsChanged(); });
+}
+
+void LibraryData::deletePlaylist(const Playlist& playlist, QObject* context, std::function<void()> then) {
+    const QString name = QString::fromStdString(playlist.name);
+    const bool hasContext = context != nullptr;
+    write(QStringLiteral("Couldn't delete ") + name, [&api = api_, id = playlist.id] { api.deletePlaylist(id); },
+          [this, name, hasContext, context = QPointer<QObject>(context), then = std::move(then)] {
+              playlistsChanged(QStringLiteral("Deleted ") + name);
+              if (then && (!hasContext || context)) then();
+          });
+}
+
+void LibraryData::playlistsChanged(const QString& message) {
+    if (!message.isEmpty()) emit notice(message);
+    invalidate(QStringLiteral("playlist"));
+}
+
+void LibraryData::write(const QString& failure, std::function<void()> job, std::function<void()> then,
+                        const QString& fallback) {
+    writes_.post([job = std::move(job), then = std::move(then), failure, fallback, self = QPointer<LibraryData>(this)] {
+        std::optional<QString> error;
+        try {
+            job();
+        } catch (const std::exception& e) {
+            QString reason = QString::fromUtf8(e.what());
+            if (reason.isEmpty()) reason = fallback;
+            error = failure.isEmpty() ? reason : failure + QStringLiteral(": ") + reason;
+        }
+        QMetaObject::invokeMethod(
+            QCoreApplication::instance(),
+            [self, error, then] {
+                if (!self) return;
+                if (error) emit self->notice(*error);
+                else if (then) then();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void LibraryData::mirror(std::function<void(services::BrainzSync& sync, SubsonicApi& api)> push) {
+    std::shared_ptr<services::BrainzSync> sync = sync_ ? sync_() : nullptr;
+    if (!sync) return;
+    write({}, [&api = api_, sync, push = std::move(push)] { push(*sync, api); }, {}, QStringLiteral("Couldn't sync"));
 }
 
 }  // namespace apollo::ui

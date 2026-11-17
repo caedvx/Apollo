@@ -11,6 +11,10 @@
 
 namespace apollo::ui {
 
+namespace player {
+class RatingStars;
+}
+
 struct UiContext;
 class CoverLoader;
 class HoverBackground;
@@ -31,8 +35,9 @@ class CoverImage : public RoundedImage {
 public:
     explicit CoverImage(CoverLoader& covers, QQuickItem* parent = nullptr);
 
-    /// Empty shows just the placeholder.
-    void setCover(const QString& coverArt);
+    /// Empty shows just the placeholder. With the album (and artist) known, a cover drawn large is described to the
+    /// loader so it can look for better art (Cover album/artist).
+    void setCover(const QString& coverArt, const QString& album = {}, const QString& artist = {});
     const QString& cover() const { return cover_; }
 
     /// The size asked of the loader for a side of `logical` px at `dpr`: rounded up to a few steps so covers of
@@ -48,6 +53,8 @@ private:
 
     CoverLoader& covers_;
     QString cover_;
+    QString album_;
+    QString artist_;
     int requested_ = 0;
     Tween* reveal_;
 };
@@ -104,8 +111,9 @@ private:
     Tween* playShown_;
 };
 
-/// A song as a row of a list (LibraryWidgets SongRow): number (or a playing mark), optional cover thumb, title
-/// over the artist (and album), a heart on hover or when starred, and the duration in Geist Mono. clicked() plays it.
+/// A song as a row of a list (Library SongRow): number (or a playing mark), optional cover thumb, title over the
+/// artist (and album), five rating stars and a heart (each on hover, or when set), and the duration in Geist Mono.
+/// clicked() plays it.
 class SongRow : public ContextPressable {
     Q_OBJECT
 
@@ -121,6 +129,10 @@ public:
     void setPlaying(bool playing);
     void setStarred(bool starred);
     bool starred() const { return starred_; }
+    void setRating(int rating);
+    int rating() const { return rating_; }
+    /// Rows without stars (the playlist and favourites tiles in the old app have none). On by default.
+    void setRatable(bool ratable);
 
     /// Row height including the 1 px gap above and below, for VirtualList::setRowHeight.
     static double heightFor(bool showAlbum);
@@ -128,6 +140,8 @@ public:
 signals:
     /// The heart was clicked; `starred` is the new state (already shown).
     void starToggled(bool starred);
+    /// A star was clicked; `rating` is the new rating, 0 when the current one was clicked again (already shown).
+    void rated(int rating);
 
 protected:
     void geometryChange(const QRectF& next, const QRectF& previous) override;
@@ -140,6 +154,8 @@ private:
     bool showAlbum_ = false;
     bool playing_ = false;
     bool starred_ = false;
+    bool ratable_ = true;
+    int rating_ = 0;
     RoundedRect* highlight_;
     HoverBackground* hover_;
     Text* number_;
@@ -148,6 +164,7 @@ private:
     Text* title_;
     Text* detail_;
     IconButton* heart_;
+    player::RatingStars* stars_;
     Text* duration_;
 };
 

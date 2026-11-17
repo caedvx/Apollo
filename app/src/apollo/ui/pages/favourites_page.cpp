@@ -51,11 +51,11 @@ FavouritesPage::FavouritesPage(PageEnv& env, QQuickItem* parent) : Page(parent),
                 if (starred_) playSongs(env_, starred_->songs, row->property("index").toInt());
             });
             connect(row, &ContextPressable::contextRequested, this, [this, row](QPointF at) {
-                ContextMenu::open(env_.ui, row, at, menus::forSong(env_, row->song()));
+                ContextMenu::open(env_.ui, row, at, menus::forSong(env_, row->song(), row));
             });
-            connect(row, &SongRow::starToggled, this, [this, row](bool on) {
-                env_.library.setStarred(StarTargets{.songIds = {row->song().id}}, on);
-            });
+            // the old app's favourite song tiles have a heart but no stars.
+            row->setRatable(false);
+            followMarks(env_, row);
             return row;
         },
         [this](QQuickItem* item, int index) {
@@ -63,7 +63,7 @@ FavouritesPage::FavouritesPage(PageEnv& env, QQuickItem* parent) : Page(parent),
             const Song& song = starred_->songs[static_cast<size_t>(index)];
             row->setProperty("index", index);
             row->setSong(song, index + 1);
-            row->setStarred(env_.library.isStarred(song.id, song.starred));
+            showMarks(env_, row);
             row->setPlaying(!playing_.empty() && song.id == playing_);
         });
 
@@ -80,7 +80,7 @@ FavouritesPage::FavouritesPage(PageEnv& env, QQuickItem* parent) : Page(parent),
             });
             connect(tile, &AlbumTile::playClicked, this, [this, tile] { playAlbum(env_, tile->album().id); });
             connect(tile, &ContextPressable::contextRequested, this, [this, tile](QPointF at) {
-                ContextMenu::open(env_.ui, tile, at, menus::forAlbum(env_, tile->album()));
+                ContextMenu::open(env_.ui, tile, at, menus::forAlbum(env_, tile->album(), tile));
             });
             return tile;
         },

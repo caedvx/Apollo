@@ -33,6 +33,8 @@ public:
     ~SearchPage() override;
 
     bool pageKey(int key) override;
+    /// Back into the search field, as when the page opens.
+    void focusPrimary() override;
 
     /// What the field holds; changing it behaves like typing it.
     QString query() const { return query_; }

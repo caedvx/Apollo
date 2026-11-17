@@ -11,6 +11,7 @@
 
 #include "apollo/services/api/player_actions.hpp"
 #include "apollo/ui/art/cover_loader.hpp"
+#include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/context.hpp"
 #include "apollo/ui/controls/controls.hpp"
 #include "apollo/ui/player/bar_art.hpp"
@@ -205,20 +206,16 @@ void PlayerBar::onState() {
     art_->setPlaying(song && state_.playing);
     if (newSong) {
         coverArt_ = song ? song->coverArt : std::nullopt;
+        // Its album is known here, so a better cover can be looked for while it plays (Now Playing shows it large).
+        if (song && song->coverArt && song->album) {
+            ui_.covers.describe(qs(*song->coverArt), qs(*song->album), song->artist ? qs(*song->artist) : QString());
+        }
         showCover();
     }
 
     heart_->setVisible(song != nullptr);
     stars_->setVisible(song != nullptr && !compact_);
-    if (song) {
-        const auto star = starred_.find(id);
-        const bool starred = star != starred_.end() ? star->second : song->starred;
-        starred_[id] = starred;
-        heart_->setIcon(starred ? QStringLiteral("favorite") : QStringLiteral("favorite_border"));
-        heart_->setTint(starred ? colors::OnBg : colors::OnBgMuted);
-        const auto rating = ratings_.find(id);
-        stars_->setRating(rating != ratings_.end() ? rating->second : song->userRating.value_or(0));
-    }
+    showMarks();
 
     play_->setPlaying(state_.playing);
     total_->setText(player::formatTime(state_.durationMs));
@@ -233,6 +230,35 @@ void PlayerBar::onState() {
     volume_->setValue(state_.volume / 100.0);
     mix_->setVisible(song != nullptr);
     polish();
+}
+
+void PlayerBar::setLibrary(LibraryData* library) {
+    if (library_) disconnect(library_, nullptr, this, nullptr);
+    library_ = library;
+    if (library_) {
+        connect(library_, &LibraryData::marksChanged, this, [this](const QString& id) {
+            if (id.toStdString() == songId_) showMarks();
+        });
+    }
+    showMarks();
+}
+
+void PlayerBar::showMarks() {
+    const Song* song = state_.current();
+    if (!song) return;
+    const auto star = starred_.find(song->id);
+    bool starred = star != starred_.end() ? star->second : song->starred;
+    const auto rating = ratings_.find(song->id);
+    int stars = rating != ratings_.end() ? rating->second : song->userRating.value_or(0);
+    // The library's word wins: a row may have changed them since.
+    if (library_) {
+        starred = library_->isStarred(song->id, starred);
+        stars = library_->ratingOf(song->id, stars);
+    }
+    starred_[song->id] = starred;
+    heart_->setIcon(starred ? QStringLiteral("favorite") : QStringLiteral("favorite_border"));
+    heart_->setTint(starred ? colors::OnBg : colors::OnBgMuted);
+    stars_->setRating(stars);
 }
 
 void PlayerBar::showPosition() {

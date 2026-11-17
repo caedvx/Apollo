@@ -30,6 +30,7 @@ public:
     void detach();
 
     QImage get(const QString& coverArt, int sizePx) override;
+    void describe(const QString& coverArt, const QString& album, const QString& artist) override;
 
 private:
     std::unique_ptr<ServerCoverLoader> inner_;

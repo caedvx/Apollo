@@ -15,6 +15,7 @@ namespace apollo::ui {
 struct UiContext;
 struct PageEnv;
 class Glass;
+class SongRow;
 class Tween;
 
 /// One row of a context menu: a Material icon name (may be empty), the label and what it does.
@@ -55,11 +56,18 @@ private:
 
 // What the library's right-click menus offer (Library albumMenuItems, LibraryWidgets songMenu, ArtistTile),
 // plus going to a song's album or artist. Actions talk to the player, the library and the shell through `env`.
+// "Add to playlist…" opens its dialog over the window `anchor` is in (the shell's when null).
 namespace menus {
-std::vector<MenuEntry> forSong(PageEnv& env, const Song& song);
-std::vector<MenuEntry> forAlbum(PageEnv& env, const Album& album);
+std::vector<MenuEntry> forSong(PageEnv& env, const Song& song, QQuickItem* anchor = nullptr);
+std::vector<MenuEntry> forAlbum(PageEnv& env, const Album& album, QQuickItem* anchor = nullptr);
 std::vector<MenuEntry> forArtist(PageEnv& env, const Artist& artist);
 }  // namespace menus
+
+/// Hooks a song row to the library: its heart and stars write through `env.library`, and it shows them again when
+/// the same song's heart or rating changes anywhere else (the player bar, another row). Call once per row.
+void followMarks(PageEnv& env, SongRow* row);
+/// Shows the row's song's heart and rating as the library knows them (what was set this session wins).
+void showMarks(PageEnv& env, SongRow* row);
 
 /// Plays an album from its first track (Pages rememberPlayAlbum).
 void playAlbum(PageEnv& env, const std::string& albumId);

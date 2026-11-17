@@ -186,6 +186,8 @@ void ServerCoverLoader::setMemoryLimit(qsizetype bytes) {
 
 void ServerCoverLoader::describe(const QString& coverArt, const QString& album, const QString& artist) {
     if (!hiRes_ || coverArt.isEmpty() || album.isEmpty()) return;
+    if (described_.contains(coverArt)) return;
+    described_.insert(coverArt);
     std::optional<std::string> by;
     if (!artist.isEmpty()) by = artist.toStdString();
     worker_.post([hiRes = hiRes_, cover = coverArt.toStdString(), album = album.toStdString(), by] {

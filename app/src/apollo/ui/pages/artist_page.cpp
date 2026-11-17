@@ -129,7 +129,7 @@ ArtistPage::ArtistPage(PageEnv& env, const QString& artistId, QQuickItem* parent
             });
             connect(tile, &AlbumTile::playClicked, this, [this, tile] { playAlbum(env_, tile->album().id); });
             connect(tile, &ContextPressable::contextRequested, this, [this, tile](QPointF at) {
-                ContextMenu::open(env_.ui, tile, at, menus::forAlbum(env_, tile->album()));
+                ContextMenu::open(env_.ui, tile, at, menus::forAlbum(env_, tile->album(), tile));
             });
             return tile;
         },

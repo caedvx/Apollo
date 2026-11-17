@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "apollo/ui/pages/playlist_page.hpp"
 
+#include <QPointer>
 #include <algorithm>
 #include <cmath>
 #include <numeric>
+#include <vector>
 
 #include "apollo/services/api/player_actions.hpp"
 #include "apollo/ui/controls/controls.hpp"
 #include "apollo/ui/library/context_menu.hpp"
+#include "apollo/ui/library/dialog.hpp"
 #include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/library/widgets.hpp"
 #include "apollo/ui/pages/playlist_parts.hpp"
@@ -65,6 +68,17 @@ PlaylistPage::PlaylistPage(PageEnv& env, const QString& id, QQuickItem* parent) 
     connect(shuffle_, &Pressable::clicked, this, [this] {
         if (playlist_) playSongs(env_, playlist_->songs, 0, true);
     });
+    rename_ = new PillButton(env_.ui, QStringLiteral("Rename"), false, QString(), side_);
+    delete_ = new PillButton(env_.ui, QStringLiteral("Delete"), false, QString(), side_);
+    connect(rename_, &Pressable::clicked, this, [this] {
+        if (!playlist_) return;
+        QPointer<PlaylistPage> self(this);
+        openNameDialog(env_.ui, rename_, QStringLiteral("Rename playlist"), QStringLiteral("Rename"),
+                       QString::fromStdString(playlist_->playlist.name), [self](const QString& name) {
+                           if (self) self->rename(name);
+                       });
+    });
+    connect(delete_, &Pressable::clicked, this, &PlaylistPage::confirmDelete);
 
     list_ = new VirtualList(content_);
     list_->setGutter(LIST_END);
@@ -78,11 +92,20 @@ PlaylistPage::PlaylistPage(PageEnv& env, const QString& id, QQuickItem* parent) 
                 if (playlist_) playSongs(env_, playlist_->songs, row->property("index").toInt());
             });
             connect(row, &ContextPressable::contextRequested, this, [this, row](QPointF at) {
-                ContextMenu::open(env_.ui, row, at, menus::forSong(env_, row->song()));
+                // The song's own menu, then the playlist's edits for this place in it.
+                std::vector<MenuEntry> entries = menus::forSong(env_, row->song(), row);
+                const int index = row->property("index").toInt();
+                entries.push_back({QStringLiteral("arrow_upward"), QStringLiteral("Move up"),
+                                   [this, index] { move(index, index - 1); }});
+                entries.push_back({QStringLiteral("arrow_downward"), QStringLiteral("Move down"),
+                                   [this, index] { move(index, index + 1); }});
+                entries.push_back({QStringLiteral("close"), QStringLiteral("Remove from playlist"),
+                                   [this, index] { remove(index); }});
+                ContextMenu::open(env_.ui, row, at, std::move(entries));
             });
-            connect(row, &SongRow::starToggled, this, [this, row](bool on) {
-                env_.library.setStarred(StarTargets{.songIds = {row->song().id}}, on);
-            });
+            // the old app's playlist tiles have a heart but no stars.
+            row->setRatable(false);
+            followMarks(env_, row);
             return row;
         },
         [this](QQuickItem* item, int index) {
@@ -90,7 +113,7 @@ PlaylistPage::PlaylistPage(PageEnv& env, const QString& id, QQuickItem* parent) 
             const Song& song = playlist_->songs[static_cast<size_t>(index)];
             row->setProperty("index", index);
             row->setSong(song, index + 1);
-            row->setStarred(env_.library.isStarred(song.id, song.starred));
+            showMarks(env_, row);
             row->setPlaying(!playing_.empty() && song.id == playing_);
         });
 
@@ -119,16 +142,70 @@ void PlaylistPage::show(const PlaylistWithSongs& playlist) {
     if (env_.shell && !coverArt.isEmpty()) env_.shell->claimBackdrop(this, coverArt);
     cover_->setCover(coverArt);
     name_->setText(QString::fromStdString(p.name));
-    // The facts come from the songs themselves, as the old app does, not from the playlist's own totals.
-    const int seconds = std::accumulate(playlist.songs.begin(), playlist.songs.end(), 0,
-                                        [](int sum, const Song& s) { return sum + s.durationSec.value_or(0); });
-    facts_->setText(songsAndLength(static_cast<int>(playlist.songs.size()), seconds));
-    list_->setCount(static_cast<int>(playlist.songs.size()));
     content_->setVisible(true);
-    if (playlist.songs.empty()) note_->show(QStringLiteral("No songs in this playlist yet"));
-    else note_->hide();
+    showSongs();
     fadeIn(content_, reveal_);
+}
+
+void PlaylistPage::showSongs() {
+    const std::vector<Song>& songs = playlist_->songs;
+    // The facts come from the songs themselves, as the old app does, not from the playlist's own totals.
+    const int seconds = std::accumulate(songs.begin(), songs.end(), 0,
+                                        [](int sum, const Song& s) { return sum + s.durationSec.value_or(0); });
+    facts_->setText(songsAndLength(static_cast<int>(songs.size()), seconds));
+    list_->setCount(static_cast<int>(songs.size()));
+    list_->refresh();
+    if (songs.empty()) note_->show(QStringLiteral("No songs in this playlist yet"));
+    else note_->hide();
     place();
+}
+
+void PlaylistPage::move(int from, int to) {
+    if (!playlist_) return;
+    std::vector<Song>& songs = playlist_->songs;
+    const int count = static_cast<int>(songs.size());
+    if (from < 0 || from >= count || to < 0 || to >= count) return;
+    Song song = std::move(songs[static_cast<size_t>(from)]);
+    songs.erase(songs.begin() + from);
+    songs.insert(songs.begin() + to, std::move(song));
+    showSongs();
+    std::vector<std::string> ids;
+    for (const Song& s : songs) ids.push_back(s.id);
+    env_.library.reorderPlaylist(playlist_->playlist, std::move(ids));
+}
+
+void PlaylistPage::remove(int index) {
+    if (!playlist_ || index < 0 || index >= static_cast<int>(playlist_->songs.size())) return;
+    playlist_->songs.erase(playlist_->songs.begin() + index);
+    showSongs();
+    env_.library.removeFromPlaylist(playlist_->playlist, index);
+}
+
+void PlaylistPage::rename(const QString& name) {
+    if (!playlist_) return;
+    env_.library.renamePlaylist(playlist_->playlist, name);
+    playlist_->playlist.name = name.toStdString();
+    name_->setText(name);
+    place();
+}
+
+void PlaylistPage::confirmDelete() {
+    if (!playlist_) return;
+    // the old app deletes at once; a playlist is gone for good, so here it asks first.
+    const Playlist playlist = playlist_->playlist;
+    Dialog* dialog = Dialog::open(env_.ui, delete_, QStringLiteral("Delete %1?").arg(QString::fromStdString(playlist.name)), 360);
+    if (!dialog) return;
+    dialog->body()->setHeight(0);
+    PillButton* cancel = dialog->addButton(QStringLiteral("Cancel"), false);
+    PillButton* confirm = dialog->addButton(QStringLiteral("Delete"), true);
+    confirm->setObjectName(QStringLiteral("deleteConfirm"));
+    connect(cancel, &Pressable::clicked, dialog, &Dialog::close);
+    connect(confirm, &Pressable::clicked, dialog, [this, dialog, playlist, self = QPointer<PlaylistPage>(this)] {
+        dialog->close();
+        if (!self) return;
+        PageEnv& env = env_;
+        env.library.deletePlaylist(playlist, this, [&env] { env.back(); });
+    });
 }
 
 void PlaylistPage::playingChanged() {
@@ -154,9 +231,23 @@ void PlaylistPage::place() {
     const double sideW = std::floor(width() * SIDE_SHARE);
     const double inner = std::max(0.0, sideW - SIDE_START - SIDE_END);
 
+    // The buttons in a row, carried onto another line when the column is too narrow for them all.
+    PillButton* const buttons[] = {play_, shuffle_, rename_, delete_};
+    std::vector<QPointF> spots;
+    double x = 0;
+    double rowY = 0;
+    for (PillButton* button : buttons) {
+        if (x > 0 && x + button->implicitWidth() > inner) {
+            x = 0;
+            rowY += button->implicitHeight() + BUTTON_SPACING;
+        }
+        spots.emplace_back(x, rowY);
+        x += button->implicitWidth() + BUTTON_SPACING;
+    }
+    const double buttonsH = rowY + play_->implicitHeight();
+
     // Name, facts and buttons need this much under the cover; the cover shrinks rather than push them off screen.
-    const double below = NAME_GAP + name_->implicitHeight() + FACTS_GAP + facts_->implicitHeight() + BUTTONS_GAP +
-                         play_->implicitHeight();
+    const double below = NAME_GAP + name_->implicitHeight() + FACTS_GAP + facts_->implicitHeight() + BUTTONS_GAP + buttonsH;
     const double cover = std::max(0.0, std::min(inner, height() - top - chromeBottom() - below - BUTTONS_GAP));
 
     side_->setPosition(QPointF(SIDE_START, top));
@@ -169,8 +260,7 @@ void PlaylistPage::place() {
     facts_->setPosition(QPointF(0, y));
     facts_->setWidth(inner);
     y += facts_->implicitHeight() + BUTTONS_GAP;
-    play_->setPosition(QPointF(0, y));
-    shuffle_->setPosition(QPointF(play_->implicitWidth() + BUTTON_SPACING, y));
+    for (size_t i = 0; i < spots.size(); ++i) buttons[i]->setPosition(spots[i] + QPointF(0, y));
 
     // The list's own gutter is LIST_END on both sides, so it starts that much left of where its rows should begin.
     const double listX = sideW + LIST_START - LIST_END;

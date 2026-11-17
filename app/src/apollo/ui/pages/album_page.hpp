@@ -20,9 +20,12 @@ class ScrollView;
 class SongRow;
 class Text;
 class Tween;
+namespace player {
+class RatingStars;
+}
 
 /// One album (port of Pages AlbumPage, without the jewel case for now): big cover, title, the artist as a link,
-/// year, genre, song count and total time, Play / Shuffle / Instant mix and a heart; then the tracks, with a
+/// year, genre, song count and total time, Play / Shuffle / Instant mix, a heart and the album's stars; then the tracks, with a
 /// "Disc N" heading per disc on multi-disc albums, and the file format at the end. Clicking a track plays the album
 /// from it. The album's art glows behind the app while the page is open.
 class AlbumPage : public Page {
@@ -53,6 +56,8 @@ public:
     PillButton* mixButton() const { return mixButton_; }
     Pressable* artistLink() const { return artistLink_; }
     Text* errorText() const { return error_; }
+    IconButton* heart() const { return heart_; }
+    player::RatingStars* stars() const { return stars_; }
     ScrollView* scroller() const { return scroll_; }
 
     bool pageKey(int key) override;
@@ -96,6 +101,7 @@ private:
     PillButton* shuffleButton_ = nullptr;
     PillButton* mixButton_ = nullptr;
     IconButton* heart_ = nullptr;
+    player::RatingStars* stars_ = nullptr;
 
     /// Rows and headings in list order, as album_tracks::lines gives them.
     std::vector<QQuickItem*> lines_;

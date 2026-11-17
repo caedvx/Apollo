@@ -19,7 +19,8 @@ class Tween;
 class VirtualList;
 
 /// One playlist laid out like an album spread (CollectionPages PlaylistPage): its cover, name, song count and
-/// length with Play and Shuffle hold the left; its songs are rows on the right. A row plays the playlist from there.
+/// length with Play, Shuffle, Rename and Delete hold the left; its songs are rows on the right. A row plays the
+/// playlist from there; its menu also moves it up or down or takes it out. Edits show at once and are saved after.
 class PlaylistPage : public Page {
     Q_OBJECT
 
@@ -33,7 +34,17 @@ public:
     VirtualList* list() const { return list_; }
     PillButton* playButton() const { return play_; }
     PillButton* shuffleButton() const { return shuffle_; }
+    PillButton* renameButton() const { return rename_; }
+    PillButton* deleteButton() const { return delete_; }
     QString note() const;
+
+    // The edits (CollectionPages PlaylistPage), public so tests and the debug driver can drive them.
+    /// Moves the song at `from` to `to`; nothing when `to` is outside the list.
+    void move(int from, int to);
+    void remove(int index);
+    void rename(const QString& name);
+    /// Asks first, then deletes and goes back.
+    void confirmDelete();
 
 protected:
     void geometryChange(const QRectF& next, const QRectF& previous) override;
@@ -42,6 +53,7 @@ private:
     void load();
     void show(const PlaylistWithSongs& playlist);
     void playingChanged();
+    void showSongs();
     void place();
 
     PageEnv& env_;
@@ -56,6 +68,8 @@ private:
     Text* facts_;
     PillButton* play_;
     PillButton* shuffle_;
+    PillButton* rename_;
+    PillButton* delete_;
     VirtualList* list_;
     PageNote* note_;
     Tween* reveal_ = nullptr;

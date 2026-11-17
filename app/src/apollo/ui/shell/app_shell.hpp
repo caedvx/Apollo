@@ -25,6 +25,7 @@ class CoverLoader;
 class VerticalGradient;
 class Glass;
 class GlassPrefs;
+class LibraryData;
 class NowPlaying;
 class PageSlot;
 class PlayerBar;
@@ -103,6 +104,9 @@ public:
     /// Puts a page's own album art behind the app while it is shown, instead of the playing song's (Backdrop).
     void claimBackdrop(QObject* owner, const QString& coverArt);
     void releaseBackdrop(QObject* owner);
+
+    /// Where the player bar's heart and stars read what was set this session (null: only what they set themselves).
+    void setLibrary(LibraryData* library);
 
 signals:
     /// The page on screen changed (after open, root or back).

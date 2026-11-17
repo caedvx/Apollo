@@ -206,14 +206,16 @@ SearchPage::SearchPage(PageEnv& env, QQuickItem* parent)
     }
 
     // The shell opens Search from "/" and Ctrl+F: whatever is typed next belongs in the field.
-    QTimer::singleShot(50, this, [this] {
-        if (bar_) bar_->field->focusField();
-    });
+    QTimer::singleShot(50, this, &SearchPage::focusPrimary);
     show();
     place();
 }
 
 SearchPage::~SearchPage() = default;
+
+void SearchPage::focusPrimary() {
+    if (bar_) bar_->field->focusField();
+}
 
 bool SearchPage::pageKey(int key) { return results_->isVisible() && results_->scrollKey(key); }
 
@@ -305,7 +307,7 @@ void SearchPage::buildResults() {
             connect(tile, &Pressable::clicked, this, [this, id = album.id] { env_.open(Dest{Dest::Kind::Album, qs(id)}); });
             connect(tile, &AlbumTile::playClicked, this, [this, id = album.id] { playAlbum(env_, id); });
             connect(tile, &ContextPressable::contextRequested, this, [this, tile](QPointF at) {
-                ContextMenu::open(env_.ui, tile, at, menus::forAlbum(env_, tile->album()));
+                ContextMenu::open(env_.ui, tile, at, menus::forAlbum(env_, tile->album(), tile));
             });
             cards_->albums.push_back(tile);
         }
@@ -317,17 +319,15 @@ void SearchPage::buildResults() {
             auto* row = new SongRow(env_.ui, root);
             row->setShowAlbum(true);
             row->setSong(song, static_cast<int>(i) + 1);
-            row->setStarred(env_.library.isStarred(song.id, song.starred));
+            showMarks(env_, row);
+            followMarks(env_, row);
             row->setObjectName(QStringLiteral("song:") + qs(song.id));
             // The found songs become the queue, starting at this one (BrowsePages playQueue(r.songs, i)).
             connect(row, &Pressable::clicked, this, [this, i] {
                 if (result_ && i < result_->songs.size()) env_.player.playQueue(result_->songs, static_cast<int>(i));
             });
             connect(row, &ContextPressable::contextRequested, this, [this, row](QPointF at) {
-                ContextMenu::open(env_.ui, row, at, menus::forSong(env_, row->song()));
-            });
-            connect(row, &SongRow::starToggled, this, [this, id = song.id](bool starred) {
-                env_.library.setStarred(StarTargets{.songIds = {id}}, starred);
+                ContextMenu::open(env_.ui, row, at, menus::forSong(env_, row->song(), row));
             });
             cards_->songs.push_back(row);
         }

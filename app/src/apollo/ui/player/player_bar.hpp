@@ -17,6 +17,7 @@ namespace apollo::ui {
 
 struct UiContext;
 class IconButton;
+class LibraryData;
 class PlayButton;
 class RoundedRect;
 class Text;
@@ -41,6 +42,9 @@ public:
     void setCompact(bool compact);
     void setQueueOpen(bool open);
     void setArtVisible(bool visible);
+    /// Heart and stars then show what the library knows (what any row set this session too) and follow its
+    /// changes. Clicks still go out through starToggled() and rated(). `library` must outlive the bar, or be unset.
+    void setLibrary(LibraryData* library);
 signals:
     void toggleQueue();
     void openNowPlaying();
@@ -54,12 +58,14 @@ private:
     void onState();
     void showPosition();
     void showCover();
+    void showMarks();
     void layoutLeft(double x, double width, double centreY);
     void layoutMiddle(double x, double width, double height);
     void layoutRight(double x, double width, double centreY);
 
     UiContext& ui_;
     services::PlayerActions& player_;
+    LibraryData* library_ = nullptr;
     services::PlayerState state_;
     bool compact_ = false;
     bool queueOpen_ = false;

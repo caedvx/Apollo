@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "apollo/ui/pages/playlists_page.hpp"
 
+#include "apollo/ui/controls/controls.hpp"
 #include "apollo/ui/library/context_menu.hpp"
+#include "apollo/ui/library/dialog.hpp"
 #include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/pages/playlist_parts.hpp"
 #include "apollo/ui/scene/virtual_grid.hpp"
@@ -43,6 +45,14 @@ PlaylistsPage::PlaylistsPage(PageEnv& env, QQuickItem* parent) : Page(parent), e
 
     note_ = new PageNote(this);
     header_ = new CollectionHeader(QStringLiteral("Playlists"));
+    new_ = new PillButton(env_.ui, QStringLiteral("New playlist"), true, QStringLiteral("add"), header_);
+    new_->setObjectName(QStringLiteral("newPlaylist"));
+    header_->setTrailing({CollectionHeader::Trailing{new_}});
+    connect(new_, &Pressable::clicked, this, [this] {
+        PageEnv& env = env_;
+        openNameDialog(env_.ui, new_, QStringLiteral("New playlist"), QStringLiteral("Create"), QString(),
+                       [&env](const QString& name) { env.library.createPlaylist(name, {}); });
+    });
     ownHeader_ = placeHeader(env_, this, header_);
     connect(header_, &QQuickItem::implicitHeightChanged, this, &PlaylistsPage::place);
 

@@ -14,6 +14,7 @@
 #include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/library/widgets.hpp"
 #include "apollo/ui/pages/album_tracks.hpp"
+#include "apollo/ui/player/bar_parts.hpp"
 #include "apollo/ui/scene/scroll_view.hpp"
 #include "apollo/ui/scene/text.hpp"
 #include "apollo/ui/shell/app_shell.hpp"
@@ -74,6 +75,9 @@ AlbumPage::AlbumPage(PageEnv& env, const QString& albumId, QQuickItem* parent)
     connect(&env_.library, &LibraryData::changed, this, [this] {
         env_.library.album(albumId_, this, [this](const AlbumWithSongs& album) { show(album); });
     });
+    connect(&env_.library, &LibraryData::marksChanged, this, [this](const QString& id) {
+        if (state_ == State::Ready && id.toStdString() == album_.album.id) restyleHeart();
+    });
 
     env_.library.album(
         albumId_, this, [this](const AlbumWithSongs& album) { show(album); },
@@ -92,7 +96,7 @@ void AlbumPage::show(const AlbumWithSongs& album) {
     artistLink_->setVisible(album_.album.artist.has_value());
     artistLink_->setEnabled(album_.album.artistId.has_value());
     facts_->setText(album_tracks::facts(album_));
-    cover_->setCover(qs(album_.album.coverArt));
+    cover_->setCover(qs(album_.album.coverArt), QString::fromStdString(album_.album.name), qs(album_.album.artist));
     restyleHeart();
     buildTracks();
     rowsUnlit_ = true;
@@ -133,13 +137,19 @@ void AlbumPage::buildHeader() {
     shuffleButton_ = new PillButton(env_.ui, QStringLiteral("Shuffle"), false, QStringLiteral("shuffle"), actions_);
     mixButton_ = new PillButton(env_.ui, QStringLiteral("Instant mix"), false, QString(), actions_);
     heart_ = new IconButton(env_.ui, QStringLiteral("favorite_border"), QStringLiteral("Add to favourites"), actions_,
-                            HEART_SIZE, 20);
+                            HEART_SIZE, HEART_SIZE * 0.55);
     connect(playButton_, &Pressable::clicked, this, [this] { play(0); });
     connect(shuffleButton_, &Pressable::clicked, this, &AlbumPage::playShuffled);
     connect(mixButton_, &Pressable::clicked, this, &AlbumPage::mix);
+    // Pages AlbumPage: the album's heart and stars follow the buttons.
+    stars_ = new player::RatingStars(actions_);
     connect(heart_, &Pressable::clicked, this, [this] {
         const bool starred = env_.library.isStarred(album_.album.id, album_.album.starred);
         env_.library.setStarred(StarTargets{.albumIds = {album_.album.id}}, !starred);
+        restyleHeart();
+    });
+    connect(stars_, &player::RatingStars::rated, this, [this](int rating) {
+        env_.library.rateAlbum(album_.album.id, rating);
         restyleHeart();
     });
 }
@@ -162,13 +172,11 @@ void AlbumPage::buildTracks() {
         const Song& song = album_.songs[static_cast<size_t>(index)];
         auto* row = new SongRow(env_.ui, content);
         row->setSong(song, song.track.value_or(index + 1));
-        row->setStarred(env_.library.isStarred(song.id, song.starred));
+        showMarks(env_, row);
+        followMarks(env_, row);
         connect(row, &Pressable::clicked, this, [this, index] { play(index); });
-        connect(row, &SongRow::starToggled, this, [this, id = song.id](bool on) {
-            env_.library.setStarred(StarTargets{.songIds = {id}}, on);
-        });
         connect(row, &ContextPressable::contextRequested, this, [this, row](QPointF at) {
-            ContextMenu::open(env_.ui, row, at, menus::forSong(env_, row->song()));
+            ContextMenu::open(env_.ui, row, at, menus::forSong(env_, row->song(), row));
         });
         rows_.push_back(row);
         lines_.push_back(row);
@@ -225,6 +233,8 @@ void AlbumPage::restyleHeart() {
     if (!heart_) return;
     const bool starred = env_.library.isStarred(album_.album.id, album_.album.starred);
     heart_->setIcon(starred ? QStringLiteral("favorite") : QStringLiteral("favorite_border"));
+    heart_->setTint(starred ? colors::OnBg : colors::OnBgMuted);
+    stars_->setRating(env_.library.ratingOf(album_.album.id, album_.album.userRating));
 }
 
 bool AlbumPage::pageKey(int key) { return scroll_->scrollKey(key); }

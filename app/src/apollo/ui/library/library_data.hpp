@@ -9,6 +9,8 @@
 #include <any>
 #include <chrono>
 #include <functional>
+#include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -16,6 +18,10 @@
 #include "apollo/api/subsonic_api.hpp"
 #include "apollo/artists/artist_grouping.hpp"
 #include "apollo/services/exec/executor.hpp"
+
+namespace apollo::services {
+class BrainzSync;
+}
 
 namespace apollo::ui {
 
@@ -77,13 +83,36 @@ public:
     bool isStarred(const std::string& id, bool loaded) const;
     void setStarred(const StarTargets& targets, bool on);
 
+    // Ratings, 0 to 5 (LibraryOps ratingOf, rateSong, rateAlbum); 0 clears. Same rules as favourites.
+    int ratingOf(const std::string& id, std::optional<int> loaded) const;
+    void rateSong(const std::string& id, int rating);
+    void rateAlbum(const std::string& id, int rating);
+
+    // Playlist edits (LibraryOps), queued with the other writes so index-based edits land on the right rows.
+    // Each forgets the cached playlists once the server has it, so open pages reload; a failure becomes a notice.
+    void createPlaylist(const QString& name, std::vector<std::string> songIds);
+    void addToPlaylist(const Playlist& playlist, std::vector<std::string> songIds);
+    void removeFromPlaylist(const Playlist& playlist, int index);
+    /// Rewrites the playlist's songs in this order.
+    void reorderPlaylist(const Playlist& playlist, std::vector<std::string> songIds);
+    void renamePlaylist(const Playlist& playlist, const QString& name);
+    /// `then` runs on the UI thread once the server has deleted it, unless `context` has gone by then.
+    void deletePlaylist(const Playlist& playlist, QObject* context = nullptr, std::function<void()> then = {});
+
+    /// Where ratings and favourite songs are mirrored (MusicBrainz, ListenBrainz: ExternalSync). Asked at each
+    /// write, as the settings may swap the sync; a null answer (or no source) mirrors nothing.
+    using SyncSource = std::function<std::shared_ptr<services::BrainzSync>()>;
+    void setExternalSync(SyncSource source) { sync_ = std::move(source); }
+
 signals:
     /// Cached results were dropped or re-sorted; pages showing them should ask again.
     void changed();
     /// Songs loaded so far while songs() pages through the library.
     void songsProgress(int loaded);
-    /// A write failed; the shell shows it as a notice.
+    /// A write failed or finished with something to say ("Added to Road trip"); the shell shows it as a notice.
     void notice(const QString& text);
+    /// A heart or rating set this session changed for this id; rows showing it should read it again.
+    void marksChanged(const QString& id);
 
 private:
     struct Waiter {
@@ -97,6 +126,14 @@ private:
     template <class T>
     void request(const QString& key, bool cache, QObject* context, std::function<T()> load, Done<T> done, Failed failed);
     void finish(const QString& key, bool cache, std::any&& value, const QString& error);
+    /// Runs `job` on the writes thread after the writes before it. On failure the notice reads "`failure`: reason"
+    /// (just the reason when `failure` is empty; `fallback` when there is none); on success `then` runs here.
+    void write(const QString& failure, std::function<void()> job, std::function<void()> then = {},
+               const QString& fallback = QStringLiteral("server error"));
+    /// Queues `push` after the write it follows; an outside service failing never undoes that write.
+    void mirror(std::function<void(services::BrainzSync& sync, SubsonicApi& api)> push);
+    /// The notice for a finished playlist write, then the reload.
+    void playlistsChanged(const QString& message = {});
 
     SubsonicApi& api_;
     services::Executor& work_;
@@ -108,6 +145,8 @@ private:
     int generation_ = 0;
     QHash<QString, int> startedIn_;
     std::unordered_map<std::string, bool> starred_;
+    std::unordered_map<std::string, int> ratings_;
+    SyncSource sync_;
     /// Last, so it stops before the members its jobs use go away.
     services::Executor writes_{1};
 };

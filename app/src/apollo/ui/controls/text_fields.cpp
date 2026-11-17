@@ -84,7 +84,12 @@ TextField::TextField(UiContext&, const QString& placeholder, bool password, QQui
     background_->setRadius(FIELD_RADIUS);
     placeholder_ = new Text(placeholder, type::body(), colors::OnBgMuted, this);
     input_ = makeInput(this, type::body());
-    if (password) input_->setEchoMode(QQuickTextInput::Password);
+    if (password) {
+        input_->setEchoMode(QQuickTextInput::Password);
+        // the old UI toolkit's PasswordVisualTransformation masks with a bullet (U+2022); Qt's default, a black circle
+        // (U+25CF), draws about twice as big.
+        input_->setPasswordCharacter(QString(QChar(0x2022)));
+    }
     connect(input_, &QQuickTextInput::textEdited, this, [this] { emit edited(input_->text()); });
     connect(input_, &QQuickTextInput::accepted, this, &TextField::submitted);
     connect(input_, &QQuickTextInput::textChanged, this, &TextField::restyle);

@@ -37,7 +37,6 @@ public:
     /// The bytes at `url`, or nullopt on any failure. Runs on a worker thread. The default uses HttpClient.
     using Fetch = std::function<std::optional<std::string>(const std::string& url)>;
 
-    static constexpr int HI_RES_FROM_PX = 500;
     static constexpr qsizetype DEFAULT_MEMORY_BYTES = 96LL * 1024 * 1024;
     /// A failed cover is not asked for again until this has passed.
     static constexpr std::chrono::seconds RETRY_AFTER{30};
@@ -51,7 +50,7 @@ public:
 
     /// Tells HiResArt which album a cover belongs to, so it can look for a better one. Call where album and artist
     /// are known (album pages, Now Playing); covers already shown large reload once the better file lands.
-    void describe(const QString& coverArt, const QString& album, const QString& artist);
+    void describe(const QString& coverArt, const QString& album, const QString& artist) override;
 
     void setMemoryLimit(qsizetype bytes);
     qsizetype memoryBytes() const { return memoryBytes_; }
@@ -95,6 +94,8 @@ private:
     std::list<Entry> lru_;  // most recent first
     QHash<Key, std::list<Entry>::iterator> index_;
     QSet<Key> loading_;
+    /// Covers already described: rows and tiles rebind often, the lookup is wanted once.
+    QSet<QString> described_;
     QHash<Key, std::chrono::steady_clock::time_point> failed_;
     qsizetype memoryBytes_ = 0;
     qsizetype memoryLimit_ = DEFAULT_MEMORY_BYTES;

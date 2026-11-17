@@ -16,8 +16,15 @@ class CoverLoader : public QObject {
 public:
     using QObject::QObject;
 
+    /// Covers asked for at least this big may come from better art than the server's (Cover: size >= 500).
+    static constexpr int HI_RES_FROM_PX = 500;
+
     /// `sizePx` is the largest side wanted, in device pixels; implementations may return a bigger image.
     virtual QImage get(const QString& coverArt, int sizePx) = 0;
+
+    /// Says which album a cover belongs to, so a loader that can may look for better art for it. Call it only for
+    /// covers shown large (HI_RES_FROM_PX and up), as the lookup goes out to the internet. Does nothing by default.
+    virtual void describe(const QString& /*coverArt*/, const QString& /*album*/, const QString& /*artist*/) {}
 
 signals:
     void loaded(const QString& coverArt);

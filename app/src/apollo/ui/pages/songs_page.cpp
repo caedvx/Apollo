@@ -183,16 +183,14 @@ SongsPage::SongsPage(PageEnv& env, QQuickItem* parent) : Page(parent), env_(env)
             connect(item->row, &Pressable::clicked, this, [this, item] { playLine(item->line); });
             connect(item->heading, &Pressable::clicked, this, [this, item] { playLine(item->line); });
             connect(item->row, &ContextPressable::contextRequested, this, [this, item](QPointF at) {
-                ContextMenu::open(env_.ui, item, at, menus::forSong(env_, item->row->song()));
+                ContextMenu::open(env_.ui, item, at, menus::forSong(env_, item->row->song(), item));
             });
             connect(item->heading, &ContextPressable::contextRequested, this, [this, item](QPointF at) {
                 const SongsLine& line = arranged_.lines[static_cast<size_t>(item->line)];
                 const Song& first = arranged_.ordered[static_cast<size_t>(line.runStart)];
-                ContextMenu::open(env_.ui, item, at, menus::forAlbum(env_, albumOf(first, line.runSize)));
+                ContextMenu::open(env_.ui, item, at, menus::forAlbum(env_, albumOf(first, line.runSize), item));
             });
-            connect(item->row, &SongRow::starToggled, this, [this, item](bool starred) {
-                env_.library.setStarred(StarTargets{.songIds = {item->row->song().id}}, starred);
-            });
+            followMarks(env_, item->row);
             return item;
         },
         [this](QQuickItem* view, int index) {
@@ -211,7 +209,7 @@ SongsPage::SongsPage(PageEnv& env, QQuickItem* parent) : Page(parent), env_(env)
             // The track number, or the place in the run for a song without one.
             item->row->setSong(song, song.track.value_or(line.song - line.runStart + 1));
             item->row->setPlaying(song.id == playingId_);
-            item->row->setStarred(env_.library.isStarred(song.id, song.starred));
+            showMarks(env_, item->row);
         });
 
     connect(list_, &ScrollView::scrolled, this, [this](double offset) { showHeader(offset <= HIDE_AFTER); });
