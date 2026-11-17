@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+#include <QString>
+#include <optional>
+#include <string>
+
+#include "apollo/model/models.hpp"
+#include "apollo/ui/shell/pages.hpp"
+
+namespace apollo::ui {
+
+struct PageEnv;
+class CoverImage;
+class PageNote;
+class PillButton;
+class Text;
+class Tween;
+class VirtualList;
+
+/// One playlist laid out like an album spread (CollectionPages PlaylistPage): its cover, name, song count and
+/// length with Play and Shuffle hold the left; its songs are rows on the right. A row plays the playlist from there.
+class PlaylistPage : public Page {
+    Q_OBJECT
+
+public:
+    PlaylistPage(PageEnv& env, const QString& id, QQuickItem* parent = nullptr);
+
+    bool pageKey(int key) override;
+
+    // For tests.
+    const std::optional<PlaylistWithSongs>& playlist() const { return playlist_; }
+    VirtualList* list() const { return list_; }
+    PillButton* playButton() const { return play_; }
+    PillButton* shuffleButton() const { return shuffle_; }
+    QString note() const;
+
+protected:
+    void geometryChange(const QRectF& next, const QRectF& previous) override;
+
+private:
+    void load();
+    void show(const PlaylistWithSongs& playlist);
+    void playingChanged();
+    void place();
+
+    PageEnv& env_;
+    QString id_;
+    std::optional<PlaylistWithSongs> playlist_;
+    std::string playing_;
+
+    QQuickItem* content_;
+    QQuickItem* side_;
+    CoverImage* cover_;
+    Text* name_;
+    Text* facts_;
+    PillButton* play_;
+    PillButton* shuffle_;
+    VirtualList* list_;
+    PageNote* note_;
+    Tween* reveal_ = nullptr;
+};
+
+}  // namespace apollo::ui

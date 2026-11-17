@@ -3,6 +3,9 @@
 
 #include "apollo/ui/pages/artist_page.hpp"
 #include "apollo/ui/pages/artists_page.hpp"
+#include "apollo/ui/pages/favourites_page.hpp"
+#include "apollo/ui/pages/playlist_page.hpp"
+#include "apollo/ui/pages/playlists_page.hpp"
 #include "apollo/ui/shell/page_env.hpp"
 
 namespace apollo::ui {
@@ -15,6 +18,9 @@ PageFactory makePages(PageEnv& env) {
         switch (dest.kind) {
             case Dest::Kind::Artists: return new ArtistsPage(env, parent);
             case Dest::Kind::Artist: return new ArtistPage(env, dest.id, parent);
+            case Dest::Kind::Playlists: return new PlaylistsPage(env, parent);
+            case Dest::Kind::Playlist: return new PlaylistPage(env, dest.id, parent);
+            case Dest::Kind::Favourites: return new FavouritesPage(env, parent);
             default: break;
         }
         (void)env;
