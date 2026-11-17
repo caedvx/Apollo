@@ -15,7 +15,7 @@ if [ ! -f "$dir/build.ninja" ]; then
     -DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON="$deps/nlohmann_json-src"
 fi
 if [ "$area" = core ]; then target=apollo_core_tests; bin=core/tests/apollo_core_tests
-elif [ "$area" = ui ]; then target="apollo_ui_tests apollo apollo-spike $(ls app/tools/demo_*.cpp 2>/dev/null | sed 's|app/tools/demo_\(.*\)\.cpp|apollo-demo-\1|; s|_|-|g' | tr '\n' ' ')"; bin=app/apollo_ui_tests
+elif [ "$area" = ui ]; then target="apollo_ui_tests apollo apollo-spike $( (ls app/tools/demo_*.cpp 2>/dev/null || true) | sed 's|app/tools/demo_\(.*\)\.cpp|apollo-demo-\1|; s|_|-|g' | tr '\n' ' ')"; bin=app/apollo_ui_tests
 else target=apollo_${area}_tests; bin=services/tests/apollo_${area}_tests; fi
 cmake --build "$dir" --target $target -j3
 flock -u 9
