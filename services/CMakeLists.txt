@@ -35,5 +35,6 @@ apollo_services_area(runtime apollo_services_subsonic apollo_services_taste apol
 # Command-line entry for what exists before the UI: import the old app's data, check the login.
 add_executable(apollo-services tools/apollo_services_main.cpp)
 target_link_libraries(apollo-services PRIVATE apollo_services_runtime)
+install(TARGETS apollo-services RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 add_subdirectory(tests)

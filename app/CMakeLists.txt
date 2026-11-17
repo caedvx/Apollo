@@ -37,6 +37,17 @@ endforeach()
 add_executable(apollo tools/apollo_main.cpp)
 target_link_libraries(apollo PRIVATE apollo_ui)
 
+set(apollo_packaging ${PROJECT_SOURCE_DIR}/packaging/arch)
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/icons/apollo.svg)
+  set(apollo_icon ${CMAKE_CURRENT_SOURCE_DIR}/icons/apollo.svg)
+else()
+  set(apollo_icon ${apollo_packaging}/apollo.svg)
+endif()
+install(PROGRAMS $<TARGET_FILE:apollo> DESTINATION ${CMAKE_INSTALL_BINDIR} RENAME ${APOLLO_INSTALL_NAME})
+install(FILES ${apollo_packaging}/${APOLLO_INSTALL_NAME}.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES ${apollo_icon} DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+  RENAME ${APOLLO_INSTALL_NAME}.svg)
+
 # Logic tests for the UI layer (layout maths, springs, navigation); visual checks use scripts/gpu-capture.sh.
 file(GLOB ui_tests CONFIGURE_DEPENDS tests/*.cpp)
 add_executable(apollo_ui_tests ${ui_tests})

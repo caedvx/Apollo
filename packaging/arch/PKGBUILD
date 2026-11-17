@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Apollo, the C++ build. Build with scripts/package.sh; installing is the owner's call (docs/packaging.md).
+#
+# APOLLO_VARIANT picks the package:
+#   side    (default) apollo: binary apollo, "Apollo (C++)", installs next to the old package
+#   switch  apollo: binary apollo, replaces the old package and apollo (switch-over only)
+# APOLLO_SRC is the git checkout to build from (default: the repo holding this file).
+# APOLLO_JOBS caps build parallelism (default 4; the machine is short on memory).
+
+_variant=${APOLLO_VARIANT:-side}
+_src=${APOLLO_SRC:-$(realpath "$startdir/../..")}
+
+case $_variant in
+  side)
+    pkgname=apollo
+    _preset=release
+    pkgdesc="Apollo music player for Navidrome (C++ build, side by side with the old package)"
+    ;;
+  switch)
+    pkgname=apollo
+    _preset=release-switch
+    pkgdesc="Apollo music player for Navidrome"
+    conflicts=(the old package apollo)
+    replaces=(the old package apollo)
+    ;;
+  *)
+    echo "APOLLO_VARIANT must be side or switch, not '$_variant'" >&2
+    exit 1
+    ;;
+esac
+
+pkgver=0.1.0
+pkgrel=1
+arch=(x86_64)
+license=(AGPL-3.0-or-later OFL-1.1 Apache-2.0)
+depends=(
+  qt6-base qt6-declarative qt6-svg
+  mpv
+  libsecret
+  pipewire libpulse
+  alsa-utils
+  gcc-libs glibc hicolor-icon-theme
+)
+makedepends=(cmake ninja qt6-shadertools gcc git)
+source=("apollo::git+file://$_src")
+sha256sums=(SKIP)
+
+pkgver() {
+  cd apollo
+  local described
+  if described=$(git describe --long --tags --abbrev=7 2>/dev/null); then
+    printf '%s' "$described" | sed 's/^v//;s/-\([0-9]*\)-g/.r\1.g/'
+  else
+    printf '0.1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+  fi
+}
+
+build() {
+  cd apollo
+  cmake --preset "$_preset"
+  cmake --build --preset "$_preset" -j "${APOLLO_JOBS:-4}"
+}
+
+check() {
+  cd apollo
+  QT_QPA_PLATFORM=offscreen ctest --preset "$_preset" -j "${APOLLO_JOBS:-4}"
+}
+
+package() {
+  cd apollo
+  DESTDIR="$pkgdir" cmake --install "build/$_preset"
+}

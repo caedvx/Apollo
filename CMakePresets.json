@@ -11,8 +11,34 @@
         "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
         "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined"
       }
+    },
+    {
+      "name": "release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_FLAGS_RELEASE": "-O2 -DNDEBUG",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O2 -DNDEBUG",
+        "CMAKE_INSTALL_PREFIX": "/usr",
+        "APOLLO_SIDE_BY_SIDE": "ON"
+      }
+    },
+    {
+      "name": "release-switch",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/build/release-switch",
+      "cacheVariables": { "APOLLO_SIDE_BY_SIDE": "OFF" }
     }
   ],
-  "buildPresets": [{ "name": "dev", "configurePreset": "dev" }],
-  "testPresets": [{ "name": "dev", "configurePreset": "dev", "output": { "outputOnFailure": true } }]
+  "buildPresets": [
+    { "name": "dev", "configurePreset": "dev" },
+    { "name": "release", "configurePreset": "release", "jobs": 4 },
+    { "name": "release-switch", "configurePreset": "release-switch", "jobs": 4 }
+  ],
+  "testPresets": [
+    { "name": "dev", "configurePreset": "dev", "output": { "outputOnFailure": true } },
+    { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true } },
+    { "name": "release-switch", "configurePreset": "release-switch", "output": { "outputOnFailure": true } }
+  ]
 }

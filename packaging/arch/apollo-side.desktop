@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[Desktop Entry]
+Type=Application
+Name=Apollo (C++)
+GenericName=Music Player
+Comment=Play and mix your Navidrome library (C++ build under parity test)
+Exec=apollo
+Icon=apollo
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+StartupWMClass=apollo
