@@ -4,7 +4,8 @@
 //   --dev      window titled "Apollo dev" (scripts/gpu-capture.sh sends it to the headless output)
 //   --capture  grab the window 1.5 s after it shows, save it to FILE and quit
 //   --import   copy settings, EQ, taste and caches from the old app, then quit
-// APOLLO_DEBUG_DIR starts the scripted debug driver; APOLLO_SLOWMO stretches every animation.
+// APOLLO_DEBUG_DIR starts the scripted debug driver; APOLLO_SLOWMO stretches every animation; APOLLO_JANK logs
+// stuttering frames.
 #include <QGuiApplication>
 #include <QImage>
 #include <QPointer>
@@ -20,6 +21,8 @@
 #include "apollo/services/runtime/app_services.hpp"
 #include "apollo/ui/context.hpp"
 #include "apollo/ui/debug/debug_driver.hpp"
+#include "apollo/ui/desktop/app_identity.hpp"
+#include "apollo/ui/desktop/jank_log.hpp"
 #include "apollo/ui/glass/backdrop.hpp"
 #include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/login/login_screen.hpp"
@@ -90,6 +93,7 @@ int main(int argc, char** argv) {
     // The glass backdrop uses Qt's private ShaderEffectSource, whose layout may change between Qt releases.
     if (!qtMatchesBuild()) return 1;
     type::loadFonts();
+    applyAppIdentity();
 
     QString capture;
     if (qsizetype at = args.indexOf(QStringLiteral("--capture")); at >= 0 && at + 1 < args.size()) capture = args[at + 1];
@@ -192,6 +196,7 @@ int main(int argc, char** argv) {
     });
 
     DebugDriver::fromEnvironment(window, &app);
+    JankLog::fromEnvironment(window);
     window.show();
     services.connectSaved();
 
