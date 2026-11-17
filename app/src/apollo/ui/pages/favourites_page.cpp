@@ -92,10 +92,10 @@ FavouritesPage::FavouritesPage(PageEnv& env, QQuickItem* parent) : Page(parent),
     artists_->setGutter(SIDE);
     artists_->setMinTileWidth(MIN_TILE);
     artists_->setGaps(ARTIST_GAP, ARTIST_GAP);
-    artists_->setTileHeight(&ArtistCard::heightFor);
+    artists_->setTileHeight(&FavouriteArtistCard::heightFor);
     artists_->setDelegate(
         [this](QQuickItem* parent) {
-            auto* card = new ArtistCard(env_.ui, parent);
+            auto* card = new FavouriteArtistCard(env_.ui, parent);
             connect(card, &Pressable::clicked, this, [this, card] {
                 env_.open(Dest{Dest::Kind::Artist, qs(card->artist().id)});
             });
@@ -105,7 +105,7 @@ FavouritesPage::FavouritesPage(PageEnv& env, QQuickItem* parent) : Page(parent),
             return card;
         },
         [this](QQuickItem* item, int index) {
-            static_cast<ArtistCard*>(item)->setArtist(starred_->artists[static_cast<size_t>(index)]);
+            static_cast<FavouriteArtistCard*>(item)->setArtist(starred_->artists[static_cast<size_t>(index)]);
         });
 
     note_ = new PageNote(this);

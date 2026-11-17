@@ -27,4 +27,5 @@ fi
 ws=$(hyprctl monitors -j | tool -c 'import json,sys; print([m for m in json.load(sys.stdin) if m["name"]=="APOLLODEV"][0]["activeWorkspace"]["id"])')
 hyprctl eval "if apollo_dev_rule then apollo_dev_rule:set_enabled(false) end; apollo_dev_rule = hl.window_rule({ match = { title = \"^Apollo dev\$\" }, workspace = \"$ws silent\" })" >/dev/null
 export ASAN_OPTIONS=${ASAN_OPTIONS:-detect_leaks=0} QT_FORCE_STDERR_LOGGING=1
-timeout "$limit" "$@"
+# 8>&-: the app and anything it starts (pactl subscribe) must not inherit the lock, or it outlives the run.
+timeout "$limit" "$@" 8>&-

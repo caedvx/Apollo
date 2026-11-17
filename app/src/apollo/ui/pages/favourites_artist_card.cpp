@@ -26,7 +26,7 @@ constexpr double HOLE_SHARE = 0.12;
 
 }  // namespace
 
-ArtistCard::ArtistCard(UiContext& ui, QQuickItem* parent) : ContextPressable(parent) {
+FavouriteArtistCard::FavouriteArtistCard(UiContext& ui, QQuickItem* parent) : ContextPressable(parent) {
     card_ = new RoundedRect(this);
     card_->setRadius(CARD_RADIUS);
     card_->setColor(colors::Glass);
@@ -40,7 +40,7 @@ ArtistCard::ArtistCard(UiContext& ui, QQuickItem* parent) : ContextPressable(par
     detail_ = new Text(QString(), type::detail(), colors::OnBgMuted, this);
 }
 
-void ArtistCard::setArtist(const Artist& artist) {
+void FavouriteArtistCard::setArtist(const Artist& artist) {
     artist_ = artist;
     disc_->setCover(artist.coverArt ? QString::fromStdString(*artist.coverArt) : QString());
     name_->setText(QString::fromStdString(artist.name));
@@ -52,17 +52,17 @@ void ArtistCard::setArtist(const Artist& artist) {
     layout();
 }
 
-double ArtistCard::heightFor(double width) {
+double FavouriteArtistCard::heightFor(double width) {
     const double disc = std::max(0.0, width - 2 * CARD_PAD);
     return CARD_PAD + disc + TEXT_GAP + lineHeight(type::body()) + lineHeight(type::detail()) + CARD_PAD;
 }
 
-void ArtistCard::geometryChange(const QRectF& next, const QRectF& previous) {
+void FavouriteArtistCard::geometryChange(const QRectF& next, const QRectF& previous) {
     ContextPressable::geometryChange(next, previous);
     if (next.size() != previous.size()) layout();
 }
 
-void ArtistCard::layout() {
+void FavouriteArtistCard::layout() {
     card_->setSize(size());
     const double side = std::max(0.0, width() - 2 * CARD_PAD);
     disc_->setPosition(QPointF(CARD_PAD, CARD_PAD));

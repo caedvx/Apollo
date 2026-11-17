@@ -362,7 +362,10 @@ TEST_CASE_METHOD(Fixture, "replacing the queue is not a skip", "[player][taste]"
     auto& c = tasteController();
     startPicked(c, {"r1", "r2"});
     c.playQueue(songs({"x1"}), 0);
-    waitFor([&] { return c.state().current() && c.state().current()->id == "x1"; });
+    waitFor([&] {
+        const PlayerState s = c.state();
+        return s.current() && s.current()->id == "x1";
+    });
     for (const auto& e : taste.events()) REQUIRE_FALSE(e.starts_with("skip"));
 }
 
@@ -409,7 +412,10 @@ TEST_CASE_METHOD(Fixture, "destroying while a top-up waits for the UI thread doe
     auto& c = make();
     c.playQueue(songs({"w1"}), 0);
     // Once the track has started, the top-up is posted; without the event loop its first queue read waits.
-    waitFor([&] { return c.state().current() != nullptr && c.state().playing; });
+    waitFor([&] {
+        const PlayerState s = c.state();
+        return s.current() != nullptr && s.playing;
+    });
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
     QElapsedTimer timer;
     timer.start();

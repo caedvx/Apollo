@@ -295,7 +295,7 @@ TEST_CASE("favourites: songs play the favourites from there; albums and artists 
     CHECK(f.opened[0] == Dest{Dest::Kind::Album, QStringLiteral("al2")});
 
     page.setTab(FavouritesPage::Tab::Artists);
-    auto* card = itemAt<ArtistCard>(page.artists(), 0);
+    auto* card = itemAt<FavouriteArtistCard>(page.artists(), 0);
     REQUIRE(card);
     emit card->clicked();
     REQUIRE(f.opened.size() == 2);

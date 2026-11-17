@@ -12,11 +12,11 @@ class Text;
 
 /// An artist on the Favourites page (BrowsePages DiscCard, drawn flat): a card with the artist's picture as a
 /// round disc, the name and "N albums" centred under it. clicked() opens the artist; right click asks for its menu.
-class ArtistCard : public ContextPressable {
+class FavouriteArtistCard : public ContextPressable {
     Q_OBJECT
 
 public:
-    explicit ArtistCard(UiContext& ui, QQuickItem* parent = nullptr);
+    explicit FavouriteArtistCard(UiContext& ui, QQuickItem* parent = nullptr);
 
     void setArtist(const Artist& artist);
     const Artist& artist() const { return artist_; }

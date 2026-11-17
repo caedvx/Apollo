@@ -174,7 +174,8 @@ int main(int argc, char** argv) {
         services::Executor& work = *session.work;
         services::PlayerController& player = *session.player;
         QObject::connect(shell.get(), &AppShell::starToggled, shell.get(), [&work, &api, &player](bool starred) {
-            const Song* song = player.state().current();
+            const services::PlayerState state = player.state();
+            const Song* song = state.current();
             if (!song) return;
             work.post([&api, id = song->id, starred] {
                 StarTargets targets{.songIds = {id}};
@@ -183,7 +184,8 @@ int main(int argc, char** argv) {
             });
         });
         QObject::connect(shell.get(), &AppShell::rated, shell.get(), [&work, &api, &player](int stars) {
-            const Song* song = player.state().current();
+            const services::PlayerState state = player.state();
+            const Song* song = state.current();
             if (!song) return;
             work.post([&api, id = song->id, stars] { api.setRating(id, stars); });
         });

@@ -32,9 +32,12 @@ struct PlayerState {
     std::optional<std::string> error;
     int volume = 100;
 
-    const Song* current() const {
+    /// Points into this state's queue, so it can't be called on a temporary: `player.state().current()` would
+    /// dangle at the end of the statement. Keep the state in a variable first.
+    const Song* current() const& {
         return index >= 0 && index < static_cast<int>(queue.size()) ? &queue[static_cast<std::size_t>(index)] : nullptr;
     }
+    const Song* current() const&& = delete;
     bool operator==(const PlayerState&) const = default;
 };
 
