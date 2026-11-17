@@ -7,3 +7,4 @@
 | Qt 6 (Core, Gui, Network, D-Bus) | LGPL-3.0 | in use (services) |
 | libmpv / FFmpeg (GPL build) | GPL | in use (player) |
 | Geist fonts | OFL-1.1 | planned |
+| Geist, Geist Mono (app/fonts) | OFL-1.1 (app/fonts/OFL.txt) | in use (UI) |
