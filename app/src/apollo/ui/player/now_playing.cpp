@@ -5,6 +5,7 @@
 #include <QTextLayout>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <utility>
 
 #include "apollo/services/api/player_actions.hpp"
@@ -14,18 +15,20 @@
 #include "apollo/ui/glass/backdrop.hpp"
 #include "apollo/ui/glass/glass.hpp"
 #include "apollo/ui/library/widgets.hpp"
+#include "apollo/ui/lyrics/lyrics_view.hpp"
 #include "apollo/ui/player/bar_parts.hpp"
 #include "apollo/ui/player/player_text.hpp"
 #include "apollo/ui/player/queue_panel.hpp"
 #include "apollo/ui/scene/rounded_rect.hpp"
 #include "apollo/ui/scene/text.hpp"
+#include "apollo/ui/theme/glass_prefs.hpp"
 #include "apollo/ui/theme/theme.hpp"
 
 namespace apollo::ui {
 
 namespace {
 
-// Sizes from player/Player NowPlaying (Card layout) and its parts, in logical pixels.
+// Sizes from player/Player NowPlaying and its parts, in logical pixels.
 constexpr double AMBIENT_DIM = 0.6;
 constexpr double AMBIENT_BLUR = 110;
 constexpr double PANEL = 420;  // WindowSize sidePanelWidth for a window that isn't filled
@@ -39,11 +42,24 @@ constexpr double BACK = 40;
 constexpr double ART_PAD = 12;
 constexpr double ART_MAX = 520;
 constexpr double ART_RADIUS = 14;
+// Expanded lyrics: the dim over the left of the window, and how far the case column drifts as it fades.
+constexpr double EXPAND_DIM = 0.5;
+constexpr double EXPAND_DRIFT = 48;
 
+// Card: everything on one glass card under the art.
 constexpr double CARD_MAX = 620;
 constexpr double CARD_PAD_X = 26;
 constexpr double CARD_PAD_Y = 22;
 constexpr double TITLE_SIZE = 26;
+// Spread: the same, open on the art, in one compact block.
+constexpr double SPREAD_MAX = 640;
+constexpr double SPREAD_TITLE_SIZE = 34;
+constexpr double SPREAD_TITLE_LINE = 38;
+constexpr double SPREAD_SEEK_ABOVE = 14;
+constexpr double SPREAD_CONTROLS_ABOVE = 4;
+constexpr double SPREAD_VOLUME_GAP = 18;
+constexpr double SPREAD_BADGE_ABOVE = 6;
+
 constexpr double HEART = 30;
 constexpr double TITLE_GAP = 12;  // between the title and the heart
 constexpr double SEEK_ABOVE = 16;
@@ -55,23 +71,30 @@ constexpr double BUTTON_ICON = 28;
 constexpr double PLAY = 60;
 constexpr double PLAY_BOX = PLAY + 2;  // PlayButton keeps room to grow 2 px on hover
 constexpr double TRANSPORT_GAP = 18;
+constexpr double TRANSPORT_W = BUTTON + TRANSPORT_GAP + PLAY_BOX + TRANSPORT_GAP + BUTTON;
 constexpr double MUTE = 32;
 constexpr double VOLUME_W = 72;
 constexpr double BADGE_ABOVE = 8;
 
 constexpr double TABS_X = 20;
 constexpr double TABS_TOP = 20;
+constexpr double TABS_END = 14;
 constexpr double TAB_PAD_X = 14;
 constexpr double TAB_PAD_Y = 6;
 constexpr double TAB_GAP = 6;
-constexpr double LYRICS_PAD = 24;
+constexpr double EXPAND = 32;
+constexpr double EXPAND_ICON = 17;
+
+// Expanded lyrics are bigger, centred and no wider than this.
+constexpr double WIDE_SCALE = 1.2;
+constexpr double WIDE_MAX = 760;
 
 QString qs(const std::string& s) { return QString::fromStdString(s); }
 
-QFont titleFont() {
+QFont titleFont(double size) {
     QFont f = type::display();
-    f.setPointSizeF(TITLE_SIZE * 0.75);
-    f.setLetterSpacing(QFont::AbsoluteSpacing, -0.025 * TITLE_SIZE);
+    f.setPointSizeF(size * 0.75);
+    f.setLetterSpacing(QFont::AbsoluteSpacing, -0.025 * size);
     return f;
 }
 
@@ -106,6 +129,10 @@ void placeText(Text* text, double x, double y, double width = 0) {
 
 }  // namespace
 
+NowPlayingLayout parseNowPlayingLayout(const std::string& name) {
+    return name == "Spread" ? NowPlayingLayout::Spread : NowPlayingLayout::Card;
+}
+
 /// "Up next" / "Lyrics" over the side panel: a label that turns black while the white selection pill is under it.
 class NowPlayingTab : public Pressable {
 public:
@@ -128,38 +155,62 @@ NowPlaying::NowPlaying(UiContext& ui, services::PlayerActions& player, QQuickIte
     backdrop_ = std::make_unique<Backdrop>(art_, this);
     ui_ = std::make_unique<UiContext>(UiContext{ui.glass, ui.covers, *backdrop_, *backdrop_});
 
-    back_ = new IconButton(*ui_, QStringLiteral("keyboard_arrow_down"), QStringLiteral("Back to library"), this, BACK, 26);
-    cover_ = new CoverImage(ui.covers, this);
+    dim_ = new RoundedRect(this);
+    dim_->setColor(QColor::fromRgbF(0, 0, 0, static_cast<float>(EXPAND_DIM)));
+    dim_->setVisible(false);
+
+    column_ = new QQuickItem(this);
+    back_ = new IconButton(*ui_, QStringLiteral("keyboard_arrow_down"), QStringLiteral("Back to library"), column_, BACK, 26);
+    artSlot_ = new QQuickItem(column_);
+    cover_ = new CoverImage(ui.covers, artSlot_);
     cover_->setRadius(ART_RADIUS);
 
-    card_ = new Glass(*backdrop_, ui.glass, GlassKind::Card, RADIUS, this);
-    for (Text*& line : title_) line = new Text(QString(), titleFont(), colors::OnBg, card_);
-    detail_ = new Text(QString(), type::body(), colors::OnTintMuted, card_);
-    heart_ = new IconButton(*ui_, QStringLiteral("favorite_border"), QStringLiteral("Add to favourites"), card_, HEART,
+    card_ = new Glass(*backdrop_, ui.glass, GlassKind::Card, RADIUS, column_);
+    controls_ = new QQuickItem(column_);
+    for (Text*& line : title_) line = new Text(QString(), titleFont(TITLE_SIZE), colors::OnBg, controls_);
+    detail_ = new Text(QString(), type::body(), colors::OnTintMuted, controls_);
+    heart_ = new IconButton(*ui_, QStringLiteral("favorite_border"), QStringLiteral("Add to favourites"), controls_, HEART,
                             HEART * 0.55);
-    stars_ = new player::RatingStars(card_);
-    elapsed_ = new Text(QString(), type::num(), colors::OnBgMuted, card_);
-    seek_ = new ThinSlider(*ui_, card_);
-    total_ = new Text(QString(), type::num(), colors::OnBgMuted, card_);
-    mute_ = new IconButton(*ui_, QStringLiteral("volume_up"), QStringLiteral("Mute"), card_, MUTE, 18);
+    stars_ = new player::RatingStars(controls_);
+    elapsed_ = new Text(QString(), type::num(), colors::OnBgMuted, controls_);
+    seek_ = new ThinSlider(*ui_, controls_);
+    total_ = new Text(QString(), type::num(), colors::OnBgMuted, controls_);
+    mute_ = new IconButton(*ui_, QStringLiteral("volume_up"), QStringLiteral("Mute"), controls_, MUTE, 18);
     mute_->setTint(colors::OnBgMuted);
-    volume_ = new ThinSlider(*ui_, card_);
-    previous_ = new IconButton(*ui_, QStringLiteral("skip_previous"), QStringLiteral("Previous"), card_, BUTTON, BUTTON_ICON);
-    play_ = new PlayButton(*ui_, PLAY, card_);
-    next_ = new IconButton(*ui_, QStringLiteral("skip_next"), QStringLiteral("Next"), card_, BUTTON, BUTTON_ICON);
-    mix_ = new PillButton(*ui_, QStringLiteral("Mix this"), true, QStringLiteral("shuffle"), card_);
-    badge_ = new Text(QString(), type::label(), colors::OnBgMuted, card_);
+    volume_ = new ThinSlider(*ui_, controls_);
+    previous_ = new IconButton(*ui_, QStringLiteral("skip_previous"), QStringLiteral("Previous"), controls_, BUTTON, BUTTON_ICON);
+    play_ = new PlayButton(*ui_, PLAY, controls_);
+    next_ = new IconButton(*ui_, QStringLiteral("skip_next"), QStringLiteral("Next"), controls_, BUTTON, BUTTON_ICON);
+    mix_ = new PillButton(*ui_, QStringLiteral("Mix this"), true, QStringLiteral("shuffle"), controls_);
+    badge_ = new Text(QString(), type::label(), colors::OnBgMuted, controls_);
 
     panel_ = new Glass(*backdrop_, ui.glass, GlassKind::Card, RADIUS, this);
-    tabPill_ = new RoundedRect(panel_);
+    panelBox_ = new QQuickItem(this);
+    tabPill_ = new RoundedRect(panelBox_);
     tabPill_->setColor(colors::OnBg);
-    tabs_[0] = new NowPlayingTab(QStringLiteral("Up next"), panel_);
-    tabs_[1] = new NowPlayingTab(QStringLiteral("Lyrics"), panel_);
+    tabs_[0] = new NowPlayingTab(QStringLiteral("Up next"), panelBox_);
+    tabs_[1] = new NowPlayingTab(QStringLiteral("Lyrics"), panelBox_);
     tabs_[0]->setSelected(true);
     tabSlide_ = new Tween(0, [this](double) { polish(); }, this);
-    queue_ = new QueuePanel(*ui_, player, false, panel_);
-    lyricsNote_ = new Text(QStringLiteral("Lyrics will show here."), type::body(), colors::OnBgMuted, panel_);
-    lyricsNote_->setVisible(false);
+    expand_ = new IconButton(*ui_, QStringLiteral("open_in_full"), QStringLiteral("Expand lyrics"), panelBox_, EXPAND,
+                             EXPAND_ICON);
+    expand_->setTint(colors::OnBgMuted);
+    expand_->setVisible(false);
+    expandShown_ = new Tween(0, [this](double v) {
+        expand_->setOpacity(v);
+        expand_->setVisible(v > 0);
+        polish();
+    }, this);
+    queue_ = new QueuePanel(*ui_, player, false, panelBox_);
+    lyricsView_ = new lyrics::LyricsView(ui.glass, player, panelBox_);
+    lyricsView_->setVisible(false);
+
+    auto relayout = [this](double) { polish(); };
+    spread_ = new Tween(0, relayout, this);
+    caseAlpha_ = new Tween(1, relayout, this);
+    lyricsAlpha_ = new Tween(1, relayout, this);
+    wideSwap_.setSingleShot(true);
+    connect(&wideSwap_, &QTimer::timeout, this, &NowPlaying::finishExpand);
 
     ticker_ = new player::FrameTicker([this](std::int64_t dt) {
         clock_.advance(dt);
@@ -169,6 +220,7 @@ NowPlaying::NowPlaying(UiContext& ui, services::PlayerActions& player, QQuickIte
     connect(back_, &Pressable::clicked, this, &NowPlaying::closeRequested);
     connect(tabs_[0], &Pressable::clicked, this, [this] { emit lyricsRequested(false); });
     connect(tabs_[1], &Pressable::clicked, this, [this] { emit lyricsRequested(true); });
+    connect(expand_, &Pressable::clicked, this, [this] { emit lyricsExpandRequested(!expanded_); });
     connect(heart_, &Pressable::clicked, this, [this] {
         if (songId_.empty()) return;
         const bool now = !starred_[songId_];
@@ -210,15 +262,72 @@ NowPlaying::NowPlaying(UiContext& ui, services::PlayerActions& player, QQuickIte
 
 NowPlaying::~NowPlaying() = default;
 
+void NowPlaying::setLayout(NowPlayingLayout layout) {
+    if (layout == layout_) return;
+    layout_ = layout;
+    const double size = layout == NowPlayingLayout::Card ? TITLE_SIZE : SPREAD_TITLE_SIZE;
+    for (Text* line : title_) line->setFont(titleFont(size));
+    polish();
+}
+
 void NowPlaying::setLyrics(bool show) {
     if (show == lyrics_) return;
     lyrics_ = show;
     tabs_[0]->setSelected(!show);
     tabs_[1]->setSelected(show);
     queue_->setVisible(!show);
-    lyricsNote_->setVisible(show);
+    lyricsView_->setVisible(show);
+    updateLyricsActive();
     tabSlide_->to(show ? 1 : 0, motion::MOVE);
+    expandShown_->to(show ? 1 : 0, motion::QUICK);
     polish();
+}
+
+void NowPlaying::setLyricsFeed(lyrics::LyricsFeed* feed) { lyricsView_->setFeed(feed); }
+
+// Player NowPlaying's LaunchedEffect(expanded): the leaving things fade out fast, then the lyrics change width and
+// size while unseen and fade back in. The panel's spread moves on its own over MOVE.
+void NowPlaying::setLyricsExpanded(bool expanded) {
+    if (expanded == expanded_) return;
+    expanded_ = expanded;
+    expand_->setIcon(expanded ? QStringLiteral("close_fullscreen") : QStringLiteral("open_in_full"));
+    expand_->setObjectName(expanded ? QStringLiteral("Collapse lyrics") : QStringLiteral("Expand lyrics"));
+    wideSwap_.stop();
+    if (ui_->glass.reduceMotion()) {
+        spread_->jump(expanded ? 1 : 0);
+        caseAlpha_->jump(expanded ? 0 : 1);
+        lyricsAlpha_->jump(1);
+        lyricsWide_ = expanded;
+        polish();
+        return;
+    }
+    spread_->to(expanded ? 1 : 0, motion::MOVE);
+    bool fading = false;
+    if (lyricsWide_ != expanded) {
+        lyricsAlpha_->to(0, motion::FADE_OUT_FAST);
+        fading = true;
+    }
+    if (expanded) {
+        caseAlpha_->to(0, motion::FADE_OUT_FAST);
+        fading = true;
+    }
+    if (fading) wideSwap_.start(motion::ms(motion::FADE_OUT_FAST));
+    else finishExpand();
+}
+
+void NowPlaying::finishExpand() {
+    lyricsWide_ = expanded_;
+    lyricsAlpha_->to(1, motion::FADE_IN_AFTER, motion::FADE_IN_DELAY);
+    if (!expanded_) caseAlpha_->to(1, motion::FADE_IN_AFTER, motion::FADE_IN_DELAY);
+    polish();
+}
+
+// The lyrics load and follow the song only while someone can see them.
+void NowPlaying::updateLyricsActive() { lyricsView_->setActive(lyrics_ && isVisible()); }
+
+void NowPlaying::itemChange(ItemChange change, const ItemChangeData& data) {
+    QQuickItem::itemChange(change, data);
+    if (change == ItemVisibleHasChanged) updateLyricsActive();
 }
 
 void NowPlaying::onState() {
@@ -281,23 +390,52 @@ void NowPlaying::geometryChange(const QRectF& next, const QRectF& previous) {
 void NowPlaying::updatePolish() {
     const double w = width();
     const double h = height();
+    const double spread = spread_->value();
+    const bool card = layout_ == NowPlayingLayout::Card;
     art_->setSize(size());
     ambient_->setSize(size());
 
-    // The left column: back button, the cover filling what the card leaves, the card at the bottom.
     const double panelW = std::min(PANEL, w);
     const double left = w - panelW;
+    // The dim behind expanded lyrics fades in over the rest of the window, rather than sliding an edge across.
+    place(dim_, 0, 0, left, h);
+    dim_->setOpacity(spread);
+    dim_->setVisible(spread > 0);
+
+    // The left column: back button, the art filling what the controls leave, the controls at the bottom.
+    const double caseAlpha = caseAlpha_->value();
+    column_->setVisible(spread < 1 || caseAlpha > 0);
+    column_->setOpacity(caseAlpha);
+    place(column_, -spread * EXPAND_DRIFT, 0, left, h);
     const double colX = PAD_START;
     const double colW = std::max(0.0, left - PAD_START - PAD_END);
     place(back_, colX, PAD_TOP, BACK, BACK);
+    const double blockTop = card ? layoutCard(colX, colW, h - PAD_BOTTOM) : layoutSpread(colX, colW, h - PAD_BOTTOM);
 
-    const double cardW = std::min(colW, CARD_MAX);
+    const double artTop = PAD_TOP + BACK + ART_PAD;
+    const double artH = std::max(0.0, blockTop - ART_PAD - artTop);
+    place(artSlot_, colX, artTop, colW, artH);
+    const double side = std::max(0.0, std::min({artH, colW, ART_MAX}));
+    place(cover_, (colW - side) / 2, (artH - side) / 2, side, side);
+
+    // The panel widens over the window as the lyrics expand; in Card it is a floating glass card until then.
+    const double panelNow = panelW + (w - panelW) * spread;
+    const double inset = card ? PANEL_INSET * (1 - spread) : 0;
+    const QRectF panel(w - panelNow + inset, inset, panelNow - 2 * inset, h - 2 * inset);
+    panel_->setVisible(card && spread < 1);
+    place(panel_, panel.x(), panel.y(), panel.width(), panel.height());
+    layoutPanel(panel, panelW - 2 * inset, w);
+}
+
+double NowPlaying::layoutCard(double x0, double width, double bottom) {
+    card_->setVisible(true);
+    const double cardW = std::min(width, CARD_MAX);
     const double inner = cardW - 2 * CARD_PAD_X;
     const bool song = !songId_.empty();
     const double heartsW = song ? HEART + 2 + stars_->width() : 0;
     const double titleW = std::max(1.0, inner - (song ? heartsW + TITLE_GAP : 0));
     const QString full = state_.current() ? qs(state_.current()->title) : QStringLiteral("Nothing playing");
-    auto [first, rest] = twoLines(full, titleFont(), titleW);
+    auto [first, rest] = twoLines(full, titleFont(TITLE_SIZE), titleW);
     title_[0]->setText(first);
     title_[1]->setText(rest);
     title_[1]->setVisible(!rest.isEmpty());
@@ -307,33 +445,19 @@ void NowPlaying::updatePolish() {
     const bool badge = !badge_->text().isEmpty();
     const double cardH = CARD_PAD_Y + titleH + detail_->implicitHeight() + SEEK_ABOVE + SLIDER_H + CONTROLS_ABOVE +
                          PLAY_BOX + BADGE_ABOVE + (badge ? badge_->implicitHeight() : 0) + CARD_PAD_Y;
-    const QRectF card(colX + (colW - cardW) / 2, h - PAD_BOTTOM - cardH, cardW, cardH);
-    layoutCard(card);
-
-    const double artTop = PAD_TOP + BACK + ART_PAD;
-    const double artBottom = card.top() - ART_PAD;
-    const double side = std::max(0.0, std::min({artBottom - artTop, colW, ART_MAX}));
-    place(cover_, colX + (colW - side) / 2, artTop + (artBottom - artTop - side) / 2, side, side);
-
-    layoutPanel(QRectF(left + PANEL_INSET, PANEL_INSET, panelW - 2 * PANEL_INSET, h - 2 * PANEL_INSET));
-}
-
-void NowPlaying::layoutCard(const QRectF& card) {
+    const QRectF card(x0 + (width - cardW) / 2, bottom - cardH, cardW, cardH);
     place(card_, card.x(), card.y(), card.width(), card.height());
-    const double x = CARD_PAD_X;
-    const double inner = card.width() - 2 * CARD_PAD_X;
-    double y = CARD_PAD_Y;
+    place(controls_, card.x(), card.y(), card.width(), card.height());
 
+    const double x = CARD_PAD_X;
+    double y = CARD_PAD_Y;
     // Title (up to two lines) with the heart and stars at the end of its first line.
-    const double lineH = title_[0]->implicitHeight();
-    const double heartsW = songId_.empty() ? 0 : HEART + 2 + stars_->width();
-    const double titleW = inner - (heartsW > 0 ? heartsW + TITLE_GAP : 0);
     placeText(title_[0], x, y, titleW);
     placeText(title_[1], x, y + lineH, titleW);
     const double heartX = x + inner - heartsW;
     place(heart_, heartX, y + (lineH - HEART) / 2, HEART, HEART);
     stars_->setPosition(QPointF(std::round(heartX + HEART + 2), std::round(y + (lineH - stars_->height()) / 2)));
-    y += lineH * (title_[1]->text().isEmpty() ? 1 : 2);
+    y += titleH;
     placeText(detail_, x, y, inner);
     y += detail_->implicitHeight() + SEEK_ABOVE;
 
@@ -348,8 +472,7 @@ void NowPlaying::layoutCard(const QRectF& card) {
     const double mid = y + PLAY_BOX / 2;
     place(mute_, x, mid - MUTE / 2, MUTE, MUTE);
     place(volume_, x + MUTE, mid - SLIDER_H / 2, VOLUME_W, SLIDER_H);
-    const double transportW = BUTTON + TRANSPORT_GAP + PLAY_BOX + TRANSPORT_GAP + BUTTON;
-    const double tx = x + (inner - transportW) / 2;
+    const double tx = x + (inner - TRANSPORT_W) / 2;
     place(previous_, tx, mid - BUTTON / 2, BUTTON, BUTTON);
     place(play_, tx + BUTTON + TRANSPORT_GAP, y, PLAY_BOX, PLAY_BOX);
     place(next_, tx + BUTTON + TRANSPORT_GAP + PLAY_BOX + TRANSPORT_GAP, mid - BUTTON / 2, BUTTON, BUTTON);
@@ -357,12 +480,68 @@ void NowPlaying::layoutCard(const QRectF& card) {
     place(mix_, x + inner - pill.width(), mid - pill.height() / 2, pill.width(), pill.height());
     y += PLAY_BOX + BADGE_ABOVE;
 
-    badge_->setVisible(!badge_->text().isEmpty());
+    badge_->setVisible(badge);
     placeText(badge_, x + (inner - badge_->implicitWidth()) / 2, y);
+    return card.top();
 }
 
-void NowPlaying::layoutPanel(const QRectF& panel) {
-    place(panel_, panel.x(), panel.y(), panel.width(), panel.height());
+// Player's open layout: title, artist · album and seek bar, then the transport, volume and Mix this in one row and
+// the badge under it, straight on the art.
+double NowPlaying::layoutSpread(double x0, double width, double bottom) {
+    card_->setVisible(false);
+    const double blockW = std::min(width, SPREAD_MAX);
+    const bool song = !songId_.empty();
+    const double heartsW = song ? HEART + 2 + stars_->width() : 0;
+    const double titleW = std::max(1.0, blockW - (song ? heartsW + TITLE_GAP : 0));
+    const QString full = state_.current() ? qs(state_.current()->title) : QStringLiteral("Nothing playing");
+    auto [first, rest] = twoLines(full, titleFont(SPREAD_TITLE_SIZE), titleW);
+    title_[0]->setText(first);
+    title_[1]->setText(rest);
+    title_[1]->setVisible(!rest.isEmpty());
+
+    const double titleH = SPREAD_TITLE_LINE * (rest.isEmpty() ? 1 : 2);
+    const bool badge = !badge_->text().isEmpty();
+    const double blockH = titleH + detail_->implicitHeight() + SPREAD_SEEK_ABOVE + SLIDER_H + SPREAD_CONTROLS_ABOVE +
+                          PLAY_BOX + (badge ? SPREAD_BADGE_ABOVE + badge_->implicitHeight() : 0);
+    const QRectF block(x0 + (width - blockW) / 2, bottom - blockH, blockW, blockH);
+    place(controls_, block.x(), block.y(), block.width(), block.height());
+
+    double y = 0;
+    const double lineDy = (SPREAD_TITLE_LINE - title_[0]->implicitHeight()) / 2;
+    placeText(title_[0], 0, y + lineDy, titleW);
+    placeText(title_[1], 0, y + SPREAD_TITLE_LINE + lineDy, titleW);
+    const double heartX = blockW - heartsW;
+    place(heart_, heartX, y + (SPREAD_TITLE_LINE - HEART) / 2, HEART, HEART);
+    stars_->setPosition(QPointF(std::round(heartX + HEART + 2), std::round(y + (SPREAD_TITLE_LINE - stars_->height()) / 2)));
+    y += titleH;
+    placeText(detail_, 0, y, blockW);
+    y += detail_->implicitHeight() + SPREAD_SEEK_ABOVE;
+
+    const double seekMid = y + SLIDER_H / 2;
+    placeText(elapsed_, 0, seekMid - elapsed_->implicitHeight() / 2);
+    place(seek_, TIME_W, y, std::max(0.0, blockW - 2 * TIME_W), SLIDER_H);
+    placeText(total_, blockW - TIME_W + 8, seekMid - total_->implicitHeight() / 2);
+    y += SLIDER_H + SPREAD_CONTROLS_ABOVE;
+
+    // Transport first, then the volume, and Mix this pushed to the end.
+    const double mid = y + PLAY_BOX / 2;
+    place(previous_, 0, mid - BUTTON / 2, BUTTON, BUTTON);
+    place(play_, BUTTON + TRANSPORT_GAP, y, PLAY_BOX, PLAY_BOX);
+    place(next_, BUTTON + TRANSPORT_GAP + PLAY_BOX + TRANSPORT_GAP, mid - BUTTON / 2, BUTTON, BUTTON);
+    const double volumeX = TRANSPORT_W + SPREAD_VOLUME_GAP;
+    place(mute_, volumeX, mid - MUTE / 2, MUTE, MUTE);
+    place(volume_, volumeX + MUTE, mid - SLIDER_H / 2, VOLUME_W, SLIDER_H);
+    const QSizeF pill(mix_->implicitWidth(), mix_->implicitHeight());
+    place(mix_, blockW - pill.width(), mid - pill.height() / 2, pill.width(), pill.height());
+    y += PLAY_BOX + SPREAD_BADGE_ABOVE;
+
+    badge_->setVisible(badge);
+    placeText(badge_, 0, y);
+    return block.top();
+}
+
+void NowPlaying::layoutPanel(const QRectF& panel, double narrowWidth, double windowWidth) {
+    place(panelBox_, panel.x(), panel.y(), panel.width(), panel.height());
     double tx = TABS_X;
     for (NowPlayingTab* tab : tabs_) {
         tab->setPosition(QPointF(std::round(tx), TABS_TOP));
@@ -376,9 +555,20 @@ void NowPlaying::layoutPanel(const QRectF& panel) {
     tabPill_->setSize(QSizeF(a.width() + (b.width() - a.width()) * t, a.height()));
     tabPill_->setRadius(a.height() / 2);
 
-    const double top = TABS_TOP + a.height();
-    place(queue_, 0, top, panel.width(), std::max(0.0, panel.height() - top));
-    placeText(lyricsNote_, LYRICS_PAD, top + LYRICS_PAD, panel.width() - 2 * LYRICS_PAD);
+    // The expand button sits at the end of the tab row while the lyrics are showing.
+    const bool button = expandShown_->value() > 0;
+    const double rowH = std::max(a.height(), button ? EXPAND : 0.0);
+    place(expand_, panel.width() - TABS_END - EXPAND, TABS_TOP + (rowH - EXPAND) / 2, EXPAND, EXPAND);
+
+    const double top = TABS_TOP + rowH;
+    const double below = std::max(0.0, panel.height() - top);
+    place(queue_, 0, top, panel.width(), below);
+    // Wide lyrics span the window, not the panel still growing around them; narrow ones hug the panel's right edge.
+    const double lyricsW = lyricsWide_ ? windowWidth : narrowWidth;
+    place(lyricsView_, panel.width() - lyricsW, top, lyricsW, below);
+    lyricsView_->setOpacity(lyricsAlpha_->value());
+    if (lyricsWide_) lyricsView_->setLook(WIDE_SCALE, true, WIDE_MAX);
+    else lyricsView_->setLook(1, false, std::numeric_limits<double>::infinity());
 }
 
 }  // namespace apollo::ui

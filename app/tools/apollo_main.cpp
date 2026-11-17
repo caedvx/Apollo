@@ -26,6 +26,8 @@
 #include "apollo/ui/glass/backdrop.hpp"
 #include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/login/login_screen.hpp"
+#include "apollo/ui/lyrics/lyrics_feed.hpp"
+#include "apollo/ui/player/now_playing.hpp"
 #include "apollo/ui/scene/rounded_rect.hpp"
 #include "apollo/ui/shell/app_shell.hpp"
 #include "apollo/ui/shell/page_env.hpp"
@@ -119,9 +121,12 @@ int main(int argc, char** argv) {
     std::unique_ptr<services::Executor> libraryWork;
     std::unique_ptr<LibraryData> library;
     std::unique_ptr<PageEnv> env;
+    // Lyrics load on their own workers, which stop before the session's lyrics service goes away.
+    std::unique_ptr<lyrics::LyricsFeed> lyricsFeed;
     std::unique_ptr<AppShell> shell;
     auto dropShell = [&] {
         shell.reset();
+        lyricsFeed.reset();
         env.reset();
         library.reset();
         libraryWork.reset();
@@ -161,6 +166,9 @@ int main(int argc, char** argv) {
         const services::Config now = services.config();
         shell = std::make_unique<AppShell>(glass, covers, *session.player, parseShellLayout(now.shell), root);
         AppShell* s = shell.get();
+        s->setNowPlayingLayout(parseNowPlayingLayout(now.nowPlaying));
+        lyricsFeed = std::make_unique<lyrics::LyricsFeed>(std::make_unique<lyrics::ServiceLyrics>(*session.lyrics));
+        s->setLyricsFeed(lyricsFeed.get());
         env = std::make_unique<PageEnv>(PageEnv{
             .ui = s->ui(),
             .player = *session.player,

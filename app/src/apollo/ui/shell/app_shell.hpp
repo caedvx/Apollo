@@ -35,6 +35,10 @@ class RoundedRect;
 class Text;
 class TopNav;
 class Tween;
+enum class NowPlayingLayout;
+namespace lyrics {
+class LyricsFeed;
+}
 
 /// The whole logged-in window (port of AppShell): the ambient cover glowing on black, the page for the current
 /// destination over it, and the floating glass chrome on top (top nav or side rail, the page's glass header, the
@@ -73,6 +77,10 @@ public:
     bool lyricsExpanded() const { return lyricsExpanded_; }
     void setNowPlaying(bool on);
     void setLyrics(bool show, bool expanded);
+    /// Now Playing's layout (config `nowPlaying`) and where its lyrics come from (null: none).
+    void setNowPlayingLayout(NowPlayingLayout layout);
+    void setLyricsFeed(lyrics::LyricsFeed* feed);
+    NowPlaying* nowPlayingView() const { return nowPlayingView_; }
 
     bool queueOpen() const { return queueOpen_; }
     void setQueueOpen(bool open);

@@ -169,6 +169,10 @@ AppShell::AppShell(GlassPrefs& glass, CoverLoader& covers, services::PlayerActio
         setLyrics(show, show && lyricsExpanded_);
         takeFocus();
     });
+    connect(nowPlayingView_, &NowPlaying::lyricsExpandRequested, this, [this](bool expanded) {
+        setLyrics(showLyrics_, expanded);
+        takeFocus();
+    });
     connect(nowPlayingView_, &NowPlaying::starToggled, this, &AppShell::starToggled);
     connect(nowPlayingView_, &NowPlaying::rated, this, &AppShell::rated);
     connect(&player_, &services::PlayerActions::stateChanged, this, &AppShell::updateAmbient);
@@ -286,6 +290,10 @@ void AppShell::setLyrics(bool show, bool expanded) {
     applyModes();
 }
 
+void AppShell::setNowPlayingLayout(NowPlayingLayout layout) { nowPlayingView_->setLayout(layout); }
+
+void AppShell::setLyricsFeed(lyrics::LyricsFeed* feed) { nowPlayingView_->setLyricsFeed(feed); }
+
 void AppShell::setQueueOpen(bool open) {
     if (open == queueOpen_) return;
     queueOpen_ = open;
@@ -302,6 +310,7 @@ void AppShell::applyModes() {
     fadeThrough(libraryFade_, !nowPlaying_);
     fadeThrough(nowPlayingFade_, nowPlaying_);
     nowPlayingView_->setLyrics(showLyrics_);
+    nowPlayingView_->setLyricsExpanded(showLyrics_ && lyricsExpanded_);
     const double away = nowPlaying_ && !(showLyrics_ && lyricsExpanded_) ? 1 : 0;
     if (glass_.reduceMotion()) barAway_->jump(away);
     else barAway_->to(away, motion::MOVE);
