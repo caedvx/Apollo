@@ -104,7 +104,9 @@ bool placeHeader(PageEnv& env, Page* page, CollectionHeader* header) {
         env.shell->claimHeader(page, header);
         return false;
     }
+    // setParentItem only places it; setParent makes the page own (and delete) it.
     header->setParentItem(page);
+    header->setParent(page);
     header->setZ(1);
     auto fit = [page, header] { header->setWidth(page->width()); };
     QObject::connect(page, &QQuickItem::widthChanged, header, fit);
