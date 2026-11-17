@@ -170,6 +170,7 @@ int main(int argc, char** argv) {
             .back = [s] { s->back(); },
             .notice = [s](const QString& text) { s->showNotice(text); },
             .shell = s,
+            .eq = session.eq.get(),
         });
         shell->setPageFactory(makePages(*env));
         QObject::connect(library.get(), &LibraryData::notice, shell.get(), &AppShell::showNotice);

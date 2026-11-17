@@ -11,6 +11,7 @@ namespace apollo {
 class SubsonicApi;
 }
 namespace apollo::services {
+class EqController;
 class PlayerActions;
 }
 
@@ -33,6 +34,8 @@ struct PageEnv {
     std::function<void(QString)> notice;
     /// For AppShell::claimHeader / claimBackdrop; null in demos and tests.
     AppShell* shell = nullptr;
+    /// The session's equalizer; null in demos and tests that don't need one.
+    services::EqController* eq = nullptr;
 };
 
 }  // namespace apollo::ui

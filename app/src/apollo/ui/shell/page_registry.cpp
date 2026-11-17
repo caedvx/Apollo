@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "apollo/ui/shell/page_registry.hpp"
 
+#include "apollo/ui/eq/eq_page.hpp"
 #include "apollo/ui/pages/artist_page.hpp"
 #include "apollo/ui/pages/artists_page.hpp"
 #include "apollo/ui/pages/favourites_page.hpp"
@@ -29,6 +30,7 @@ PageFactory makePages(PageEnv& env) {
             case Dest::Kind::Search: return new SearchPage(env, parent);
             case Dest::Kind::Home: return new HomePage(env, parent);
             case Dest::Kind::Album: return new AlbumPage(env, dest.id, parent);
+            case Dest::Kind::Equalizer: return new EqPage(env, parent);
             default: break;
         }
         (void)env;
