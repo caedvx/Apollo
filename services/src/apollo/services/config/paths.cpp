@@ -39,8 +39,13 @@ std::filesystem::path xdgBase(const char* variable, const char* fallback) {
 
 }  // namespace
 
-std::filesystem::path configDir() { return xdgBase("XDG_CONFIG_HOME", ".config") / "apollo"; }
-std::filesystem::path cacheDir() { return xdgBase("XDG_CACHE_HOME", ".cache") / "apollo"; }
+// "apollo" while the C++ app runs next to the the old app one; "apollo" after the switch (CMake APOLLO_SIDE_BY_SIDE).
+#ifndef APOLLO_DATA_DIR_NAME
+#define APOLLO_DATA_DIR_NAME "apollo"
+#endif
+
+std::filesystem::path configDir() { return xdgBase("XDG_CONFIG_HOME", ".config") / APOLLO_DATA_DIR_NAME; }
+std::filesystem::path cacheDir() { return xdgBase("XDG_CACHE_HOME", ".cache") / APOLLO_DATA_DIR_NAME; }
 std::filesystem::path legacyConfigDir() { return xdgBase("XDG_CONFIG_HOME", ".config") / "apollo"; }
 std::filesystem::path legacyCacheDir() { return home() / ".cache" / "apollo"; }
 

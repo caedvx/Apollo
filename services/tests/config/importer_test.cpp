@@ -131,3 +131,14 @@ TEST_CASE("a fresh target gets no backup dir", "[importer]") {
     REQUIRE(importLegacy(from, to) == "Imported config.json");
     REQUIRE(backups(to.config).empty());
 }
+
+TEST_CASE("importing into the same folders does nothing", "[importer]") {
+    QTemporaryDir tmp;
+    const fs::path root(tmp.path().toStdString());
+    const DataDirs same{root / "config", root / "cache"};
+    fs::create_directories(same.config);
+    writeFileAtomically(same.config / "config.json", "{}");
+    REQUIRE(importLegacy(same, same) == "Nothing to import");
+    REQUIRE(readTextFile(same.config / "config.json") == "{}");
+    REQUIRE_FALSE(fs::exists(same.config / "import-backup"));
+}

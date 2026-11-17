@@ -87,6 +87,8 @@ bool isFirstLaunch(const DataDirs& to) {
 }
 
 std::string importLegacy(const DataDirs& from, const DataDirs& to) {
+    // After the switch-over the app lives in the old app's own folders: nothing to copy onto itself.
+    if (from.config == to.config && from.cache == to.cache) return "Nothing to import";
     const auto backup = backupName(to);
     Target config{to.config, to.config / backup};
     Target cache{to.cache, to.cache / backup};
