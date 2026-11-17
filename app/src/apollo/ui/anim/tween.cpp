@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "apollo/ui/anim/tween.hpp"
 
+#include <QSignalBlocker>
 #include <QTimer>
 
 #include "apollo/ui/theme/theme.hpp"
@@ -26,9 +27,14 @@ void Tween::to(double target, int durationMs, int delayMs) {
             jump(target);
             return;
         }
-        animation_.setStartValue(value_);
-        animation_.setEndValue(target);
-        animation_.setDuration(motion::ms(durationMs));
+        {
+            // A finished animation reports its new end value as soon as it is set; nothing may be applied before
+            // start() reports the true first frame.
+            QSignalBlocker quiet(&animation_);
+            animation_.setStartValue(value_);
+            animation_.setEndValue(target);
+            animation_.setDuration(motion::ms(durationMs));
+        }
         animation_.start();
     };
     if (delayMs > 0) QTimer::singleShot(motion::ms(delayMs), this, start);

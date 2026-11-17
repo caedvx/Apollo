@@ -4,6 +4,7 @@
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <vector>
 
 #include "apollo/ui/anim/spring.hpp"
 #include "apollo/ui/anim/tween.hpp"
@@ -63,4 +64,16 @@ TEST_CASE("an underdamped spring overshoots, then settles", "[motion]") {
     pump(1500);
     REQUIRE(peak > 1.0);
     REQUIRE(last == Catch::Approx(1));
+}
+
+TEST_CASE("retargeting a finished tween never jumps to the new target", "[motion]") {
+    std::vector<double> seen;
+    QObject owner;
+    Tween t(0, [&](double v) { seen.push_back(v); }, &owner);
+    t.to(1, 30);
+    pump(120);
+    REQUIRE(t.value() == Catch::Approx(1));
+    seen.clear();
+    t.to(5, 200);
+    REQUIRE((seen.empty() || seen.front() < 2));
 }
