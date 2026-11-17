@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "apollo/ui/shell/page_registry.hpp"
 
+#include "apollo/ui/pages/artist_page.hpp"
+#include "apollo/ui/pages/artists_page.hpp"
 #include "apollo/ui/shell/page_env.hpp"
 
 namespace apollo::ui {
@@ -11,6 +13,8 @@ PageFactory makePages(PageEnv& env) {
         //     case Dest::Kind::Home: return new HomePage(env, parent);
         // Album, Artist and Playlist pages read the id from dest.id.
         switch (dest.kind) {
+            case Dest::Kind::Artists: return new ArtistsPage(env, parent);
+            case Dest::Kind::Artist: return new ArtistPage(env, dest.id, parent);
             default: break;
         }
         (void)env;
