@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Switch-over unit: replaces the old service's apollo-aligner.service. Same name, port 4534 from
+# ~/.config/apollo/aligner.json, the live record store and lyrics cache (the defaults), library backfill on.
+[Unit]
+Description=Apollo word-lyrics aligner
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/share/apollo/aligner/apollo-aligner
+Restart=on-failure
+RestartSec=30
+Nice=5
+RestartPreventExitStatus=2
+
+[Install]
+WantedBy=default.target
