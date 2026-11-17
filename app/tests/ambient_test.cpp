@@ -7,7 +7,6 @@
 #include <QQuickItem>
 
 #include "apollo/ui/ambient/ambient_cover.hpp"
-#include "apollo/ui/ambient/backdrop_art.hpp"
 #include "apollo/ui/ambient/blur.hpp"
 #include "apollo/ui/art/cover_loader.hpp"
 #include "apollo/ui/context.hpp"
@@ -67,24 +66,6 @@ TEST_CASE("the blur keeps flat colour flat and spreads a point", "[ambient]") {
     const QImage small = blur::gaussian(big, 12);
     REQUIRE(small.width() == 75);
     REQUIRE(small.pixelColor(37, 37) == QColor(Qt::blue));
-}
-
-TEST_CASE("only the latest claimant clears the backdrop art", "[ambient]") {
-    BackdropArt art;
-    int changes = 0;
-    QObject::connect(&art, &BackdropArt::changed, [&] { ++changes; });
-    int pageA = 0, pageB = 0;
-    REQUIRE(art.art("playing") == "playing");
-    art.claim(&pageA, "album-a");
-    art.claim(&pageB, "album-b");
-    REQUIRE(art.art("playing") == "album-b");
-    art.release(&pageA);  // A leaves after B arrived: nothing changes
-    REQUIRE(art.art("playing") == "album-b");
-    art.release(&pageB);
-    REQUIRE(art.art("playing") == "playing");
-    art.claim(&pageA, {});  // a page without art shows the playing cover
-    REQUIRE(art.art("playing") == "playing");
-    REQUIRE(changes == 3);
 }
 
 TEST_CASE("a new cover crossfades in and the old one leaves", "[ambient]") {

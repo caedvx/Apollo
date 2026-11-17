@@ -23,7 +23,7 @@
 #include "apollo/ui/login/login_screen.hpp"
 #include "apollo/ui/scene/rounded_rect.hpp"
 #include "apollo/ui/shell/app_shell.hpp"
-#include "apollo/ui/shell/simple_cover_loader.hpp"
+#include "apollo/ui/shell/session_cover_loader.hpp"
 #include "apollo/ui/theme/glass_prefs.hpp"
 #include "apollo/ui/theme/theme.hpp"
 
@@ -96,7 +96,7 @@ int main(int argc, char** argv) {
     GlassPrefs glass;
     glass.set(GlassPrefs::parse(config.glassStyle), config.reduceMotion);
     // Declared after `services`, so its workers stop before the session they fetch through goes away.
-    SimpleCoverLoader covers;
+    SessionCoverLoader covers;
 
     QQuickWindow window;
     window.setTitle(dev ? QStringLiteral("Apollo dev") : QStringLiteral("Apollo"));
@@ -129,7 +129,7 @@ int main(int argc, char** argv) {
     QObject::connect(&services, &services::AppServices::connected, &window, [&] {
         services::Session& session = *services.session();
         services::SubsonicClient& api = *session.api;
-        covers.setSource([&api](const std::string& id, int size) { return api.coverArtUrl(id, size); });
+        covers.attach(api, session.art.get(), services.dirs().cache / "server-covers");
         login.reset();
         const services::Config now = services.config();
         shell = std::make_unique<AppShell>(glass, covers, *session.player, parseShellLayout(now.shell), root);
@@ -167,5 +167,6 @@ int main(int argc, char** argv) {
     // The shell holds references into the session; it goes before AppServices tears the session down.
     shell.reset();
     login.reset();
+    covers.detach();
     return result;
 }

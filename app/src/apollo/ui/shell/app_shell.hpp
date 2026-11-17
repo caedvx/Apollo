@@ -22,7 +22,7 @@ namespace apollo::ui {
 class AmbientCover;
 class Backdrop;
 class CoverLoader;
-class EdgeFade;
+class VerticalGradient;
 class Glass;
 class GlassPrefs;
 class PageSlot;
@@ -136,8 +136,8 @@ private:
     PageSlot* current_ = nullptr;
     QQuickItem* nowPlayingLayer_;
     PlaceholderPage* nowPlayingPage_;
-    EdgeFade* topFade_;
-    EdgeFade* bottomFade_;
+    VerticalGradient* topFade_;
+    VerticalGradient* bottomFade_;
 
     Glass* headerGlass_;
     QPointer<QQuickItem> header_;

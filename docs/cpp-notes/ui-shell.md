@@ -25,11 +25,10 @@
   control disappears the shell takes focus back, otherwise shortcuts would stop.
 - Owning a non-QObject-parented item (`claimHeader`): `setParentItem` only sets the visual parent; the shell
   also calls `setParent` so the header is deleted with the glass that holds it.
-- Vertex-coloured geometry (`EdgeFade`): a triangle strip with two vertices per gradient stop and
-  `QSGVertexColorMaterial` (public scene-graph API, premultiplied colours) is a vertical gradient without a
-  shader of our own.
-- Queued hand-back from workers (`SimpleCoverLoader`): `QMetaObject::invokeMethod(this, lambda,
-  Qt::QueuedConnection)` runs on the UI thread, and is dropped if the loader is destroyed first. The
-  `Executor` is the last member so its threads stop before the maps they write to go away.
-- Destruction order in `main`: locals are destroyed in reverse; `SimpleCoverLoader` is declared after
-  `AppServices` and the shell is reset explicitly, so nothing outlives the session it points into.
+- Scroll-edge shades use `VerticalGradient` (ambient/), shared with the ambient cover's fade to the ground.
+- Forwarding (`SessionCoverLoader`): screens hold one `CoverLoader&` from the start; the real
+  `ServerCoverLoader` is built in `attach()` once a session exists and dropped in `detach()`, its `loaded`
+  signal forwarded with signal-to-signal `connect`.
+- Destruction order in `main`: locals are destroyed in reverse; the cover loader is declared after
+  `AppServices`, and the shell is reset and the loader detached explicitly, so nothing outlives the session it
+  points into.

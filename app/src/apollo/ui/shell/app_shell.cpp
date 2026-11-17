@@ -16,7 +16,7 @@
 #include "apollo/ui/player/player_bar.hpp"
 #include "apollo/ui/scene/rounded_rect.hpp"
 #include "apollo/ui/scene/text.hpp"
-#include "apollo/ui/shell/edge_fade.hpp"
+#include "apollo/ui/ambient/vertical_gradient.hpp"
 #include "apollo/ui/shell/nav.hpp"
 #include "apollo/ui/shell/shortcuts.hpp"
 #include "apollo/ui/theme/glass_prefs.hpp"
@@ -93,10 +93,10 @@ AppShell::AppShell(GlassPrefs& glass, CoverLoader& covers, services::PlayerActio
 
     // Scroll edges: content running under the top bar and the player fades into the ground, so what the glass
     // bends there is colour, not half-cut lines of text.
-    topFade_ = new EdgeFade({{0, QColor::fromRgbF(0, 0, 0, 0.78f)}, {0.7, QColor::fromRgbF(0, 0, 0, 0.45f)},
+    topFade_ = new VerticalGradient(QGradientStops{{0, QColor::fromRgbF(0, 0, 0, 0.78f)}, {0.7, QColor::fromRgbF(0, 0, 0, 0.45f)},
                              {1, QColor::fromRgbF(0, 0, 0, 0)}},
                             scene_);
-    bottomFade_ = new EdgeFade({{0, QColor::fromRgbF(0, 0, 0, 0)}, {1, QColor::fromRgbF(0, 0, 0, 0.7f)}}, scene_);
+    bottomFade_ = new VerticalGradient(QGradientStops{{0, QColor::fromRgbF(0, 0, 0, 0)}, {1, QColor::fromRgbF(0, 0, 0, 0.7f)}}, scene_);
 
     headerGlass_ = new Glass(*chromeBackdrop_, glass, GlassKind::DensePanel, HEADER_RADIUS, chrome_);
     headerGlass_->setZ(1);
