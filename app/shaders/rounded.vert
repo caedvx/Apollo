@@ -10,6 +10,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 size;
     float radius;
     float borderWidth;
+    float blur;
     vec4 fill;
     vec4 border;
 };

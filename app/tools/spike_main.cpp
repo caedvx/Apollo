@@ -15,6 +15,7 @@
 #include "apollo/ui/scene/image.hpp"
 #include "apollo/ui/scene/rounded_rect.hpp"
 #include "apollo/ui/scene/text.hpp"
+#include "apollo/ui/theme/glass_prefs.hpp"
 #include "apollo/ui/theme/theme.hpp"
 
 using namespace apollo::ui;
@@ -33,6 +34,8 @@ int main(int argc, char** argv) {
         if (args[i] == "--style") style = args[i + 1] == "liquid" ? GlassStyle::Liquid : args[i + 1] == "frosted" ? GlassStyle::Frosted : GlassStyle::Balanced;
     }
 
+    GlassPrefs prefs;
+    prefs.set(style, false);
     QQuickWindow window;
     window.setTitle("Apollo dev");
     window.setColor(colors::Bg);
@@ -62,7 +65,7 @@ int main(int argc, char** argv) {
     chrome->setSize(QSizeF(1280, 820));
     Backdrop backdrop(pages, chrome);
 
-    auto* bar = new Glass(backdrop, lenses::panel(style), 42, chrome);
+    auto* bar = new Glass(backdrop, prefs, GlassKind::Panel, 42, chrome);
     bar->setPosition(QPointF(200, 690));
     bar->setSize(QSizeF(880, 84));
     auto* title = new Text("Come Together", type::body(), colors::OnBg, bar);
@@ -70,7 +73,7 @@ int main(int argc, char** argv) {
     auto* artist = new Text("The Beatles · 4:19", type::detail(), colors::OnBgMuted, bar);
     artist->setPosition(QPointF(32, 44));
 
-    auto* card = new Glass(backdrop, lenses::card(), 14, chrome);
+    auto* card = new Glass(backdrop, prefs, GlassKind::Card, 14, chrome);
     card->setPosition(QPointF(380, 120));
     card->setSize(QSizeF(420, 220));
     auto* heading = new Text("Glass card", type::display(), colors::OnBg, card);
@@ -78,7 +81,7 @@ int main(int argc, char** argv) {
     auto* mono = new Text("44.1 kHz · 16 bit · 1411 kbps", type::num(), colors::OnBgMuted, card);
     mono->setPosition(QPointF(24, 64));
 
-    auto* orb = new Glass(backdrop, lenses::orb(), 32, chrome);
+    auto* orb = new Glass(backdrop, prefs, GlassKind::Orb, 32, chrome);
     orb->setPosition(QPointF(120, 380));
     orb->setSize(QSizeF(64, 64));
 

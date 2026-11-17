@@ -10,6 +10,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 size;
     float radius;
     float borderWidth;
+    float blur;
     vec4 fill;
     vec4 border;
 };
@@ -22,7 +23,7 @@ float box(vec2 p, vec2 b, float r) {
 void main() {
     vec2 hs = size * 0.5;
     float d = box(vLocal - hs, hs, min(radius, min(hs.x, hs.y)));
-    float coverage = clamp(0.5 - d, 0.0, 1.0);
+    float coverage = blur > 0.0 ? 1.0 - smoothstep(-blur, blur, d) : clamp(0.5 - d, 0.0, 1.0);
     float inside = borderWidth > 0.0 ? clamp(0.5 - (d + borderWidth), 0.0, 1.0) : 1.0;
     fragColor = mix(border, fill, inside) * coverage * qt_Opacity;
 }

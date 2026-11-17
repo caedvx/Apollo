@@ -13,6 +13,7 @@
 
 #include "apollo/ui/glass/backdrop.hpp"
 #include "apollo/ui/scene/quad.hpp"
+#include "apollo/ui/scene/rounded_material.hpp"
 
 namespace apollo::ui {
 
@@ -40,9 +41,22 @@ Lens lenses::orb() {
     return {.bevel = 64, .depth = 10, .chroma = 0.2, .dim = 0.12, .shine = 1.25, .frost = 6, .shadow = 8, .zoom = 1.3, .lift = 0.16, .gloss = 0.22};
 }
 
+Lens lensFor(GlassKind kind, GlassStyle style) {
+    switch (kind) {
+        case GlassKind::Panel: return lenses::panel(style);
+        case GlassKind::DensePanel: return lenses::dense(lenses::panel(style));
+        case GlassKind::Card: return lenses::card();
+        case GlassKind::Orb: return lenses::orb();
+    }
+    return lenses::panel(style);
+}
+
 namespace {
 
 constexpr float MARGIN = 1;
+/// Shadow strength and how far it drops below the glass, as a fraction of the lens's shadow size.
+constexpr double SHADOW_ALPHA = 0.45;
+constexpr double SHADOW_DROP = 0.3;
 
 class GlassMaterial : public QSGMaterial {
 public:
@@ -114,13 +128,14 @@ public:
 
 }  // namespace
 
-Glass::Glass(Backdrop& backdrop, const Lens& lens, double radius, QQuickItem* parent)
-    : QQuickItem(parent), backdrop_(backdrop), lens_(lens), radius_(radius) {
+Glass::Glass(Backdrop& backdrop, GlassPrefs& prefs, GlassKind kind, double radius, QQuickItem* parent)
+    : QQuickItem(parent), backdrop_(backdrop), prefs_(prefs), kind_(kind), radius_(radius) {
     setFlag(ItemHasContents);
+    connect(&prefs_, &GlassPrefs::changed, this, &QQuickItem::update);
 }
 
-void Glass::setLens(const Lens& lens) {
-    lens_ = lens;
+void Glass::setKind(GlassKind kind) {
+    kind_ = kind;
     update();
 }
 
@@ -129,9 +144,47 @@ void Glass::setRadius(double radius) {
     update();
 }
 
+void Glass::setPill(bool pill) {
+    pill_ = pill;
+    update();
+}
+
+double Glass::radius() const { return pill_ ? std::min(width(), height()) / 2 : radius_; }
+
+void Glass::geometryChange(const QRectF& next, const QRectF& previous) {
+    QQuickItem::geometryChange(next, previous);
+    update();
+}
+
 QSGNode* Glass::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
-    auto* node = static_cast<GlassNode*>(old);
-    if (!node) node = new GlassNode;
+    // A plain container: the shadow first so the glass draws over it.
+    QSGNode* root = old;
+    if (!root) {
+        root = new QSGNode;
+        auto* shadow = new QSGGeometryNode;
+        shadow->setGeometry(new QSGGeometry(QSGGeometry::defaultAttributes_TexturedPoint2D(), 4));
+        shadow->geometry()->setDrawingMode(QSGGeometry::DrawTriangleStrip);
+        shadow->setMaterial(new RoundedMaterial);
+        shadow->setFlags(QSGNode::OwnsGeometry | QSGNode::OwnsMaterial);
+        root->appendChildNode(shadow);
+        root->appendChildNode(new GlassNode);
+    }
+    const Lens lens = lensFor(kind_, prefs_.style());
+    const double r = radius();
+
+    auto* shadow = static_cast<QSGGeometryNode*>(root->firstChild());
+    const double blur = lens.shadow * 0.5;
+    const QPointF drop(0, lens.shadow * SHADOW_DROP);
+    setQuad(*shadow->geometry(), QRectF(-blur, -blur, width() + 2 * blur, height() + 2 * blur).translated(drop), drop);
+    auto& sv = static_cast<RoundedMaterial*>(shadow->material())->values;
+    sv.size[0] = static_cast<float>(width());
+    sv.size[1] = static_cast<float>(height());
+    sv.radius = static_cast<float>(r);
+    sv.blur = static_cast<float>(blur);
+    setPremultiplied(QColor::fromRgbF(0, 0, 0, static_cast<float>(lens.shadow > 0 ? SHADOW_ALPHA : 0)), sv.fill);
+    shadow->markDirty(QSGNode::DirtyGeometry | QSGNode::DirtyMaterial);
+
+    auto* node = static_cast<GlassNode*>(root->lastChild());
     QSGTextureProvider* provider = backdrop_.textureProvider();
     QSGTexture* texture = provider ? provider->texture() : nullptr;
     if (texture) {
@@ -149,23 +202,23 @@ QSGNode* Glass::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
     v.margin = MARGIN;
     v.size[0] = static_cast<float>(width());
     v.size[1] = static_cast<float>(height());
-    v.radius = static_cast<float>(radius_);
-    v.bevel = static_cast<float>(lens_.bevel);
-    v.depth = static_cast<float>(lens_.depth);
-    v.chroma = static_cast<float>(lens_.chroma);
-    v.dim = static_cast<float>(lens_.dim);
-    v.shine = static_cast<float>(lens_.shine);
-    v.zoom = static_cast<float>(lens_.zoom);
-    v.lift = static_cast<float>(lens_.lift);
-    v.gloss = static_cast<float>(lens_.gloss);
-    v.rimDim = static_cast<float>(lens_.rimDim);
-    v.frost = static_cast<float>(lens_.frost);
+    v.radius = static_cast<float>(r);
+    v.bevel = static_cast<float>(lens.bevel);
+    v.depth = static_cast<float>(lens.depth);
+    v.chroma = static_cast<float>(lens.chroma);
+    v.dim = static_cast<float>(lens.dim);
+    v.shine = static_cast<float>(lens.shine);
+    v.zoom = static_cast<float>(lens.zoom);
+    v.lift = static_cast<float>(lens.lift);
+    v.gloss = static_cast<float>(lens.gloss);
+    v.rimDim = static_cast<float>(lens.rimDim);
+    v.frost = static_cast<float>(lens.frost);
     v.origin[0] = static_cast<float>(origin.x());
     v.origin[1] = static_cast<float>(origin.y());
     v.backdropSize[0] = static_cast<float>(backdrop_.source()->width());
     v.backdropSize[1] = static_cast<float>(backdrop_.source()->height());
     node->markDirty(QSGNode::DirtyGeometry | QSGNode::DirtyMaterial);
-    return node;
+    return root;
 }
 
 }  // namespace apollo::ui

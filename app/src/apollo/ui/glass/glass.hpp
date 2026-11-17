@@ -2,13 +2,12 @@
 #pragma once
 
 #include <QQuickItem>
-#include <QPointer>
+
+#include "apollo/ui/theme/glass_prefs.hpp"
 
 namespace apollo::ui {
 
 class Backdrop;
-
-enum class GlassStyle { Frosted, Balanced, Liquid };
 
 /// How a piece of glass bends the backdrop, in logical pixels (the old UI toolkit dp).
 struct Lens {
@@ -39,24 +38,36 @@ Lens card();
 Lens orb();
 }  // namespace lenses
 
+/// Which lens a piece of glass uses. Panel and DensePanel follow the user's GlassStyle.
+enum class GlassKind { Panel, DensePanel, Card, Orb };
+
+Lens lensFor(GlassKind kind, GlassStyle style);
+
 /// Floating glass: the backdrop under it bent at the rim, dimmed in the middle for legible text, lit along the
-/// top-left edge. Children (text, icons) draw on top of it.
+/// top-left edge, with a soft shadow beneath. Children (text, icons) draw on top of it. Follows GlassPrefs live.
 class Glass : public QQuickItem {
     Q_OBJECT
 
 public:
-    Glass(Backdrop& backdrop, const Lens& lens, double radius, QQuickItem* parent = nullptr);
+    Glass(Backdrop& backdrop, GlassPrefs& prefs, GlassKind kind, double radius, QQuickItem* parent = nullptr);
 
-    void setLens(const Lens& lens);
+    void setKind(GlassKind kind);
     void setRadius(double radius);
+    /// Pill shape: radius = half the height, kept as the item resizes.
+    void setPill(bool pill);
 
 protected:
     QSGNode* updatePaintNode(QSGNode* old, UpdatePaintNodeData*) override;
+    void geometryChange(const QRectF& next, const QRectF& previous) override;
 
 private:
+    double radius() const;
+
     Backdrop& backdrop_;
-    Lens lens_;
+    GlassPrefs& prefs_;
+    GlassKind kind_;
     double radius_;
+    bool pill_ = false;
 };
 
 }  // namespace apollo::ui
