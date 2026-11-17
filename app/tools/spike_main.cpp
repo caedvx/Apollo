@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Stack check for Plan 3: custom items, Geist text, glass over a live backdrop, GPU capture.
-// Usage: apollo-spike [--capture out.png] [--style liquid|balanced|frosted] [--cover file.jpg]
+// Usage: apollo-spike [--capture out.png] [--glass liquid|balanced|frosted] [--cover file.jpg]
+// (not --style: QGuiApplication takes that one for itself)
 #include <QDir>
 #include <QGuiApplication>
 #include <QImage>
@@ -31,7 +32,7 @@ int main(int argc, char** argv) {
     for (qsizetype i = 1; i + 1 < args.size(); ++i) {
         if (args[i] == "--capture") capture = args[i + 1];
         if (args[i] == "--cover") cover = args[i + 1];
-        if (args[i] == "--style") style = args[i + 1] == "liquid" ? GlassStyle::Liquid : args[i + 1] == "frosted" ? GlassStyle::Frosted : GlassStyle::Balanced;
+        if (args[i] == "--glass") style = args[i + 1] == "liquid" ? GlassStyle::Liquid : args[i + 1] == "frosted" ? GlassStyle::Frosted : GlassStyle::Balanced;
     }
 
     GlassPrefs prefs;

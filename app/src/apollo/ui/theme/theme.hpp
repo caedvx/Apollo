@@ -33,9 +33,8 @@ inline constexpr int SCENE = 420;
 inline constexpr int FADE_OUT_FAST = 90;
 inline constexpr int FADE_IN_AFTER = 240;
 inline constexpr int FADE_IN_DELAY = 70;
-/// Page changes drift sideways by this fraction of the width; Now Playing rises by NOW_PLAYING_RISE of the height.
-inline constexpr double PAGE_DRIFT = 1.0 / 24.0;
-inline constexpr double NOW_PLAYING_RISE = 1.0 / 6.0;
+/// Rail switches drift the new page this far vertically (AppShell slideInVertically { ±48 }).
+inline constexpr double PAGE_DRIFT_PX = 48;
 QEasingCurve expoOut();
 /// Development only: APOLLO_SLOWMO stretches every duration so motion can be filmed frame by frame.
 int ms(int duration);
@@ -59,7 +58,7 @@ namespace metrics {
 inline constexpr double RAIL = 72;
 inline constexpr double QUEUE = 340;
 inline constexpr double QUEUE_DOCK_FROM = 1180;
-inline constexpr double PLAYER_BAR = 84;
+inline constexpr double PLAYER_BAR = 72;  // AppShell ISLAND_HEIGHT; DESIGN.md's 84 is outdated
 inline constexpr double BADGE_FROM = 1000;
 inline constexpr double GUTTER = 28;
 inline constexpr double PANEL_RADIUS = 12;
