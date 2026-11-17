@@ -13,7 +13,8 @@ qt_add_shaders(apollo_ui "apollo_shaders"
   BATCHABLE
   PREFIX "/shaders"
   BASE shaders
-  FILES shaders/rounded.vert shaders/rounded.frag shaders/glass.vert shaders/glass.frag)
+  FILES shaders/rounded.vert shaders/rounded.frag shaders/glass.vert shaders/glass.frag
+        shaders/cover.vert shaders/cover.frag)
 
 file(GLOB font_files RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS fonts/*.ttf)
 qt_add_resources(apollo_ui "apollo_fonts" PREFIX "/" FILES ${font_files})

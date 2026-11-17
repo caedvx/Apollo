@@ -7,6 +7,7 @@
 // APOLLO_DEBUG_DIR starts the scripted debug driver; APOLLO_SLOWMO stretches every animation.
 #include <QGuiApplication>
 #include <QImage>
+#include <QPointer>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QTimer>
@@ -20,9 +21,12 @@
 #include "apollo/ui/context.hpp"
 #include "apollo/ui/debug/debug_driver.hpp"
 #include "apollo/ui/glass/backdrop.hpp"
+#include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/login/login_screen.hpp"
 #include "apollo/ui/scene/rounded_rect.hpp"
 #include "apollo/ui/shell/app_shell.hpp"
+#include "apollo/ui/shell/page_env.hpp"
+#include "apollo/ui/shell/page_registry.hpp"
 #include "apollo/ui/shell/session_cover_loader.hpp"
 #include "apollo/ui/theme/glass_prefs.hpp"
 #include "apollo/ui/theme/theme.hpp"
@@ -107,7 +111,17 @@ int main(int argc, char** argv) {
     // While the saved password is tried the login screen shows, busy, as in the old app.
     auto login = std::make_unique<LoginStage>(root, glass, covers, config);
     login->screen().setBusy(true);
+    // Torn down in reverse: pages (in the shell) use the env, the env the library, the library its workers.
+    std::unique_ptr<services::Executor> libraryWork;
+    std::unique_ptr<LibraryData> library;
+    std::unique_ptr<PageEnv> env;
     std::unique_ptr<AppShell> shell;
+    auto dropShell = [&] {
+        shell.reset();
+        env.reset();
+        library.reset();
+        libraryWork.reset();
+    };
 
     auto wireLogin = [&] {
         QObject::connect(&login->screen(), &LoginScreen::submitted, &services,
@@ -131,8 +145,30 @@ int main(int argc, char** argv) {
         services::SubsonicClient& api = *session.api;
         covers.attach(api, session.art.get(), services.dirs().cache / "server-covers");
         login.reset();
+        dropShell();
+        // The library loads on its own workers: session.work also runs the slow MusicBrainz artist refresh.
+        libraryWork = std::make_unique<services::Executor>(2);
+        library = std::make_unique<LibraryData>(api, *libraryWork);
+        library->setAliases(session.artists->aliases());
+        session.artists->setOnChanged([target = QPointer<LibraryData>(library.get())](const ArtistAliases& aliases) {
+            QMetaObject::invokeMethod(
+                qApp, [target, aliases] { if (target) target->setAliases(aliases); }, Qt::QueuedConnection);
+        });
         const services::Config now = services.config();
         shell = std::make_unique<AppShell>(glass, covers, *session.player, parseShellLayout(now.shell), root);
+        AppShell* s = shell.get();
+        env = std::make_unique<PageEnv>(PageEnv{
+            .ui = s->ui(),
+            .player = *session.player,
+            .api = api,
+            .library = *library,
+            .open = [s](const Dest& dest) { s->open(dest); },
+            .back = [s] { s->back(); },
+            .notice = [s](const QString& text) { s->showNotice(text); },
+            .shell = s,
+        });
+        shell->setPageFactory(makePages(*env));
+        QObject::connect(library.get(), &LibraryData::notice, shell.get(), &AppShell::showNotice);
         QObject::connect(session.eq.get(), &services::EqController::notice, shell.get(), &AppShell::showNotice);
         // Heart and stars from the player bar act on the playing song, off the UI thread.
         services::Executor& work = *session.work;
@@ -165,7 +201,7 @@ int main(int argc, char** argv) {
     }
     const int result = app.exec();
     // The shell holds references into the session; it goes before AppServices tears the session down.
-    shell.reset();
+    dropShell();
     login.reset();
     covers.detach();
     return result;
