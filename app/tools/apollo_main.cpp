@@ -1,3 +1,171 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Placeholder until the shell lands (Plan 3, Task F).
-int main() { return 0; }
+// The Apollo desktop app: logs in with the saved password (or shows the login screen), then the shell.
+// Usage: apollo [--dev] [--capture FILE] | apollo --import
+//   --dev      window titled "Apollo dev" (scripts/gpu-capture.sh sends it to the headless output)
+//   --capture  grab the window 1.5 s after it shows, save it to FILE and quit
+//   --import   copy settings, EQ, taste and caches from the old app, then quit
+// APOLLO_DEBUG_DIR starts the scripted debug driver; APOLLO_SLOWMO stretches every animation.
+#include <QGuiApplication>
+#include <QImage>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QTimer>
+#include <clocale>
+#include <cstdio>
+#include <memory>
+
+#include "apollo/services/config/importer.hpp"
+#include "apollo/services/config/paths.hpp"
+#include "apollo/services/runtime/app_services.hpp"
+#include "apollo/ui/context.hpp"
+#include "apollo/ui/debug/debug_driver.hpp"
+#include "apollo/ui/glass/backdrop.hpp"
+#include "apollo/ui/login/login_screen.hpp"
+#include "apollo/ui/scene/rounded_rect.hpp"
+#include "apollo/ui/shell/app_shell.hpp"
+#include "apollo/ui/shell/simple_cover_loader.hpp"
+#include "apollo/ui/theme/glass_prefs.hpp"
+#include "apollo/ui/theme/theme.hpp"
+
+using namespace apollo;
+using namespace apollo::ui;
+
+namespace {
+
+/// The login screen on black. Its glass fields look through the ground, which is all there is behind them.
+class LoginStage {
+public:
+    LoginStage(QQuickItem* root, GlassPrefs& glass, CoverLoader& covers, const services::Config& config)
+        : ground_(new RoundedRect(root)),
+          backdrop_(ground_, root),
+          ui_{glass, covers, backdrop_, backdrop_},
+          screen_(new LoginScreen(ui_, QString::fromStdString(config.serverUrl), QString::fromStdString(config.user), root)) {
+        ground_->setColor(colors::Bg);
+        auto fill = [root, this] {
+            ground_->setSize(root->size());
+            screen_->setSize(root->size());
+        };
+        QObject::connect(root, &QQuickItem::widthChanged, screen_, fill);
+        QObject::connect(root, &QQuickItem::heightChanged, screen_, fill);
+        fill();
+    }
+    ~LoginStage() {
+        delete screen_;
+        delete ground_;
+    }
+    LoginStage(const LoginStage&) = delete;
+    LoginStage& operator=(const LoginStage&) = delete;
+
+    LoginScreen& screen() { return *screen_; }
+
+private:
+    RoundedRect* ground_;
+    Backdrop backdrop_;
+    UiContext ui_;
+    LoginScreen* screen_;
+};
+
+bool qtMatchesBuild() {
+    if (qstrcmp(qVersion(), QT_VERSION_STR) == 0) return true;
+    std::fprintf(stderr, "Apollo was built against Qt %s but Qt %s is installed; rebuild Apollo after a Qt update.\n",
+                 QT_VERSION_STR, qVersion());
+    return false;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    QGuiApplication app(argc, argv);
+    // libmpv refuses to start unless numbers use '.'.
+    std::setlocale(LC_NUMERIC, "C");
+    const QStringList args = app.arguments();
+    if (args.contains(QStringLiteral("--import"))) {
+        std::puts(services::importLegacy(services::legacyDirs(), services::currentDirs()).c_str());
+        return 0;
+    }
+    // The glass backdrop uses Qt's private ShaderEffectSource, whose layout may change between Qt releases.
+    if (!qtMatchesBuild()) return 1;
+    type::loadFonts();
+
+    QString capture;
+    if (qsizetype at = args.indexOf(QStringLiteral("--capture")); at >= 0 && at + 1 < args.size()) capture = args[at + 1];
+    const bool dev = args.contains(QStringLiteral("--dev"));
+
+    services::AppServices services;
+    const services::Config config = services.config();
+    GlassPrefs glass;
+    glass.set(GlassPrefs::parse(config.glassStyle), config.reduceMotion);
+    // Declared after `services`, so its workers stop before the session they fetch through goes away.
+    SimpleCoverLoader covers;
+
+    QQuickWindow window;
+    window.setTitle(dev ? QStringLiteral("Apollo dev") : QStringLiteral("Apollo"));
+    window.setColor(colors::Bg);
+    window.resize(1280, 820);
+    QQuickItem* root = window.contentItem();
+
+    // While the saved password is tried the login screen shows, busy, as in the old app.
+    auto login = std::make_unique<LoginStage>(root, glass, covers, config);
+    login->screen().setBusy(true);
+    std::unique_ptr<AppShell> shell;
+
+    auto wireLogin = [&] {
+        QObject::connect(&login->screen(), &LoginScreen::submitted, &services,
+                         [&](const QString& url, const QString& user, const QString& password) {
+                             login->screen().setBusy(true);
+                             services.login(url.toStdString(), user.toStdString(), password.toStdString());
+                         });
+    };
+    wireLogin();
+
+    QObject::connect(&services, &services::AppServices::loginNeeded, &window, [&] {
+        if (login) login->screen().setBusy(false);
+    });
+    QObject::connect(&services, &services::AppServices::loginFailed, &window, [&](const QString& message) {
+        if (!login) return;
+        login->screen().setError(message);
+        login->screen().setBusy(false);
+    });
+    QObject::connect(&services, &services::AppServices::connected, &window, [&] {
+        services::Session& session = *services.session();
+        services::SubsonicClient& api = *session.api;
+        covers.setSource([&api](const std::string& id, int size) { return api.coverArtUrl(id, size); });
+        login.reset();
+        const services::Config now = services.config();
+        shell = std::make_unique<AppShell>(glass, covers, *session.player, parseShellLayout(now.shell), root);
+        QObject::connect(session.eq.get(), &services::EqController::notice, shell.get(), &AppShell::showNotice);
+        // Heart and stars from the player bar act on the playing song, off the UI thread.
+        services::Executor& work = *session.work;
+        services::PlayerController& player = *session.player;
+        QObject::connect(shell.get(), &AppShell::starToggled, shell.get(), [&work, &api, &player](bool starred) {
+            const Song* song = player.state().current();
+            if (!song) return;
+            work.post([&api, id = song->id, starred] {
+                StarTargets targets{.songIds = {id}};
+                if (starred) api.star(targets);
+                else api.unstar(targets);
+            });
+        });
+        QObject::connect(shell.get(), &AppShell::rated, shell.get(), [&work, &api, &player](int stars) {
+            const Song* song = player.state().current();
+            if (!song) return;
+            work.post([&api, id = song->id, stars] { api.setRating(id, stars); });
+        });
+    });
+
+    DebugDriver::fromEnvironment(window, &app);
+    window.show();
+    services.connectSaved();
+
+    if (!capture.isEmpty()) {
+        QTimer::singleShot(1500, &window, [&] {
+            window.grabWindow().save(capture);
+            app.quit();
+        });
+    }
+    const int result = app.exec();
+    // The shell holds references into the session; it goes before AppServices tears the session down.
+    shell.reset();
+    login.reset();
+    return result;
+}
