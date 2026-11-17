@@ -3,6 +3,7 @@
 
 #include <QQuickItem>
 #include <QString>
+#include <memory>
 
 namespace apollo::ui {
 
@@ -14,7 +15,15 @@ class AmbientCover : public QQuickItem {
     Q_OBJECT
 public:
     AmbientCover(UiContext& ui, double dim, double blur, QQuickItem* parent = nullptr);
+    ~AmbientCover() override;
     void setCover(const QString& coverArt);
+
+protected:
+    void geometryChange(const QRectF& next, const QRectF& previous) override;
+
+private:
+    struct State;
+    std::unique_ptr<State> state_;
 };
 
 }  // namespace apollo::ui
