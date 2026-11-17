@@ -4,6 +4,7 @@
 #include <QColor>
 #include <QString>
 #include <QStringList>
+#include <vector>
 
 #include "apollo/ui/scene/pressable.hpp"
 
@@ -32,6 +33,29 @@ public:
 signals:
     void moved(double value);      // while dragging
     void committed(double value);  // on release or click
+
+protected:
+    void geometryChange(const QRectF& next, const QRectF& previous) override;
+    void hoverEnterEvent(QHoverEvent* event) override;
+    void hoverLeaveEvent(QHoverEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
+    void mouseUngrabEvent() override;
+
+private:
+    void setActive(bool hovered, bool dragging);
+    void dragTo(double x);
+    void layout();
+
+    double value_ = 0;
+    bool hovered_ = false;
+    bool dragging_ = false;
+    double thickness_ = 3;
+    RoundedRect* track_;
+    RoundedRect* fill_;
+    RoundedRect* thumb_;
+    Tween* grow_;
 };
 
 /// Pill button: primary = white with black text, secondary = hairline outline. Optional leading icon.
@@ -41,6 +65,20 @@ public:
     PillButton(UiContext& ui, const QString& text, bool primary, const QString& icon = {}, QQuickItem* parent = nullptr);
     void setText(const QString& text);
     void setColors(const QColor& container, const QColor& content);
+
+protected:
+    void geometryChange(const QRectF& next, const QRectF& previous) override;
+
+private:
+    void restyle();
+    void measure();
+
+    bool primary_;
+    QColor container_;
+    QColor content_;
+    RoundedRect* background_;
+    Icon* icon_ = nullptr;
+    Text* label_;
 };
 
 /// 36 px square (10 px radius) icon button with a glass hover; `selected` shows Surface3.
@@ -52,6 +90,18 @@ public:
     void setIcon(const QString& icon);
     void setTint(const QColor& tint);
     void setSelected(bool selected, bool highlight = true);
+
+protected:
+    void geometryChange(const QRectF& next, const QRectF& previous) override;
+
+private:
+    void restyle();
+
+    QColor tint_;
+    bool selected_ = false;
+    bool highlight_ = true;
+    RoundedRect* background_;
+    Icon* icon_;
 };
 
 /// The round play/pause button: a glass orb over the backdrop, growing 2 px on hover.
@@ -60,6 +110,12 @@ class PlayButton : public Pressable {
 public:
     explicit PlayButton(UiContext& ui, double size = 38, QQuickItem* parent = nullptr);
     void setPlaying(bool playing);
+
+private:
+    double size_;
+    Glass* orb_;
+    Icon* icon_;
+    Tween* grow_;
 };
 
 /// 1 px rule, white 7 %.
@@ -67,6 +123,9 @@ class Hairline : public QQuickItem {
     Q_OBJECT
 public:
     explicit Hairline(QQuickItem* parent = nullptr);
+
+protected:
+    QSGNode* updatePaintNode(QSGNode* old, UpdatePaintNodeData*) override;
 };
 
 /// On: white track, black knob. Off: glass track, muted knob. 38×22, slides on the house curve.
@@ -78,6 +137,19 @@ public:
     bool checked() const;
 signals:
     void toggled(bool checked);
+
+private:
+    void apply();
+
+    bool checked_ = false;
+    /// Changes made while the switch is being built jump; later ones animate.
+    bool live_ = false;
+    double on_ = 0;    // 0 off .. 1 on: the colours
+    double knobX_ = 2;
+    RoundedRect* track_;
+    RoundedRect* knob_;
+    Tween* colour_;
+    Tween* slide_;
 };
 
 /// Compact number entry: 32 px glass box with a muted unit; emits only valid finite numbers (',' accepted as '.').
@@ -88,6 +160,14 @@ public:
     void setValue(double value);
 signals:
     void valueEdited(double value);
+
+protected:
+    void geometryChange(const QRectF& next, const QRectF& previous) override;
+
+private:
+    RoundedRect* background_;
+    QQuickTextInput* input_;
+    Text* unit_;
 };
 
 /// Pill-shaped segmented choice; the selected segment is white with black text.
@@ -98,6 +178,17 @@ public:
     void setSelected(int index);
 signals:
     void selected(int index);
+
+protected:
+    void geometryChange(const QRectF& next, const QRectF& previous) override;
+
+private:
+    class Segment;
+    void layout();
+
+    int selected_ = -1;
+    RoundedRect* frame_;
+    std::vector<Segment*> segments_;
 };
 
 /// Single-line text entry on a glass field (login, search). Uses Qt's private text input for editing, IME and
@@ -112,6 +203,16 @@ public:
 signals:
     void edited(const QString& text);
     void submitted();
+
+protected:
+    void geometryChange(const QRectF& next, const QRectF& previous) override;
+
+private:
+    void restyle();
+
+    RoundedRect* background_;
+    QQuickTextInput* input_;
+    Text* placeholder_;
 };
 
 }  // namespace apollo::ui
