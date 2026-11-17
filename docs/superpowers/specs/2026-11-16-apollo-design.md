@@ -81,7 +81,7 @@ Rule: `core` never includes Qt. Conversion between Qt types (QJson, QString) and
 - Auto DJ taste: decayed skips (14-day half-life, bury ≥ 1.5), 1 star = ban, artist penalty after 3 buried, synced via the "Auto DJ: buried" playlist + comment.
 - Lyrics: server → LRCLIB, Focus view (big active line, word sweep, blurred neighbours, expand mode, Esc collapses), word-lyrics from the aligner with offline copy.
 - Audio: Bit-perfect exclusive output (default on), exact-rate volume, parametric EQ with profiles per output, AutoEq/squig import, auto preamp.
-- Desktop: MPRIS, tray/mini player, shortcuts, ListenBrainz scrobble + loves, MusicBrainz ratings, hi-res covers (iTunes/CAA) cached.
+- Desktop: MPRIS, shortcuts, app icon/id, fills-screen panel widths (no tray or mini player: the old app has neither), ListenBrainz scrobble + loves, MusicBrainz ratings, hi-res covers (iTunes/CAA) cached.
 - Settings: server login, output, Continuous Play, random fallback, glass style, reduce motion, navigation shell, Now Playing layout, MusicBrainz/ListenBrainz, word-lyrics URL.
 - Debug: a capture/drive hook equivalent to `APOLLO_DEBUG_DIR` + DebugDriver, so screens can be driven and grabbed from scripts (GPU capture via `grim` on a headless output).
 
