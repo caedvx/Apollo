@@ -25,9 +25,11 @@ class CoverLoader;
 class VerticalGradient;
 class Glass;
 class GlassPrefs;
+class NowPlaying;
 class PageSlot;
 class PlayerBar;
 class Pressable;
+class QueuePanel;
 class Rail;
 class RoundedRect;
 class Text;
@@ -135,7 +137,7 @@ private:
     QQuickItem* library_;
     PageSlot* current_ = nullptr;
     QQuickItem* nowPlayingLayer_;
-    PlaceholderPage* nowPlayingPage_;
+    NowPlaying* nowPlayingView_;
     VerticalGradient* topFade_;
     VerticalGradient* bottomFade_;
 
@@ -146,6 +148,7 @@ private:
     RoundedRect* scrim_;
     Pressable* scrimHit_;
     Glass* queueGlass_;
+    QueuePanel* queuePanel_;
     Glass* noticeGlass_;
     Text* noticeText_;
     Glass* barGlass_;

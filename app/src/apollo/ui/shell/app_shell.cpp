@@ -13,7 +13,9 @@
 #include "apollo/ui/controls/controls.hpp"
 #include "apollo/ui/glass/backdrop.hpp"
 #include "apollo/ui/glass/glass.hpp"
+#include "apollo/ui/player/now_playing.hpp"
 #include "apollo/ui/player/player_bar.hpp"
+#include "apollo/ui/player/queue_panel.hpp"
 #include "apollo/ui/scene/rounded_rect.hpp"
 #include "apollo/ui/scene/text.hpp"
 #include "apollo/ui/ambient/vertical_gradient.hpp"
@@ -89,7 +91,7 @@ AppShell::AppShell(GlassPrefs& glass, CoverLoader& covers, services::PlayerActio
     nowPlayingLayer_ = new QQuickItem(scene_);
     nowPlayingLayer_->setVisible(false);
     nowPlayingLayer_->setOpacity(0);
-    nowPlayingPage_ = new PlaceholderPage(QStringLiteral("Now Playing"), nowPlayingLayer_);
+    nowPlayingView_ = new NowPlaying(*ui_, player, nowPlayingLayer_);
 
     // Scroll edges: content running under the top bar and the player fades into the ground, so what the glass
     // bends there is colour, not half-cut lines of text.
@@ -113,8 +115,7 @@ AppShell::AppShell(GlassPrefs& glass, CoverLoader& covers, services::PlayerActio
     queueGlass_ = new Glass(*chromeBackdrop_, glass, GlassKind::DensePanel, QUEUE_RADIUS, chrome_);
     queueGlass_->setZ(4);
     queueGlass_->setVisible(false);
-    auto* queueTitle = new Text(QStringLiteral("Queue"), type::section(), colors::OnBgMuted, queueGlass_);
-    queueTitle->setPosition(QPointF(20, 18));
+    queuePanel_ = new QueuePanel(*ui_, player, true, queueGlass_);
 
     noticeGlass_ = new Glass(*chromeBackdrop_, glass, GlassKind::Panel, 0, chrome_);
     noticeGlass_->setPill(true);
@@ -160,6 +161,16 @@ AppShell::AppShell(GlassPrefs& glass, CoverLoader& covers, services::PlayerActio
     });
     connect(playerBar_, &PlayerBar::starToggled, this, &AppShell::starToggled);
     connect(playerBar_, &PlayerBar::rated, this, &AppShell::rated);
+    connect(nowPlayingView_, &NowPlaying::closeRequested, this, [this] {
+        setNowPlaying(false);
+        takeFocus();
+    });
+    connect(nowPlayingView_, &NowPlaying::lyricsRequested, this, [this](bool show) {
+        setLyrics(show, show && lyricsExpanded_);
+        takeFocus();
+    });
+    connect(nowPlayingView_, &NowPlaying::starToggled, this, &AppShell::starToggled);
+    connect(nowPlayingView_, &NowPlaying::rated, this, &AppShell::rated);
     connect(&player_, &services::PlayerActions::stateChanged, this, &AppShell::updateAmbient);
     connect(&player_, &services::PlayerActions::notice, this, &AppShell::showNotice);
 
@@ -278,7 +289,10 @@ void AppShell::setLyrics(bool show, bool expanded) {
 void AppShell::setQueueOpen(bool open) {
     if (open == queueOpen_) return;
     queueOpen_ = open;
-    if (open) queueShown_->to(1, motion::MOVE);
+    if (open) {
+        queuePanel_->scrollToCurrent(false);
+        queueShown_->to(1, motion::MOVE);
+    }
     else queueShown_->to(0, motion::QUICK);
     playerBar_->setQueueOpen(open);
 }
@@ -287,7 +301,7 @@ void AppShell::setQueueOpen(bool open) {
 void AppShell::applyModes() {
     fadeThrough(libraryFade_, !nowPlaying_);
     fadeThrough(nowPlayingFade_, nowPlaying_);
-    nowPlayingPage_->setTitle(showLyrics_ ? QStringLiteral("Lyrics") : QStringLiteral("Now Playing"));
+    nowPlayingView_->setLyrics(showLyrics_);
     const double away = nowPlaying_ && !(showLyrics_ && lyricsExpanded_) ? 1 : 0;
     if (glass_.reduceMotion()) barAway_->jump(away);
     else barAway_->to(away, motion::MOVE);
@@ -398,7 +412,7 @@ void AppShell::updatePolish() {
 
     // With lyrics expanded the bar comes back as the transport, so Now Playing stops above it.
     const bool expanded = showLyrics_ && lyricsExpanded_;
-    nowPlayingPage_->setSize(QSizeF(size.width(), size.height() - (expanded ? in.bottom : 0)));
+    nowPlayingView_->setSize(QSizeF(size.width(), size.height() - (expanded ? in.bottom : 0)));
 
     topFade_->setVisible(chrome);
     topFade_->setPosition(QPointF(0, 0));
@@ -439,6 +453,7 @@ void AppShell::updatePolish() {
     queueGlass_->setOpacity(queue);
     queueGlass_->setPosition(QPointF(drawer.x() + (1 - queue) * drawer.width(), drawer.y()));
     queueGlass_->setSize(drawer.size());
+    queuePanel_->setSize(drawer.size());
 
     const double notice = noticeShown_->value();
     const QSizeF pill(noticeText_->implicitWidth() + NOTICE_PAD_X * 2, noticeText_->implicitHeight() + NOTICE_PAD_Y * 2);
