@@ -372,9 +372,10 @@ void AppShell::releaseHeader(QObject* owner) {
 }
 
 void AppShell::claimBackdrop(QObject* owner, const QString& coverArt) {
+    // Home re-claims on every turn of the shelf; one destroyed-connection per new owner is enough.
+    if (owner != backdropOwner_) connect(owner, &QObject::destroyed, this, [this, owner] { releaseBackdrop(owner); });
     backdropOwner_ = owner;
     backdropOverride_ = coverArt;
-    connect(owner, &QObject::destroyed, this, [this, owner] { releaseBackdrop(owner); });
     updateAmbient();
 }
 
