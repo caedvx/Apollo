@@ -30,8 +30,7 @@ std::string safe(const std::string& id) {
     std::string out;
     for (unsigned char c : id) {
         if (c < 0x80) out += isSafe(static_cast<char>(c)) ? static_cast<char>(c) : '_';
-        else if (c >= 0xF0) out += "__";
-        else if (c >= 0xC0) out += '_';
+        else if (c >= 0xC0) out += '_';  // one per code point, as regex replaces it
         // Continuation bytes (10xxxxxx) belong to the sequence already replaced.
     }
     return out;

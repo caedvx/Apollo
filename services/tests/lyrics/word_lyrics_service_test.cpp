@@ -175,7 +175,7 @@ TEST_CASE("odd song ids get the old app's safe file names", "[lyrics][words]") {
     Aligner aligner([](int) { return ok(ready("a/b é😀", 1, "x")); });
     auto svc = service(aligner, pathOf(tmp), clock);
     collect(svc, "a/b é😀");
-    REQUIRE(fs::exists(pathOf(tmp) / "a_b____.json"));
+    REQUIRE(fs::exists(pathOf(tmp) / "a_b___.json"));
     REQUIRE(svc.cached("a/b é😀") == wordLyrics("x"));
 }
 
