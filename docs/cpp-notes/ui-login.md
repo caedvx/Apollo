@@ -3,7 +3,7 @@
 The sign-in screen: title, subtitle, Server / Username / Password fields, an error line and the
 Sign in button in a 360 px column with 12 px gaps, centred on black. Code: `app/src/apollo/ui/login/`.
 
-## Filling the parent without Qt Quick markup anchors
+## Filling the parent without anchors
 Anchors are private API in C++, so `LoginScreen` connects to its parent's `widthChanged`/`heightChanged` and copies
 the size (`followParent()`, redone in `itemChange(ItemParentHasChanged)`). `QMetaObject::Connection` handles are
 kept so the old parent's connections can be dropped.

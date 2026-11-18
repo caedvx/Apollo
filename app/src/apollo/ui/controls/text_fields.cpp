@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The editable controls. Both edit through Qt's private QQuickTextInput (the engine behind Qt Quick's TextInput: cursor,
-// selection, IME, undo, clipboard); there is no public C++ text-entry item in Qt Quick.
+// The editable controls. Both edit through Qt's private QQuickTextInput (cursor, selection, IME, undo,
+// clipboard); there is no public C++ text-entry item in Qt Quick.
 #include <QFontMetricsF>
 #include <QtQuick/private/qquicktextinput_p.h>
 

@@ -15,7 +15,7 @@ An animated value is a `Tween` holding one number (thickness, knob x, a 0..1 col
 `Segmented` declares `class Segment;` privately in the header and defines `class Segmented::Segment : public Pressable` in the .cpp, so the header stays small and nobody else can use it. It has no `Q_OBJECT` because it adds no signals.
 
 ## Private API: `QQuickTextInput`
-Qt Quick has no public C++ text-entry item; Qt Quick's `TextInput` is `QQuickTextInput` in `<QtQuick/private/qquicktextinput_p.h>` (linked via `Qt6::QuickPrivate`). `text_fields.cpp` is the only controls file including it; `controls.hpp` only forward-declares the class. It brings cursor, selection, IME, undo and clipboard. Its signals `textEdited` (user edits only) and `accepted` (Enter) map to `edited`/`submitted`.
+Qt Quick has no public C++ text-entry item; the text-entry engine is the private `QQuickTextInput` in `<QtQuick/private/qquicktextinput_p.h>` (linked via `Qt6::QuickPrivate`). `text_fields.cpp` is the only controls file including it; `controls.hpp` only forward-declares the class. It brings cursor, selection, IME, undo and clipboard. Its signals `textEdited` (user edits only) and `accepted` (Enter) map to `edited`/`submitted`.
 
 ## `std::optional` for "maybe a number"
 `control_math.hpp` holds the pure parts so tests need no window: `sliderValueAt`, `formatNumber`, `parseNumber`. `parseNumber` returns `std::optional<double>`: empty for text that isn't a finite number. `QLocale::c().toDouble` parses with '.' regardless of the user's language.

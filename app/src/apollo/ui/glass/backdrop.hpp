@@ -11,8 +11,8 @@ class QSGTextureProvider;
 namespace apollo::ui {
 
 /// What the floating glass looks through: `source` (the pages and art under the chrome) rendered into a mipmapped
-/// texture every frame. Uses Qt's private ShaderEffectSource, the only way to get an item tree as a texture without
-/// Qt Quick markup; this file (with ItemLayer below) is the one place that touches it.
+/// texture every frame. Uses Qt's private ShaderEffectSource, the only way to get an item tree as a texture from
+/// C++; this file (with ItemLayer below) is the one place that touches it.
 class Backdrop {
 public:
     /// The effect source is created as a child of `host`, which must be in the same window as `source` and must not

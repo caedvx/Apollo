@@ -1,6 +1,6 @@
 # UI foundation
 
-Qt Quick driven from C++ only: no Qt Quick markup, no Qt Quick Controls. Everything on screen is a `QQuickItem` subclass that
+Qt Quick driven from C++ only, with no Qt Quick Controls. Everything on screen is a `QQuickItem` subclass that
 builds scene-graph nodes in `updatePaintNode` (called on the render thread while the UI thread waits).
 
 ## Items (app/src/apollo/ui/scene/)
