@@ -21,7 +21,7 @@
 #include "apollo/aligner/auth.hpp"
 #include "apollo/aligner/config.hpp"
 #include "apollo/aligner/gpu_guard.hpp"
-#include "apollo/aligner/tool_aligner.hpp"
+#include "apollo/aligner/onnx_aligner.hpp"
 #include "apollo/aligner/record_json.hpp"
 #include "apollo/aligner/record_store.hpp"
 #include "apollo/aligner/server.hpp"
@@ -46,7 +46,7 @@ constexpr int EXIT_FAILED = 1;
 
 fs::path home() { return QDir::homePath().toStdString(); }
 
-/// Logs one line per song, as the old service did: "<id> <STATUS> <mean or -> <ms>ms", or "<id> failed: <why>".
+/// Logs one line per song: "<id> <STATUS> <mean or -> <ms>ms", or "<id> failed: <why>".
 class LoggedRunner : public AlignRunner {
 public:
     explicit LoggedRunner(AlignRunner& job) : job_(job) {}
@@ -119,9 +119,10 @@ int main(int argc, char** argv) {
                                            QString::fromStdString((home() / ".local/share/apollo/word-lyrics").string()));
     const QCommandLineOption cacheOption("lyrics-cache", "Lyrics cache directory.", "dir",
                                          QString::fromStdString((home() / ".cache/apollo/aligner-lyrics").string()));
+    const QCommandLineOption modelsOption("models", "Model directory, instead of the config's.", "dir");
     const QCommandLineOption portOption("port", "Port to listen on, instead of the config's.", "port");
     const QCommandLineOption noBackfillOption("no-backfill", "Align only songs a client asks for.");
-    options.addOptions({configOption, recordsOption, cacheOption, portOption, noBackfillOption});
+    options.addOptions({configOption, recordsOption, cacheOption, modelsOption, portOption, noBackfillOption});
     options.process(app);
 
     AlignerConfig config;
@@ -132,6 +133,8 @@ int main(int argc, char** argv) {
         return EXIT_CONFIG;
     }
     if (options.isSet(portOption)) config.port = options.value(portOption).toInt();
+    if (options.isSet(modelsOption)) config.models = options.value(modelsOption).toStdString();
+    if (config.models.empty()) config.models = (home() / ".local/share/apollo/aligner/models").string();
     if (config.port < 1 || config.port > 65535) {
         std::fprintf(stderr, "bad port %d\n", config.port);
         return EXIT_CONFIG;
@@ -149,7 +152,7 @@ int main(int argc, char** argv) {
         AgingLyricsStore lyricsCache(options.value(cacheOption).toStdString());
         services::QtLyricsHttp lyricsHttp;
         LyricsFinder finder(api, lyricsHttp, lyricsCache, services::cancellableSleep);
-        ToolAligner aligner(config.tool, config.script);
+        OnnxAligner aligner(config.models);
 
         AlignJob job(
             store, [&](const Song& song) { return finder.lyrics(song); },

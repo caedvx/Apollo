@@ -19,8 +19,7 @@ AlignerConfig loadConfig(const std::filesystem::path& path) {
         config.serverUrl = json.value("serverUrl", config.serverUrl);
         json.at("user").get_to(config.user);
         config.port = json.value("port", config.port);
-        json.at("tool").get_to(config.tool);
-        json.at("script").get_to(config.script);
+        config.models = json.value("models", config.models);
     } catch (const nlohmann::json::exception& e) {
         throw ConfigError("unreadable config " + path.string() + ": " + e.what());
     }

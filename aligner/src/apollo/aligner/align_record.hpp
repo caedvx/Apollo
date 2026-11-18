@@ -11,10 +11,10 @@
 
 namespace apollo::aligner {
 
-/// Bump when PAD_MS (tools/word-align/align.py) or the Gate defaults change: aligned READY and REJECTED records
-/// from an older version are then redone in the background. Must stay equal to the old service's value while
-/// both exist.
-inline constexpr int CURRENT_ALIGN_VERSION = 0;
+/// Bump when the alignment pipeline (onnx_aligner, word_timing), the language rule or the Gate defaults change:
+/// aligned READY and REJECTED records from an older version are then redone in the background.
+/// 1: in-process models, whole-song pass with per-line fallback, word ends from the voice, stricter English.
+inline constexpr int CURRENT_ALIGN_VERSION = 1;
 
 enum class AlignStatus { Ready, Rejected, NoLyrics, UnsupportedLanguage };
 

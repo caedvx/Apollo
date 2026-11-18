@@ -15,8 +15,8 @@ public:
 };
 
 /// Asks `nvidia-smi` which processes hold GPU memory. Desktop apps (browsers, editors) keep a small CUDA context
-/// all day, so only another process holding at least `minMiB` counts as busy; this service and its children
-/// (the the external tool aligner) never do. A missing or failing nvidia-smi means not busy.
+/// all day, so only another process holding at least `minMiB` counts as busy; this service (which runs the models
+/// itself) and its children never do. A missing or failing nvidia-smi means not busy.
 class NvidiaGpuGuard : public GpuGuard {
 public:
     explicit NvidiaGpuGuard(std::int64_t minMiB = 1024) : minMiB_(minMiB) {}

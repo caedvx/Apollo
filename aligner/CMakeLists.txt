@@ -27,6 +27,16 @@ target_compile_definitions(apollo_pocketfft INTERFACE POCKETFFT_NO_MULTITHREADIN
 
 pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavformat libavcodec libswresample libavutil)
 
+# ONNX Runtime from the system package (onnxruntime or onnxruntime-cuda): headers in include/onnxruntime.
+find_path(ONNXRUNTIME_INCLUDE_DIR onnxruntime_cxx_api.h PATH_SUFFIXES onnxruntime)
+find_library(ONNXRUNTIME_LIBRARY onnxruntime)
+if(NOT ONNXRUNTIME_INCLUDE_DIR OR NOT ONNXRUNTIME_LIBRARY)
+  message(FATAL_ERROR "ONNX Runtime not found: install onnxruntime-cuda (or onnxruntime for CPU only)")
+endif()
+add_library(apollo_onnxruntime INTERFACE)
+target_include_directories(apollo_onnxruntime SYSTEM INTERFACE ${ONNXRUNTIME_INCLUDE_DIR})
+target_link_libraries(apollo_onnxruntime INTERFACE ${ONNXRUNTIME_LIBRARY})
+
 file(GLOB aligner_sources CONFIGURE_DEPENDS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/apollo/aligner/*.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/apollo/aligner/*.hpp)
@@ -35,7 +45,7 @@ target_include_directories(apollo_aligner PUBLIC src)
 target_link_libraries(apollo_aligner
   PUBLIC apollo_core apollo_services_exec apollo_services_net apollo_services_config apollo_services_lyrics
          apollo_services_subsonic Qt6::Core
-  PRIVATE apollo_services_output apollo_httplib apollo_pocketfft PkgConfig::FFMPEG)
+  PRIVATE apollo_services_output apollo_httplib apollo_pocketfft apollo_onnxruntime PkgConfig::FFMPEG ${CMAKE_DL_LIBS})
 
 add_executable(apollo-aligner tools/aligner_main.cpp)
 target_link_libraries(apollo-aligner PRIVATE apollo_aligner)

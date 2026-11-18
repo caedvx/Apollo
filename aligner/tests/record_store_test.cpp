@@ -22,7 +22,7 @@ AlignRecord record(const Song& s) {
     return AlignRecord{.songId = s.id, .matchKey = matchKey(s), .sourceHash = sourceHash(LYRICS),
                        .status = AlignStatus::Ready,
                        .lyrics = Lyrics{true, {LyricLine{1000, "Hello", std::vector<Word>{{1000, 1500, "Hello"}}}}},
-                       .language = "en", .meanScore = 0.9f, .version = 1};
+                       .language = "en", .meanScore = 0.9f, .version = 1, .alignVersion = CURRENT_ALIGN_VERSION};
 }
 
 }  // namespace
@@ -86,11 +86,13 @@ TEST_CASE("changed lyrics are not current", "[aligner][store]") {
 TEST_CASE("an older align version is not current, by id or by key", "[aligner][store]") {
     QTemporaryDir tmp;
     RecordStore store(pathOf(tmp), 1);
-    store.put(record(adele("a")));
+    AlignRecord old = record(adele("a"));
+    old.alignVersion = 0;
+    store.put(old);
     REQUIRE_FALSE(store.isCurrent(adele("a"), LYRICS));
     REQUIRE_FALSE(store.isCurrent(adele("b"), LYRICS));
 
-    AlignRecord rejected = record(adele("a"));
+    AlignRecord rejected = old;
     rejected.status = AlignStatus::Rejected;
     rejected.lyrics.reset();
     store.put(rejected);
