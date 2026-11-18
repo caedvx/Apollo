@@ -12,6 +12,7 @@
 #include "apollo/ui/ambient/ambient_cover.hpp"
 #include "apollo/ui/anim/tween.hpp"
 #include "apollo/ui/controls/controls.hpp"
+#include "apollo/ui/desktop/window_size.hpp"
 #include "apollo/ui/glass/backdrop.hpp"
 #include "apollo/ui/glass/glass.hpp"
 #include "apollo/ui/library/widgets.hpp"
@@ -31,7 +32,6 @@ namespace {
 // Sizes from player/Player NowPlaying and its parts, in logical pixels.
 constexpr double AMBIENT_DIM = 0.6;
 constexpr double AMBIENT_BLUR = 110;
-constexpr double PANEL = 420;  // WindowSize sidePanelWidth for a window that isn't filled
 constexpr double PANEL_INSET = 16;
 constexpr double RADIUS = 30;
 constexpr double PAD_START = 40;
@@ -266,6 +266,12 @@ NowPlaying::NowPlaying(UiContext& ui, services::PlayerActions& player, QQuickIte
 
 NowPlaying::~NowPlaying() = default;
 
+void NowPlaying::setWindowFilled(bool filled) {
+    if (filled == windowFilled_) return;
+    windowFilled_ = filled;
+    polish();
+}
+
 void NowPlaying::setLayout(NowPlayingLayout layout) {
     if (layout == layout_) return;
     layout_ = layout;
@@ -399,7 +405,7 @@ void NowPlaying::updatePolish() {
     art_->setSize(size());
     ambient_->setSize(size());
 
-    const double panelW = std::min(PANEL, w);
+    const double panelW = std::min(sidePanelWidth(windowFilled_, w), w);
     const double left = w - panelW;
     // The dim behind expanded lyrics fades in over the rest of the window, rather than sliding an edge across.
     place(dim_, 0, 0, left, h);

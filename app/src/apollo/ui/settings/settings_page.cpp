@@ -144,7 +144,6 @@ constexpr double WARNING_TOP = 8;
 constexpr double FORM_TITLE_TOP = 8;
 constexpr double SYNC_TOP = 10;
 constexpr double STATUS_TOP = 6;
-constexpr double ABOUT_DETAIL_TOP = 4;
 constexpr double BOTTOM_ROOM = 40;
 
 const QString EXCLUSIVE_DETAIL = QStringLiteral(
@@ -345,13 +344,8 @@ void SettingsPage::buildServer() {
 void SettingsPage::buildAbout() {
     Text* about = section(column_, QStringLiteral("About"));
     about->setObjectName(QStringLiteral("about"));
-    column_->add(new WrapText(QStringLiteral("Apollo for Linux. Free software under the GNU AGPL v3.0; code from an earlier app "
-                                             "and an earlier app stays under the GNU GPL v3.0."),
-                              type::body(), colors::OnBg));
-    column_->add(new WrapText(QStringLiteral("Based on an earlier app by upstream (github.com/upstream), itself based on "
-                                             "an earlier app by upstream."),
-                              type::detail(), colors::OnBgMuted),
-                 ABOUT_DETAIL_TOP);
+    column_->add(new WrapText(QStringLiteral("Apollo for Linux. Free software under the GNU AGPL v3.0."), type::body(),
+                              colors::OnBg));
 }
 
 void SettingsPage::change(const std::function<void(SettingsState&)>& edit) {

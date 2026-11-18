@@ -37,6 +37,9 @@ class Text;
 class TopNav;
 class Tween;
 enum class NowPlayingLayout;
+namespace cd {
+class CaseFlight;
+}
 namespace lyrics {
 class LyricsFeed;
 }
@@ -82,6 +85,12 @@ public:
     void setNowPlayingLayout(NowPlayingLayout layout);
     void setLyricsFeed(lyrics::LyricsFeed* feed);
     NowPlaying* nowPlayingView() const { return nowPlayingView_; }
+    /// The window fills the screen (WindowFill): Now Playing's side panel takes a share of it.
+    void setWindowFilled(bool filled);
+
+    /// The case flying between the Home shelf and an album page (AppShell's CaseFlight), over the pages and
+    /// under the chrome. A rail switch cancels it; going back from an album to Home flies the case home.
+    cd::CaseFlight* flight() const { return flight_; }
 
     bool queueOpen() const { return queueOpen_; }
     void setQueueOpen(bool open);
@@ -148,6 +157,7 @@ private:
     AmbientCover* ambient_;
     QQuickItem* library_;
     PageSlot* current_ = nullptr;
+    cd::CaseFlight* flight_;
     QQuickItem* nowPlayingLayer_;
     NowPlaying* nowPlayingView_;
     VerticalGradient* topFade_;

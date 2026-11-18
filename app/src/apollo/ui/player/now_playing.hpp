@@ -58,6 +58,8 @@ public:
 
     void setLayout(NowPlayingLayout layout);
     NowPlayingLayout layout() const { return layout_; }
+    /// The window fills the screen: the side panel takes a share of the width (desktop::sidePanelWidth).
+    void setWindowFilled(bool filled);
 
     /// Which tab the side panel shows.
     void setLyrics(bool show);
@@ -102,6 +104,7 @@ private:
     services::PlayerActions& player_;
     services::PlayerState state_;
     NowPlayingLayout layout_ = NowPlayingLayout::Card;
+    bool windowFilled_ = false;
 
     QQuickItem* art_;
     AmbientCover* ambient_;

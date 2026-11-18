@@ -10,6 +10,7 @@
 #include "apollo/ui/ambient/ambient_cover.hpp"
 #include "apollo/ui/anim/spring.hpp"
 #include "apollo/ui/anim/tween.hpp"
+#include "apollo/ui/cd/case_flight.hpp"
 #include "apollo/ui/controls/controls.hpp"
 #include "apollo/ui/glass/backdrop.hpp"
 #include "apollo/ui/glass/glass.hpp"
@@ -88,6 +89,7 @@ AppShell::AppShell(GlassPrefs& glass, CoverLoader& covers, services::PlayerActio
     ambient_ = new AmbientCover(*ui_, AMBIENT_DIM, AMBIENT_BLUR, ambientLayer_);
 
     library_ = new QQuickItem(scene_);
+    flight_ = new cd::CaseFlight(*ui_, scene_);
     nowPlayingLayer_ = new QQuickItem(scene_);
     nowPlayingLayer_->setVisible(false);
     nowPlayingLayer_->setOpacity(0);
@@ -240,6 +242,7 @@ void AppShell::root(const Dest& dest) {
     // Asked for the page already showing: no new page, but it may want the keyboard again (Search's field).
     const bool again = current_ && current_->dest == dest && current_->page;
     stack_.reset(dest);
+    flight_->cancel();
     showCurrent();
     if (again && current_ && current_->dest == dest && current_->page) current_->page->focusPrimary();
 }
@@ -247,7 +250,10 @@ void AppShell::root(const Dest& dest) {
 void AppShell::setLibrary(LibraryData* library) { playerBar_->setLibrary(library); }
 
 bool AppShell::back() {
+    const Dest leaving = stack_.current();
     if (!stack_.back()) return false;
+    const bool home = leaving.kind == Dest::Kind::Album && stack_.current().kind == Dest::Kind::Home;
+    flight_->returnFrom(home ? leaving.id : QString());
     showCurrent();
     return true;
 }
@@ -299,6 +305,8 @@ void AppShell::setNowPlayingLayout(NowPlayingLayout layout) { nowPlayingView_->s
 
 void AppShell::setLyricsFeed(lyrics::LyricsFeed* feed) { nowPlayingView_->setLyricsFeed(feed); }
 
+void AppShell::setWindowFilled(bool filled) { nowPlayingView_->setWindowFilled(filled); }
+
 void AppShell::setQueueOpen(bool open) {
     if (open == queueOpen_) return;
     queueOpen_ = open;
@@ -314,6 +322,7 @@ void AppShell::setQueueOpen(bool open) {
 void AppShell::applyModes() {
     fadeThrough(libraryFade_, !nowPlaying_);
     fadeThrough(nowPlayingFade_, nowPlaying_);
+    flight_->setShown(!nowPlaying_);
     nowPlayingView_->setLyrics(showLyrics_);
     nowPlayingView_->setLyricsExpanded(showLyrics_ && lyricsExpanded_);
     const double away = nowPlaying_ && !(showLyrics_ && lyricsExpanded_) ? 1 : 0;
@@ -402,7 +411,8 @@ void AppShell::updatePolish() {
     const bool chrome = !nowPlaying_;
 
     for (QQuickItem* layer : {scene_, ambientLayer_, chrome_, static_cast<QQuickItem*>(ground_),
-                              static_cast<QQuickItem*>(ambient_), library_, nowPlayingLayer_}) {
+                              static_cast<QQuickItem*>(ambient_), library_, static_cast<QQuickItem*>(flight_),
+                              nowPlayingLayer_}) {
         layer->setPosition(QPointF(0, 0));
         layer->setSize(size);
     }

@@ -19,6 +19,9 @@ namespace apollo::ui {
 
 class AppShell;
 class LibraryData;
+namespace cd {
+class CaseFlight;
+}
 
 /// Everything a page may use, handed to each page's constructor by the page registry. Owned by the app; outlives
 /// every page.
@@ -36,6 +39,9 @@ struct PageEnv {
     AppShell* shell = nullptr;
     /// The session's equalizer; null in demos and tests that don't need one.
     services::EqController* eq = nullptr;
+    /// The shell's case flight (AppShell::flight): Home launches it, the album page reports its case to it. Null in
+    /// demos and tests without a shell.
+    cd::CaseFlight* flight = nullptr;
 };
 
 }  // namespace apollo::ui

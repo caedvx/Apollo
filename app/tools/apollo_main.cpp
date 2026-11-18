@@ -23,6 +23,7 @@
 #include "apollo/ui/debug/debug_driver.hpp"
 #include "apollo/ui/desktop/app_identity.hpp"
 #include "apollo/ui/desktop/jank_log.hpp"
+#include "apollo/ui/desktop/window_size.hpp"
 #include "apollo/ui/glass/backdrop.hpp"
 #include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/login/login_screen.hpp"
@@ -114,6 +115,7 @@ int main(int argc, char** argv) {
     window.setColor(colors::Bg);
     window.resize(1280, 820);
     QQuickItem* root = window.contentItem();
+    WindowFill fill(window);
 
     // While the saved password is tried the login screen shows, busy, as in the old app.
     auto login = std::make_unique<LoginStage>(root, glass, covers, config);
@@ -168,6 +170,8 @@ int main(int argc, char** argv) {
         shell = std::make_unique<AppShell>(glass, covers, *session.player, parseShellLayout(now.shell), root);
         AppShell* s = shell.get();
         s->setNowPlayingLayout(parseNowPlayingLayout(now.nowPlaying));
+        s->setWindowFilled(fill.filled());
+        QObject::connect(&fill, &WindowFill::filledChanged, s, &AppShell::setWindowFilled);
         lyricsFeed = std::make_unique<lyrics::LyricsFeed>(std::make_unique<lyrics::ServiceLyrics>(*session.lyrics));
         s->setLyricsFeed(lyricsFeed.get());
         env = std::make_unique<PageEnv>(PageEnv{
@@ -180,6 +184,7 @@ int main(int argc, char** argv) {
             .notice = [s](const QString& text) { s->showNotice(text); },
             .shell = s,
             .eq = session.eq.get(),
+            .flight = s->flight(),
         });
         // Settings finds its source as a child of the shell (SettingsSource::find), so it goes with the shell.
         new ServicesSettings(services, shell.get());
