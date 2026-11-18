@@ -34,6 +34,9 @@ public:
     CaseDrawing& operator=(const CaseDrawing&) = delete;
 
     void setCover(QQuickWindow* window, const QImage& cover);
+    /// Fades everything drawn out over the left and right `edge` pixels of a stage `width` wide (0: no fade). Set
+    /// before the sync calls.
+    void setStageFade(float width, float edge);
     /// The case itself; `spine` is the "ARTIST · ALBUM" print (empty: plain spines).
     void syncBody(QQuickWindow* window, const ShelfCamera& camera, const CasePose& pose, const QString& spine,
                   TrayDisc disc);
@@ -50,8 +53,12 @@ private:
     struct Slot;
     Slot& slot(QQuickWindow* window, const Face& face, bool open, size_t index);
     void syncPrint(Slot& slot, const Face& face, const QString& spine, float unit);
+    /// Gives a node the stage fade, with `map` taking its drawing space to item coordinates.
+    void applyFade(PaintNode& node, const QTransform& map) const;
 
     CoverTexture cover_;
+    float stageWidth_ = 0;
+    float stageEdge_ = 0;
     std::unique_ptr<QSGNode> body_;
     std::vector<std::unique_ptr<Slot>> shut_;
     std::vector<std::unique_ptr<Slot>> open_;

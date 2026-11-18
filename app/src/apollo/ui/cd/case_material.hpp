@@ -45,12 +45,13 @@ public:
         float size[2];    // 72
         float kind;       // 80
         float unit;       // 84
-        float pad[2];     // 88
+        float stageFade[2];  // 88: the stage's width and its edge fade (0: no fade), in item pixels
         float params[4];  // 96
         float extra[4];   // 112
         float source[4];  // 128
         float fadeY[4];   // 144
         float fadeW[4];   // 160
+        float fadeX[4];   // 176: the face→item map's x row, for the edge fade (its w row is fadeW's)
     } values{};
 };
 

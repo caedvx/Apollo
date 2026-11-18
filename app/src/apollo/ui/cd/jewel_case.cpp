@@ -163,6 +163,11 @@ void CaseStage::setFloor(bool floor) {
     update();
 }
 
+void CaseStage::setEdgeFade(double edge) {
+    edgeFade_ = edge;
+    update();
+}
+
 int CaseStage::caseAt(QPointF local) const {
     for (int i = static_cast<int>(cases_.size()) - 1; i >= 0; --i) {
         if (camera_.hits(local, cases_[static_cast<size_t>(i)].pose)) return i;
@@ -181,6 +186,7 @@ QSGNode* CaseStage::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
     for (const StageCase& c : cases_) {
         CaseDrawing& d = root->drawing(c.key);
         d.setCover(window(), images_.value(c.coverArt));
+        d.setStageFade(static_cast<float>(width()), static_cast<float>(edgeFade_));
         drawings.push_back(&d);
     }
     if (floor_) {

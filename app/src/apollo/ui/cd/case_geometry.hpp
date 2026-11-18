@@ -111,6 +111,10 @@ float shadeFor(const ShelfCamera& camera, const Face& face, const CasePose& pose
 /// The glare's centre along the lid's diagonal (0..1) for a case turned `angle` radians.
 float glareCentre(float angle);
 
+/// How much of a shelf shows at item x `x` on a stage `width` wide whose sides fade out over `edge` pixels: 0 at
+/// either side, 1 from `edge` in (CdShelf's DstIn gradient). An `edge` of 0 means no fade.
+float edgeFade(double x, double width, double edge);
+
 /// Pixels per millimetre for a case filling a `size` box; `fitOpen` leaves room for the lid lying open beside it.
 float fitUnit(QSizeF size, bool fitOpen);
 

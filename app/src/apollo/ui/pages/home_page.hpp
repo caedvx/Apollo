@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QString>
+#include <optional>
 #include <vector>
 
 #include "apollo/model/models.hpp"
@@ -11,16 +12,15 @@
 namespace apollo::ui {
 
 struct PageEnv;
-class AlbumTile;
 class HomeChips;
+class HomeShelf;
 class PageHeader;
 class Text;
 class Tween;
-class VirtualGrid;
 
-/// The Home page (port of CdShelf HomeScreen, drawn as a flat grid of AlbumTiles for now): "Home" with the album
-/// count, the sort chips, then every album. Clicking a tile opens the album, its play button plays it, right click
-/// opens the album menu. Remembers its sort and where it was scrolled to when you come back (for the life of `env`).
+/// The Home page (port of CdShelf HomeScreen): "Home" with the album count and the sort chips over the CD
+/// shelf, with the facing album's art behind the app. Remembers its sort and the album facing you when you come
+/// back (for the life of the session's library), as the the old app shell's HomeShelfState does.
 class HomePage : public Page {
     Q_OBJECT
 
@@ -33,11 +33,7 @@ public:
     HomeSort sort() const { return sort_; }
     void setSort(HomeSort sort);
 
-    // What a tile does; public so tests can drive them.
-    void openAlbum(int index);
-    void playAlbum(int index);
-
-    VirtualGrid* grid() const { return grid_; }
+    HomeShelf* shelf() const { return shelf_; }
     Text* errorText() const { return error_; }
 
     bool pageKey(int key) override;
@@ -52,8 +48,7 @@ private:
     void load();
     void show(const std::vector<Album>& albums);
     void fail(const QString& message);
-    void remember();
-    void restore();
+    void centred(int index);
 
     PageEnv& env_;
     HomeSort sort_;
@@ -61,11 +56,10 @@ private:
     std::vector<Album> albums_;
     /// Bumped by every load, so an answer for an older sort is ignored.
     int loadToken_ = 0;
-    /// A saved scroll position waiting for the grid to have a size.
-    bool restorePending_ = false;
+    /// The sort the shelf shows: a new sort starts the shelf afresh, a reload of the same one keeps its place.
+    std::optional<HomeSort> shown_;
 
-    VirtualGrid* grid_;
-    QQuickItem* top_;
+    HomeShelf* shelf_;
     PageHeader* title_;
     HomeChips* chips_;
     Text* error_;

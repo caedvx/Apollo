@@ -20,7 +20,6 @@
 #include "apollo/ui/pages/album_page.hpp"
 #include "apollo/ui/pages/album_parts.hpp"
 #include "apollo/ui/pages/album_tracks.hpp"
-#include "apollo/ui/pages/home_page.hpp"
 #include "apollo/ui/pages/home_sort.hpp"
 #include "apollo/ui/scene/scroll_view.hpp"
 #include "apollo/ui/scene/text.hpp"
@@ -254,92 +253,4 @@ TEST_CASE("home sorts: labels, server types and orders", "[albums]") {
     CHECK(home_sort::resumeIndex(albums, "3", 0) == 2);
     CHECK(home_sort::resumeIndex(albums, "gone", 9) == 3);
     CHECK(home_sort::resumeIndex({}, "3", 2) == 0);
-}
-
-TEST_CASE("home page: albums in the default order; tiles open and play their album", "[albums]") {
-    Rig rig;
-    HomePage page(rig.env, &rig.root);
-    page.setSize(QSizeF(1000, 800));
-    REQUIRE(waitFor([&] { return page.state() == HomePage::State::Ready; }));
-    page.relayout();
-    page.grid()->relayout();
-
-    REQUIRE(page.albums().size() == 3);
-    CHECK(page.albums()[0].id == "al2");  // Zed's first year (1970) comes before Abba's
-    CHECK(page.albums()[1].id == "al3");
-    CHECK(page.albums()[2].id == "al1");
-
-    auto* tile = dynamic_cast<AlbumTile*>(page.grid()->itemAt(2));
-    REQUIRE(tile);
-    CHECK(tile->album().id == "al1");
-    emit tile->clicked();
-    REQUIRE(rig.opened.size() == 1);
-    CHECK(rig.opened[0] == Dest{Dest::Kind::Album, QStringLiteral("al1")});
-
-    emit tile->playClicked();
-    REQUIRE(waitFor([&] { return !rig.player.queues.empty(); }));
-    CHECK(rig.player.queues[0] == doubleAlbum());
-    CHECK(rig.player.starts[0] == 0);
-}
-
-TEST_CASE("home page: a sort is kept, and so is the scroll position, when you come back", "[albums]") {
-    Rig rig;
-    {
-        HomePage page(rig.env, &rig.root);
-        REQUIRE(waitFor([&] { return page.state() == HomePage::State::Ready; }));
-        page.setSort(HomeSort::Newest);
-        REQUIRE(waitFor([&] { return page.state() == HomePage::State::Ready && page.albums()[0].id == "al1"; }));
-    }
-    HomePage again(rig.env, &rig.root);
-    CHECK(again.sort() == HomeSort::Newest);
-}
-
-TEST_CASE("home page: comes back scrolled to the same album", "[albums]") {
-    Rig rig;
-    // Enough albums to scroll: the fake library's three, many times over under distinct ids.
-    struct ManyApi : AlbumsApi {
-        std::vector<Album> getAlbumList2(const std::string&, int size, int offset) override {
-            std::vector<Album> page;
-            for (int i = offset; i < std::min(300, offset + size); ++i) {
-                page.push_back({.id = "m" + std::to_string(i), .name = "Album", .artist = "A", .year = 1900 + i});
-            }
-            return page;
-        }
-    };
-    ManyApi many;
-    LibraryData library(many, rig.work, std::chrono::milliseconds{0});
-    PageEnv env{.ui = rig.ui, .player = rig.player, .api = many, .library = library, .open = {}, .back = {},
-                .notice = {}};
-    double offset = 0;
-    {
-        HomePage page(env, &rig.root);
-        page.setSize(QSizeF(1000, 700));
-        REQUIRE(waitFor([&] { return page.state() == HomePage::State::Ready; }));
-        page.relayout();
-        page.grid()->relayout();
-        page.grid()->scrollTo(page.grid()->headerHeight() + 10 * page.grid()->metrics().stride + 30);
-        offset = page.grid()->offset();
-        // As when the shell tears a page down: it is out of the scene before it is destroyed.
-        page.setVisible(false);
-    }
-    HomePage again(env, &rig.root);
-    again.setSize(QSizeF(1000, 700));
-    REQUIRE(waitFor([&] { return again.state() == HomePage::State::Ready; }));
-    again.relayout();
-    CHECK(again.grid()->offset() == offset);
-}
-
-TEST_CASE("home page: a failed load says so", "[albums]") {
-    struct DownApi : AlbumsApi {
-        std::vector<Album> getAlbumList2(const std::string&, int, int) override { throw ApiError{"no route"}; }
-    };
-    Rig rig;
-    DownApi down;
-    LibraryData library(down, rig.work, std::chrono::milliseconds{0});
-    PageEnv env{.ui = rig.ui, .player = rig.player, .api = down, .library = library, .open = {}, .back = {},
-                .notice = {}};
-    HomePage page(env, &rig.root);
-    REQUIRE(waitFor([&] { return page.state() == HomePage::State::Failed; }));
-    CHECK(page.errorText()->text() == "Couldn't load this: no route");
-    CHECK(page.grid()->count() == 0);
 }

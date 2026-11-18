@@ -12,11 +12,13 @@ layout(std140, binding = 0) uniform buf {
     vec2 size;
     float kind;
     float unit;
+    vec2 stageFade;
     vec4 params;
     vec4 extra;
     vec4 source;
     vec4 fadeY;
     vec4 fadeW;
+    vec4 fadeX;
 };
 
 void main() {

@@ -180,6 +180,11 @@ float glareCentre(float angle) {
     return 0.36f - turn * 0.3f;
 }
 
+float edgeFade(double x, double width, double edge) {
+    if (edge <= 0) return 1;
+    return static_cast<float>(std::clamp(x / edge, 0.0, 1.0) * std::clamp((width - x) / edge, 0.0, 1.0));
+}
+
 float fitUnit(QSizeF size, bool fitOpen) {
     return static_cast<float>(std::min(size.height() / CASE_H, size.width() / (CASE_W * (fitOpen ? 2.0 : 1.0))));
 }

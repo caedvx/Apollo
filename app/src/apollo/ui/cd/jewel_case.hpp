@@ -133,6 +133,10 @@ public:
     const std::vector<StageCase>& cases() const { return cases_; }
     /// Reflections and shadows on the floor (on by default).
     void setFloor(bool floor);
+    /// Fades everything out over the stage's left and right `edge` pixels, as the Home shelf does (0, the default:
+    /// no fade).
+    void setEdgeFade(double edge);
+    double edgeFade() const { return edgeFade_; }
     /// The topmost case under a point (item coordinates) as an index into cases(), or -1.
     int caseAt(QPointF local) const;
 
@@ -147,6 +151,7 @@ private:
     std::vector<StageCase> cases_;
     QHash<QString, QImage> images_;
     bool floor_ = true;
+    double edgeFade_ = 0;
 };
 
 }  // namespace cd

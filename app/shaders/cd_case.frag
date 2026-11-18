@@ -14,11 +14,13 @@ layout(std140, binding = 0) uniform buf {
     vec2 size;
     float kind;
     float unit;
+    vec2 stageFade;    // the stage's width and its edge fade (0: no fade)
     vec4 params;  // per kind, see main()
     vec4 extra;   // x: 1 when there is a cover
     vec4 source;  // the cover's crop in texture coordinates: x, y, width, height
     vec4 fadeY;   // reflection: the face→item map's y row (x, y, 1 coefficients) and where the fade starts
-    vec4 fadeW;   // reflection: the map's w row and how long the fade is
+    vec4 fadeW;   // the face→item map's w row; reflection: how long the floor fade is
+    vec4 fadeX;   // the map's x row, for the edge fade
 };
 layout(binding = 1) uniform sampler2D cover;
 
@@ -292,6 +294,12 @@ void main() {
         // A soft contact shadow, in item coordinates: params = centre x, y, radius, darkness.
         vec2 q = vec2(p.x - params.x, (p.y - params.y) / 0.09);
         col = premul(black(params.w * (1.0 - clamp(length(q) / params.z, 0.0, 1.0))));
+    }
+    // On the shelf, cases fade out over the stage's left and right edges (CdShelf); x is in item pixels.
+    if (stageFade.y > 0.0) {
+        vec3 h = vec3(p, 1.0);
+        float x = dot(fadeX.xyz, h) / dot(fadeW.xyz, h);
+        col *= clamp(x / stageFade.y, 0.0, 1.0) * clamp((stageFade.x - x) / stageFade.y, 0.0, 1.0);
     }
     fragColor = col * qt_Opacity;
 }

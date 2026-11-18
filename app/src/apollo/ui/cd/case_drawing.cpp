@@ -4,6 +4,7 @@
 #include <QFontMetricsF>
 #include <QMatrix4x4>
 #include <QQuickWindow>
+#include <QSGOpacityNode>
 #include <QSGTextNode>
 #include <QSGTransformNode>
 #include <QTextLayout>
@@ -52,7 +53,8 @@ QFont spineFont(float unit) {
 struct CaseDrawing::Slot {
     std::unique_ptr<QSGTransformNode> root;
     PaintNode* base = nullptr;
-    // Spines: the print, then the plastic over it.
+    // Spines: the print, then the plastic over it. The print fades as a whole with the stage's edges.
+    QSGOpacityNode* printFade = nullptr;
     QSGTransformNode* printAt = nullptr;
     QSGTextNode* print = nullptr;
     PaintNode* over = nullptr;
@@ -81,6 +83,24 @@ CaseDrawing::~CaseDrawing() {
 
 void CaseDrawing::setCover(QQuickWindow* window, const QImage& cover) { cover_.update(window, cover); }
 
+void CaseDrawing::setStageFade(float width, float edge) {
+    stageWidth_ = width;
+    stageEdge_ = edge;
+}
+
+void CaseDrawing::applyFade(PaintNode& node, const QTransform& map) const {
+    auto& v = node.values();
+    v.stageFade[0] = stageWidth_;
+    v.stageFade[1] = stageEdge_;
+    // The shader turns a point p of the node's space into item x as (x row · (p, 1)) / (w row · (p, 1)).
+    v.fadeX[0] = static_cast<float>(map.m11());
+    v.fadeX[1] = static_cast<float>(map.m21());
+    v.fadeX[2] = static_cast<float>(map.m31());
+    v.fadeW[0] = static_cast<float>(map.m13());
+    v.fadeW[1] = static_cast<float>(map.m23());
+    v.fadeW[2] = static_cast<float>(map.m33());
+}
+
 CaseDrawing::Slot& CaseDrawing::slot(QQuickWindow* window, const Face& face, bool open, size_t index) {
     std::unique_ptr<Slot>& made = open ? open_[index] : shut_[index];
     if (made) return *made;
@@ -95,7 +115,9 @@ CaseDrawing::Slot& CaseDrawing::slot(QQuickWindow* window, const Face& face, boo
         s.print = window->createTextNode();
         s.print->setRenderType(QSGTextNode::QtRendering);
         s.printAt->appendChildNode(s.print);
-        s.root->appendChildNode(s.printAt);
+        s.printFade = new QSGOpacityNode;
+        s.printFade->appendChildNode(s.printAt);
+        s.root->appendChildNode(s.printFade);
         s.over = new PaintNode(Paint::SpineOver);
         s.root->appendChildNode(s.over);
     }
@@ -151,16 +173,18 @@ void CaseDrawing::syncBody(QQuickWindow* window, const ShelfCamera& camera, cons
         if (!camera.facing(face, pose)) continue;
         Slot& s = slot(window, face, open, i);
         const QSizeF size(face.w * u, face.h * u);
-        s.root->setMatrix(QMatrix4x4(rectToQuad(static_cast<float>(size.width()), static_cast<float>(size.height()),
-                                                camera.quad(face, pose))));
-        auto prepare = [&](PaintNode* node, QSizeF area) {
+        const QTransform map =
+            rectToQuad(static_cast<float>(size.width()), static_cast<float>(size.height()), camera.quad(face, pose));
+        s.root->setMatrix(QMatrix4x4(map));
+        auto prepare = [&](PaintNode* node, QSizeF area, const QTransform& toItem) {
             node->setArea(area, EDGE);
             node->values().unit = u;
             // Every node binds a texture (the shader samples one); only cover parts read it.
             cover_.apply(*node);
+            applyFade(*node, toItem);
             node->markDirty(QSGNode::DirtyMaterial);
         };
-        prepare(s.base, size);
+        prepare(s.base, size, map);
         auto& v = s.base->values();
         switch (face.kind) {
         case FaceKind::Front:
@@ -170,10 +194,13 @@ void CaseDrawing::syncBody(QQuickWindow* window, const ShelfCamera& camera, cons
         case FaceKind::LidInside: break;
         case FaceKind::LeftSpine:
         case FaceKind::RightSpine:
-            prepare(s.over, size);
+            prepare(s.over, size, map);
             // The shut case's left spine carries the lid along its right edge; open, it is the tray's own spine.
             s.over->values().params[0] = face.kind == FaceKind::LeftSpine && face.part == Part::Whole ? 1 : 0;
             syncPrint(s, face, spine, u);
+            // The print is a text node, not drawn by the shader: it fades by its spine's middle.
+            s.printFade->setOpacity(edgeFade(map.map(QPointF(size.width() / 2, size.height() / 2)).x(), stageWidth_,
+                                             stageEdge_));
             break;
         case FaceKind::Top:
         case FaceKind::Bottom: v.params[0] = face.kind == FaceKind::Top && face.part == Part::Whole ? 1 : 0; break;
@@ -183,7 +210,8 @@ void CaseDrawing::syncBody(QQuickWindow* window, const ShelfCamera& camera, cons
             QMatrix4x4 at;
             at.translate(static_cast<float>(size.width() / 2 + 2 * u - r), static_cast<float>(size.height() / 2 - r));
             s.discAt->setMatrix(at);
-            for (PaintNode* d : {s.discBase, s.discOver}) prepare(d, QSizeF(2 * r, 2 * r));
+            const QTransform discMap = QTransform::fromTranslate(at(0, 3), at(1, 3)) * map;
+            for (PaintNode* d : {s.discBase, s.discOver}) prepare(d, QSizeF(2 * r, 2 * r), discMap);
             s.discBase->setPaint(disc.shown ? Paint::DiscBase : Paint::None);
             s.discOver->setPaint(disc.shown ? Paint::DiscOver : Paint::None);
             s.discBase->values().params[0] = static_cast<float>(disc.angleDeg * std::numbers::pi / 180);
@@ -191,7 +219,7 @@ void CaseDrawing::syncBody(QQuickWindow* window, const ShelfCamera& camera, cons
         }
         case FaceKind::LidEdge: break;
         }
-        prepare(s.shade, size);
+        prepare(s.shade, size, map);
         s.shade->values().params[0] = shadeFor(camera, face, pose);
         wanted.push_back(s.root.get());
     }
@@ -237,6 +265,7 @@ bool CaseDrawing::syncReflection(const ShelfCamera& camera, const CasePose& pose
     v.params[1] = glareCentre(pose.angle);
     v.params[2] = pose.dim;
     cover_.apply(paint);
+    applyFade(paint, map);
     // The fade runs down the floor in item pixels; the shader maps its face point back there with the y and w rows.
     const float top = static_cast<float>(camera.centre().y()) + camera.floorY() * 0.78f;
     const float length = CASE_H * u * 0.42f;
@@ -258,6 +287,8 @@ void CaseDrawing::syncShadow(const ShelfCamera& camera, const CasePose& pose) {
     const double r = (right - left) * 0.62;
     shadow_->setArea(QSizeF(2 * r, 0.18 * r), 1, QPointF(cx - r, y - 0.09 * r));
     cover_.apply(*shadow_);
+    // Drawn in item coordinates already.
+    applyFade(*shadow_, QTransform());
     auto& v = shadow_->values();
     v.params[0] = static_cast<float>(cx);
     v.params[1] = static_cast<float>(y);
