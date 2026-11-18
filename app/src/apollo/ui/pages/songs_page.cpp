@@ -7,6 +7,7 @@
 #include "apollo/services/api/player_actions.hpp"
 #include "apollo/ui/controls/controls.hpp"
 #include "apollo/ui/library/library_data.hpp"
+#include "apollo/ui/pages/songs_genres.hpp"
 #include "apollo/ui/pages/songs_runs.hpp"
 #include "apollo/ui/scene/text.hpp"
 #include "apollo/ui/shell/app_shell.hpp"
@@ -30,6 +31,7 @@ constexpr double TITLE_SIZE = 30;
 constexpr double SUBTITLE_TOP = 2;
 constexpr double SORT_END = 12;
 constexpr double BUTTON_GAP = 10;
+constexpr double CHIPS_TOP = 14;
 
 QFont titleFont() {
     QFont font = type::display();
@@ -40,7 +42,8 @@ QFont titleFont() {
 
 }  // namespace
 
-/// The page's title row: "Songs" over the count, the sort choice, Retry (after a failure) and Shuffle all.
+/// The page's title row: "Songs" over the count, the sort choice, Retry (after a failure) and Shuffle all; under it
+/// the genre chips, once there are genres.
 class SongsHeader : public QQuickItem {
 public:
     SongsHeader(UiContext& ui, QQuickItem* parent = nullptr) : QQuickItem(parent) {
@@ -78,7 +81,14 @@ public:
         title->setWidth(std::min(textW, title->implicitWidth()));
         subtitle->setPosition(QPointF(HEADER_PAD_X, mid - titleH / 2 + title->implicitHeight() + SUBTITLE_TOP));
         subtitle->setWidth(std::min(textW, subtitle->implicitWidth()));
-        setImplicitHeight(HEADER_PAD_Y * 2 + rowH);
+
+        double height = HEADER_PAD_Y * 2 + rowH;
+        if (genres) {
+            genres->setPosition(QPointF(HEADER_PAD_X, HEADER_PAD_Y + rowH + CHIPS_TOP));
+            genres->setSize(QSizeF(std::max(0.0, width() - 2 * HEADER_PAD_X), genres->implicitHeight()));
+            height += CHIPS_TOP + genres->implicitHeight();
+        }
+        setImplicitHeight(height);
     }
 
     Text* title;
@@ -86,6 +96,7 @@ public:
     Segmented* sort;
     PillButton* retry;
     PillButton* shuffle;
+    GenreChips* genres = nullptr;
 
 protected:
     void geometryChange(const QRectF& next, const QRectF& previous) override {
@@ -115,8 +126,8 @@ SongsPage::SongsPage(PageEnv& env, QQuickItem* parent) : Page(parent), env_(env)
 
     connect(list_, &ScrollView::scrolled, this, [this](double offset) { showHeader(offset <= HIDE_AFTER); });
     connect(this, &Page::chromeChanged, this, &SongsPage::place);
-    connect(&env_.library, &LibraryData::songsProgress, this, [this](int loaded) {
-        if (done_) return;
+    connect(&env_.library, &LibraryData::songsProgress, this, [this](int loaded, const QString& genre) {
+        if (done_ || genre != genre_) return;
         loaded_ = loaded;
         updateHeader();
     });
@@ -128,6 +139,10 @@ SongsPage::SongsPage(PageEnv& env, QQuickItem* parent) : Page(parent), env_(env)
     if (const Song* current = state.current()) playingId_ = current->id;
     showHeader(true);
     load();
+    env_.library.genres(this, [this](const std::vector<Genre>& genres) {
+        genres_ = genres;
+        updateHeader();
+    });
 }
 
 SongsPage::~SongsPage() = default;
@@ -150,21 +165,35 @@ void SongsPage::setSort(SongSort sort) {
     updateHeader();
 }
 
+void SongsPage::setGenre(const QString& genre) {
+    if (genre == genre_) return;
+    genre_ = genre;
+    // The other genre's songs go at once; the count starts again from nothing.
+    songs_.clear();
+    loaded_ = 0;
+    arrange();
+    list_->scrollTo(0);
+    load();
+}
+
 void SongsPage::load() {
     failed_ = false;
     done_ = false;
     updateHeader();
-    // A cached library answers before songs() returns, which is fine: the flags are already reset.
-    env_.library.songs(
-        this,
-        [this](const std::vector<Song>& songs) {
+    // A cached list answers before genreSongs() returns, which is fine: the flags are already reset. An answer for a
+    // genre that is no longer chosen is dropped.
+    env_.library.genreSongs(
+        genre_, this,
+        [this, genre = genre_](const std::vector<Song>& songs) {
+            if (genre != genre_) return;
             songs_ = songs;
             loaded_ = static_cast<int>(songs.size());
             done_ = true;
             arrange();
             updateHeader();
         },
-        [this](const QString&) {
+        [this, genre = genre_](const QString&) {
+            if (genre != genre_) return;
             failed_ = true;
             updateHeader();
         });
@@ -243,7 +272,14 @@ void SongsPage::updateHeader() {
     header_->retry->setVisible(failed_);
     header_->shuffle->setVisible(!arranged_.ordered.empty());
     header_->sort->setSelected(static_cast<int>(sort_));
+    if (!header_->genres && !genres_.empty()) {
+        header_->genres = new GenreChips(genres_, genre_, header_);
+        connect(header_->genres, &GenreChips::picked, this, &SongsPage::setGenre);
+    }
+    if (header_->genres) header_->genres->setSelected(genre_);
     header_->layout();
+    // A header hosted in the page (no shell) takes the room it now needs.
+    if (!env_.shell) place();
 }
 
 void SongsPage::onPlayerChanged() {

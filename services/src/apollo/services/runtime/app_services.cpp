@@ -14,6 +14,7 @@
 #include "apollo/services/output/device_reservation.hpp"
 #include "apollo/services/output/hw_params.hpp"
 #include "apollo/services/sync/brainz.hpp"
+#include "apollo/services/taste/file_taste_cache.hpp"
 
 namespace apollo::services {
 
@@ -66,13 +67,7 @@ AppServices::~AppServices() {
 void AppServices::setConfig(const Config& config) {
     const Config before = this->config();
     store(config);
-    const bool outputChanged =
-        config.outputMode != before.outputMode || config.exclusiveDevice != before.exclusiveDevice;
-    if (session_ && outputChanged) {
-        session_->player->restartOutput();
-        session_->outputs->refresh();
-    }
-    if (config.outputMode != before.outputMode) refreshOutputInfo();
+    applyOutput(before, config);
     emit configChanged();
     // The MusicBrainz user may have changed, and secrets come from the keyring, which may block: read them on a
     // worker, rebuild the sync back on this thread.
@@ -88,6 +83,15 @@ void AppServices::setConfig(const Config& config) {
             },
             Qt::QueuedConnection);
     });
+}
+
+void AppServices::applyOutput(const Config& before, const Config& now) {
+    const bool outputChanged = now.outputMode != before.outputMode || now.exclusiveDevice != before.exclusiveDevice;
+    if (session_ && outputChanged) {
+        session_->player->restartOutput();
+        session_->outputs->refresh();
+    }
+    if (now.outputMode != before.outputMode) refreshOutputInfo();
 }
 
 AppServices::Secrets AppServices::readSecrets(const Config& config) const {
@@ -200,7 +204,8 @@ void AppServices::startSession(std::unique_ptr<SubsonicClient> api, const Secret
                                                      dirs_.cache / WORD_LYRICS_DIR);
     s->lyrics = std::make_unique<LyricsService>(client, dirs_.cache / LYRICS_DIR, std::move(words));
 
-    s->artists = std::make_unique<ArtistIdentity>(client, dirs_.cache / ARTISTS_FILE);
+    s->artists = std::make_unique<ArtistIdentity>(client, dirs_.cache / ARTISTS_FILE, std::chrono::milliseconds{1'100},
+                                                  options_.artistSearchUrl);
     s->work = std::make_unique<Executor>();
     ArtistIdentity* artists = s->artists.get();
     s->work->post([artists] { artists->refresh(); });
@@ -405,6 +410,7 @@ void AppServices::importOnFirstLaunch() {
 }
 
 void AppServices::runImport() {
+    const Config before = config();
     std::string summary;
     try {
         summary = importLegacy(options_.legacy ? *options_.legacy : legacyDirs(), dirs_);
@@ -418,18 +424,31 @@ void AppServices::runImport() {
         config_ = loaded;
     }
     Secrets secrets = readSecrets(loaded);
+    std::optional<TasteSnapshot> taste = FileTasteCache(dirs_.cache / TASTE_FILE).load();
     QMetaObject::invokeMethod(
         this,
-        [this, secrets, summary] {
+        [this, secrets, summary, before, taste = std::move(taste)] {
             if (session_) {
                 secrets_ = secrets;
                 rebuildBrainz();
+                reloadImported(before, taste);
             }
             emit configChanged();
             emit brainzChanged();
             emit imported(QString::fromStdString(summary));
         },
         Qt::QueuedConnection);
+}
+
+void AppServices::reloadImported(const Config& before, std::optional<TasteSnapshot> taste) {
+    Session& s = *session_;
+    applyOutput(before, config());
+    s.eq->reloadFromDisk();
+    if (taste) s.taste->replace(std::move(*taste));
+    s.art->reloadIndex();
+    // refresh() reads artists.json again and hands the new grouping to setOnChanged's callback.
+    ArtistIdentity* artists = s.artists.get();
+    s.work->post([artists] { artists->refresh(); });
 }
 
 }  // namespace apollo::services

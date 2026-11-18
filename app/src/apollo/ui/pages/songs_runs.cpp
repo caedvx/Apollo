@@ -161,6 +161,8 @@ void RunTrack::setSong(const Song& song) {
     rating_ = song.userRating.value_or(0);
     stars_->setRating(rating_);
     restyle();
+    // A reused row keeps its size, so geometryChange won't fit the new title and time: fit them here.
+    layout();
 }
 
 void RunTrack::setPlaying(bool playing) {

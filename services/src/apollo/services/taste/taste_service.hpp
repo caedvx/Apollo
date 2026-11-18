@@ -34,6 +34,10 @@ public:
     Taste& taste() { return taste_; }
     TasteSync& sync() { return sync_; }
 
+    /// Takes these scores in place of the current ones (after an import replaced taste.json), on the service's
+    /// thread after the records already queued. The next flush pushes them to Navidrome.
+    void replace(TasteSnapshot snapshot);
+
 private:
     /// Queues `job` unless shutdown has begun.
     void post(std::function<void()> job);

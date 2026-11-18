@@ -64,6 +64,10 @@ public:
     void artist(const QString& id, QObject* context, Done<ArtistWithAlbums> done, Failed failed = {});
     /// Every song (searchSongs("") page by page, duplicates dropped); songsProgress() reports pages as they land.
     void songs(QObject* context, Done<std::vector<Song>> done, Failed failed = {});
+    /// Every song of one genre (getSongsByGenre page by page, duplicates dropped), reported like songs().
+    void genreSongs(const QString& genre, QObject* context, Done<std::vector<Song>> done, Failed failed = {});
+    /// The server's genres, most songs first (SongsPage GenreChips). One try: a failure just means no chips.
+    void genres(QObject* context, Done<std::vector<Genre>> done, Failed failed = {});
     /// search3 with BrowsePages's counts (12 artists, 20 albums, 40 songs), artists merged by alias. Not cached.
     void search(const QString& query, QObject* context, Done<SearchResult> done, Failed failed = {});
     void playlists(QObject* context, Done<std::vector<Playlist>> done, Failed failed = {});
@@ -107,8 +111,8 @@ public:
 signals:
     /// Cached results were dropped or re-sorted; pages showing them should ask again.
     void changed();
-    /// Songs loaded so far while songs() pages through the library.
-    void songsProgress(int loaded);
+    /// Songs loaded so far while songs() (empty `genre`) or genreSongs() pages through them.
+    void songsProgress(int loaded, const QString& genre);
     /// A write failed or finished with something to say ("Added to Road trip"); the shell shows it as a notice.
     void notice(const QString& text);
     /// A heart or rating set this session changed for this id; rows showing it should read it again.

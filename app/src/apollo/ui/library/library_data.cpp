@@ -143,26 +143,40 @@ void LibraryData::artist(const QString& id, QObject* context, Done<ArtistWithAlb
 }
 
 void LibraryData::songs(QObject* context, Done<std::vector<Song>> done, Failed failed) {
+    genreSongs({}, context, std::move(done), std::move(failed));
+}
+
+void LibraryData::genreSongs(const QString& genre, QObject* context, Done<std::vector<Song>> done, Failed failed) {
+    const QString key = genre.isEmpty() ? QStringLiteral("songs") : QStringLiteral("songs:") + genre;
     request<std::vector<Song>>(
-        QStringLiteral("songs"), true, context,
-        [&api = api_, delay = retryDelay_, self = QPointer<LibraryData>(this)] {
+        key, true, context,
+        [&api = api_, delay = retryDelay_, self = QPointer<LibraryData>(this), genre] {
+            const std::string name = genre.toStdString();
             std::vector<Song> all;
             std::unordered_set<std::string> seen;
             int offset = 0;
             while (true) {
-                std::vector<Song> page = retrying(delay, [&] { return api.searchSongs("", PAGE, offset); });
+                std::vector<Song> page = retrying(delay, [&] {
+                    return name.empty() ? api.searchSongs("", PAGE, offset) : api.getSongsByGenre(name, PAGE, offset);
+                });
                 offset += static_cast<int>(page.size());
                 for (Song& song : page) {
                     if (seen.insert(song.id).second) all.push_back(std::move(song));
                 }
                 const int loaded = static_cast<int>(all.size());
                 QMetaObject::invokeMethod(
-                    QCoreApplication::instance(), [self, loaded] { if (self) emit self->songsProgress(loaded); },
-                    Qt::QueuedConnection);
+                    QCoreApplication::instance(),
+                    [self, loaded, genre] { if (self) emit self->songsProgress(loaded, genre); }, Qt::QueuedConnection);
                 if (static_cast<int>(page.size()) < PAGE) return all;
             }
         },
         std::move(done), std::move(failed));
+}
+
+void LibraryData::genres(QObject* context, Done<std::vector<Genre>> done, Failed failed) {
+    request<std::vector<Genre>>(
+        QStringLiteral("genres"), true, context, [&api = api_] { return api.getGenres(); }, std::move(done),
+        std::move(failed));
 }
 
 void LibraryData::search(const QString& query, QObject* context, Done<SearchResult> done, Failed failed) {

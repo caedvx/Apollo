@@ -71,24 +71,38 @@ HiResArt::HiResArt(ServerOriginal serverOriginal, std::filesystem::path dir, HiR
       dir_(std::move(dir)),
       endpoints_(std::move(endpoints)),
       timing_(timing) {
-    readIndex();
+    index_ = readIndex();
 }
 
 HiResArt::~HiResArt() { worker_.stop(); }
 
-void HiResArt::readIndex() {
+std::map<std::string, std::string> HiResArt::readIndex() const {
     std::ifstream in(dir_ / "index.json", std::ios::binary);
-    if (!in) return;
+    if (!in) return {};
     std::stringstream text;
     text << in.rdbuf();
     Json root = Json::parse(text.str(), nullptr, false);
-    if (!root.is_object()) return;
+    if (!root.is_object()) return {};
     std::map<std::string, std::string> read;
     for (const auto& [key, value] : root.items()) {
-        if (!value.is_string()) return;  // like the the old app decoder: one bad entry and the whole file is ignored
+        if (!value.is_string()) return {};  // like the the old app decoder: one bad entry and the whole file is ignored
         read[key] = value.get<std::string>();
     }
-    index_ = std::move(read);
+    return read;
+}
+
+void HiResArt::reloadIndex() {
+    worker_.post([this] {
+        std::map<std::string, std::string> merged = readIndex();
+        {
+            std::lock_guard lock(mutex_);
+            // insert() leaves a key that is already there alone, so the file's entries win.
+            merged.insert(index_.begin(), index_.end());
+            index_ = merged;
+        }
+        writeFileAtomically(dir_ / "index.json", Json(merged).dump(4));
+        emit versionChanged(++version_);
+    });
 }
 
 void HiResArt::save(const std::string& cover, const std::string& status) {

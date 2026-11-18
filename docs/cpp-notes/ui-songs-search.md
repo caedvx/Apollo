@@ -37,3 +37,11 @@
   .cpp after the full type, which is where `unique_ptr` needs it complete.
 - The song grid (`placeSongs`) is laid out whole, not virtualised: search3 returns at most 40 songs, as the old app's
   comment says. `virtual_layout::grid` does the column maths.
+- Genre chips (`songs_genres.cpp`, `GenreChips`): a clipped item (`setClip(true)`) holding a wider row that is moved
+  left by the scroll offset, the C++ form of a `LazyRow`. `std::clamp(offset, 0, max(0, rowWidth - width))` keeps
+  it in range, also when the width grows. `wheelEvent` turns the wheel into sideways movement and calls `ignore()`
+  when the row fits, so the event goes on to whatever is behind.
+- A stale answer guard by capture: `load()` captures the genre it asked for (`[this, genre = genre_]`) and drops
+  the answer if another genre was chosen meanwhile, which is what the old app's `remember(genre)` gives for free.
+- A recycled row must lay itself out when its data changes (`RunTrack::setSong` calls `layout()`): a reused item
+  keeps its size, so `geometryChange` never fires and the title kept the old title's width.

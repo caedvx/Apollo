@@ -38,6 +38,12 @@ TasteService::~TasteService() {
     executor_.stop();
 }
 
+void TasteService::replace(TasteSnapshot snapshot) {
+    post([this, entries = std::move(snapshot.entries)] {
+        sync_.record([&entries](const TasteState&) { return TasteState{entries}; });
+    });
+}
+
 void TasteService::post(std::function<void()> job) {
     std::scoped_lock lock(postMutex_);
     if (closing_) return;

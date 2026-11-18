@@ -111,3 +111,21 @@ TEST_CASE("an offline server keeps the record in the cache file", "[taste_servic
     REQUIRE(saved);
     REQUIRE(saved->entries.contains("s1"));
 }
+
+TEST_CASE("replace takes new scores in place of the old and pushes them", "[taste_service]") {
+    QTemporaryDir tmp;
+    FakeSubsonicApi api;
+    TasteService service(api, tasteFile(tmp), 20ms);
+    service.taste().skipped(song("s1"));
+    TasteSnapshot imported;
+    imported.entries["s9"] = TasteEntry{.skip = 0, .play = 0, .updatedMs = currentTimeMs(), .artistId = {}, .banned = true};
+    service.replace(imported);
+    REQUIRE(eventually([&] {
+        const auto saved = FileTasteCache(tasteFile(tmp)).load();
+        return saved && saved->entries.contains("s9") && !saved->entries.contains("s1");
+    }));
+    REQUIRE(eventually([&] {
+        const auto playlists = api.playlists();
+        return playlists.contains("pl0") && playlists.at("pl0").songs.size() == 1 && playlists.at("pl0").songs[0].id == "s9";
+    }));
+}

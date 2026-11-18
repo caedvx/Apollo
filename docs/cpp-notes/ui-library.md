@@ -30,3 +30,7 @@
   keyboard focus for Escape, fades out and `deleteLater()`s itself.
 - `PageEnv` is an aggregate of references built once in `apollo_main.cpp` with designated initialisers; the
   registry's factory captures it by reference, so a page constructor takes just `(PageEnv&, QQuickItem*)`.
+- One loader for two sources (`LibraryData::genreSongs`): `songs()` is `genreSongs("")`, and the job picks
+  `searchSongs` or `getSongsByGenre` per page. The cache key carries the genre (`"songs:Rock"`), so
+  `invalidate("songs")` drops them all. `songsProgress(loaded, genre)` gained its argument at the end: Qt lets a
+  slot take fewer arguments than the signal sends, so older `(int)` lambdas still connect.

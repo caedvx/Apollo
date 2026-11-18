@@ -34,3 +34,9 @@
 - Disconnect in the destructor (`~Stack`, `~SettingsPage`): `~QQuickItem` unparents children, which emits
   `visibleChanged`/`implicitHeightChanged`; by then the derived part is gone, so a slot on it would run on a
   half-destroyed object (Qt asserts). Disconnecting first stops that.
+- An import while signed in (`AppServices::reloadImported`): each service re-reads on the thread that owns its data:
+  EQ on the UI thread, taste on the taste executor (`TasteService::replace`), the cover index on HiResArt's worker,
+  artists on `session.work`. Queuing behind the jobs already there is what keeps them from racing. The taste file is
+  read on the import worker right after the copy, before a save of the old scores could land on top of it.
+- Merging maps where one side wins (`HiResArt::reloadIndex`): `merged.insert(ours.begin(), ours.end())` skips keys
+  already present, so the file's entries stay and only the ones it lacks come from memory.

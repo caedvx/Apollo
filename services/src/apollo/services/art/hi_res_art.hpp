@@ -60,13 +60,16 @@ public:
     int version() const;
     /// The index entry for a cover: "native", NONE, a file name, or nullopt when undecided.
     std::optional<std::string> status(const std::string& coverArt) const;
+    /// Reads index.json again after something else (an import) replaced it: its entries win, decisions it lacks are
+    /// kept, and the result is saved. Runs on the worker after the lookups already queued; versionChanged() follows.
+    void reloadIndex();
 
 signals:
     /// Emitted from the worker thread; receivers on the UI thread get it queued.
     void versionChanged(int version);
 
 private:
-    void readIndex();
+    std::map<std::string, std::string> readIndex() const;
     void save(const std::string& cover, const std::string& status);
     void decide(const std::string& cover, const std::string& album, const std::optional<std::string>& artist);
     std::optional<std::string> bytes(const std::string& url);

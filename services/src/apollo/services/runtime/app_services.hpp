@@ -70,6 +70,8 @@ struct AppOptions {
     std::optional<DataDirs> legacy;
     std::string musicBrainzUrl = "https://musicbrainz.org/ws/2";
     std::string listenBrainzUrl = "https://api.listenbrainz.org/1";
+    /// Where ArtistIdentity looks artist names up.
+    std::string artistSearchUrl = "https://musicbrainz.org/ws/2/artist/";
     std::function<OutputHold(const Config&)> reserveOutput = reserveExclusive;
     /// Appended to mpv's arguments, after the output ones (tests pass "--ao=null").
     std::vector<std::string> extraMpvArgs;
@@ -138,7 +140,8 @@ public:
     void syncAll();
 
     /// Copies the old app's settings and caches over ours (importLegacy) on a worker, then reloads the config;
-    /// imported() carries the summary line.
+    /// imported() carries the summary line. A live session takes up what was replaced: the output, EQ profiles and
+    /// settings, taste scores, the hi-res cover index and the artist aliases.
     void importFromLegacy();
     /// The same, only when this is the first launch (no config.json yet). Call before connectSaved().
     void importOnFirstLaunch();
@@ -173,6 +176,11 @@ private:
     void setBrainzStatus(std::optional<std::string> status);
     /// Runs on background_: the import, then the reloaded config handed to the UI thread.
     void runImport();
+    /// After an import, on the UI thread: the session reads again what the import replaced. `before` is the config
+    /// it replaced; `taste` the imported scores, read right after the copy so a save of the old ones can't win.
+    void reloadImported(const Config& before, std::optional<TasteSnapshot> taste);
+    /// What a config change means for the running output (shared with setConfig).
+    void applyOutput(const Config& before, const Config& now);
 
     void store(const Config& config);
 

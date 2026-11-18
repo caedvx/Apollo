@@ -14,6 +14,8 @@
 #include <unistd.h>
 #include <vector>
 
+#include "apollo/artists/artist_aliases_json.hpp"
+#include "apollo/services/config/atomic_file.hpp"
 #include "apollo/services/config/config_store.hpp"
 #include "apollo/services/runtime/app_services.hpp"
 #include "fake_http_server.hpp"
@@ -40,10 +42,16 @@ const std::string OK = R"({"subsonic-response":{"status":"ok","version":"1.16.1"
 const std::string STARRED =
     R"({"subsonic-response":{"status":"ok","version":"1.16.1","starred2":{"song":[)"
     R"({"id":"s1","title":"Loved","musicBrainzId":"rec-1"},{"id":"s2","title":"Untagged"}]}}})";
+const std::string ARTISTS =
+    R"({"subsonic-response":{"status":"ok","version":"1.16.1","artists":{"index":[{"name":"K","artist":[)"
+    R"({"id":"k","name":"Kanye West","albumCount":9},{"id":"y","name":"Ye","albumCount":1}]}]}}})";
 
-/// One server for Navidrome ("/rest/...") and ListenBrainz ("/1/..."); the token "good" is valid.
+/// One server for Navidrome ("/rest/..."), ListenBrainz ("/1/...") and MusicBrainz's artist search, which is always
+/// busy; the token "good" is valid.
 FakeResponse answer(const FakeRequest& request) {
     if (request.path.ends_with("getStarred2")) return {.body = STARRED};
+    if (request.path.ends_with("getArtists")) return {.body = ARTISTS};
+    if (request.path == "/ws/2/artist/") return {.status = 503};
     if (request.path == "/1/validate-token") {
         if (request.headers.contains("authorization") && request.headers.at("authorization") == "Token good") {
             return {.body = R"({"valid":true,"user_name":"lb-user"})"};
@@ -74,6 +82,7 @@ struct Fixture {
         o.legacy = legacy;
         o.musicBrainzUrl = server.url() + "/ws/2";
         o.listenBrainzUrl = server.url() + "/1";
+        o.artistSearchUrl = server.url() + "/ws/2/artist/";
         o.reserveOutput = [this](const Config&) {
             ++reservations;
             return OutputHold{};
@@ -274,4 +283,51 @@ TEST_CASE("on the first launch the import comes before the saved login", "[runti
     app.connectSaved();
     REQUIRE(waitFor([&] { return connected; }));
     CHECK(app.config().user == "legacy-user");
+}
+
+TEST_CASE("an import while signed in reloads what it replaced", "[runtime][settings]") {
+    Fixture f;
+    AppServices app(f.dirs, f.options());
+    logIn(app, f.server.url());
+    Session& session = *app.session();
+    REQUIRE(session.eq->profiles().empty());
+    REQUIRE(session.artists->aliases().members("y") == std::vector<std::string>{"y"});
+
+    // the old app's files: shared output, an EQ profile on by default, taste scores, a cover decision and the
+    // MusicBrainz answers that make Ye and Kanye West one artist.
+    Config legacy;
+    legacy.outputMode = OutputMode::Shared;
+    legacy.eqEnabled = true;
+    legacy.eqDefaultProfileId = "imported";
+    fs::create_directories(f.legacy.config);
+    saveConfig(f.legacy.config, legacy);
+    auto profile = apollo::EqProfile::parse("Filter 1: ON PK Fc 100 Hz Gain 2 dB Q 1", "From the old app");
+    REQUIRE(profile);
+    profile->id = "imported";
+    EqStore(f.legacy.config / EQ_DIR).save(*profile);
+    apollo::TasteSnapshot taste;
+    taste.entries["song-1"] = apollo::TasteEntry{.skip = 2, .updatedMs = 1};
+    writeFileAtomically(f.legacy.cache / TASTE_FILE, apollo::snapshotToJson(taste));
+    writeFileAtomically(f.legacy.cache / COVERS_DIR / "index.json", R"({"cover-1": "native"})");
+    writeFileAtomically(f.legacy.cache / ARTISTS_FILE,
+                        apollo::artistCacheToJson({{"Kanye West", {{"mb-ye", 100}}}, {"Ye", {{"mb-ye", 100}}}}));
+
+    QString summary;
+    QObject::connect(&app, &AppServices::imported, [&](const QString& s) { summary = s; });
+    app.importFromLegacy();
+    REQUIRE(waitFor([&] { return !summary.isEmpty(); }));
+    REQUIRE(app.session() == &session);
+
+    // Shared output: the player reopens it and the PipeWire checks run.
+    CHECK(app.config().outputMode == OutputMode::Shared);
+    REQUIRE(waitFor([&] { return !app.outputWarnings().empty(); }));
+    // EQ: the profile is listed, switched on and applied.
+    REQUIRE(session.eq->profiles().size() == 1);
+    CHECK(session.eq->enabled());
+    REQUIRE(session.eq->active());
+    CHECK(session.eq->active()->name == "From the old app");
+    // Taste, covers and artists come back from their workers.
+    REQUIRE(waitFor([&] { return session.taste->sync().state().entries().contains("song-1"); }));
+    REQUIRE(waitFor([&] { return session.art->status("cover-1") == "native"; }));
+    REQUIRE(waitFor([&] { return session.artists->aliases().members("y") == std::vector<std::string>{"k", "y"}; }));
 }

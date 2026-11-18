@@ -2,10 +2,13 @@
 // The Songs and Search pages inside the real shell, on a made-up library whose covers are files from
 // ~/.cache/apollo/covers (read only), for GPU captures.
 // Usage: apollo-demo-songs [--capture FILE] [--root songs|search] [--query TEXT] [--scroll PX] [--sort N] [--slow]
+//                          [--genre NAME] [--no-genres]
 //   --query  types TEXT into Search (after the page appears)
 //   --scroll scrolls the song list down by PX (past 40 the header steps aside)
 //   --sort   0 artist, 1 album, 2 year
 //   --slow   the library takes two seconds to load, to see the running count
+//   --genre  picks that genre chip
+//   --no-genres  the server lists no genres, so there are no chips
 #include <QDir>
 #include <QGuiApplication>
 #include <QHash>
@@ -16,7 +19,9 @@
 #include <QSet>
 #include <QThread>
 #include <QTimer>
+#include <algorithm>
 #include <clocale>
+#include <functional>
 
 #include "apollo/api/subsonic_api.hpp"
 #include "apollo/services/api/player_actions.hpp"
@@ -82,6 +87,8 @@ private:
 
 const char* const ARTISTS[] = {"Arctic Monkeys", "Beach House", "The Beatles", "Big Thief", "Bon Iver", "Cocteau Twins",
                                "Daft Punk", "Fleetwood Mac", "Frank Ocean", "Kate Bush", "Radiohead", "Slowdive"};
+const char* const GENRES[] = {"Indie Rock", "Dream Pop", "Rock", "Electronic", "Folk", "R&B", "Shoegaze", "Art Pop",
+                               "Alternative", "Soul", "Synth-pop", "Post-rock", "Ambient", "Jazz"};
 const char* const WORDS[] = {"Midnight", "Glass",  "Orbit",  "Static", "Velvet", "Hollow", "Neon",  "Paper",
                              "Silver",   "Echoes", "Summer", "Atlas",  "Ghost",  "Signal", "Ember", "Tide"};
 
@@ -98,6 +105,7 @@ public:
     std::vector<Album> albums;
     std::vector<Artist> artists;
     bool slow = false;
+    bool genres = true;
 
     explicit DemoApi(const QStringList& covers) {
         for (int a = 0; a < 12; ++a) {
@@ -116,7 +124,8 @@ public:
                                        .title = words(i * 13 + t, 1 + t % 3), .artist = album.artist,
                                        .artistId = album.artistId, .album = album.name, .albumId = album.id,
                                        .coverArt = album.coverArt, .durationSec = 120 + (i * 31 + t * 17) % 240,
-                                       .track = t, .discNumber = 1, .starred = (i + t) % 11 == 0, .year = album.year});
+                                       .track = t, .discNumber = 1, .starred = (i + t) % 11 == 0,
+                                       .genre = GENRES[(i * 3 + t / 6) % 14], .year = album.year});
             }
         }
     }
@@ -146,6 +155,29 @@ public:
     void scrobble(const std::string&, bool, std::optional<std::int64_t>) override {}
     std::string streamUrl(const std::string&) override { return ""; }
     std::string coverArtUrl(const std::string& id, std::optional<int>) override { return id; }
+    std::vector<Genre> getGenres() override {
+        if (!genres) throw ApiError{"no genres"};
+        std::vector<Genre> out;
+        for (const char* name : GENRES) {
+            Genre g{.name = name};
+            for (const Song& s : library) g.songCount += s.genre == g.name ? 1 : 0;
+            out.push_back(g);
+        }
+        std::ranges::stable_sort(out, std::greater{}, &Genre::songCount);
+        return out;
+    }
+    std::vector<Song> getSongsByGenre(const std::string& genre, int count, int offset) override {
+        if (slow) QThread::msleep(400);
+        std::vector<Song> matching;
+        for (const Song& s : library) {
+            if (s.genre == genre) matching.push_back(s);
+        }
+        std::vector<Song> page;
+        for (int i = offset; i < std::min(static_cast<int>(matching.size()), offset + count); ++i) {
+            page.push_back(matching[static_cast<size_t>(i)]);
+        }
+        return page;
+    }
     std::vector<Song> searchSongs(const std::string&, int size, int offset) override {
         if (slow) QThread::msleep(400);
         std::vector<Song> page;
@@ -176,6 +208,7 @@ int main(int argc, char** argv) {
 
     DemoApi api(covers);
     api.slow = args.contains(QStringLiteral("--slow"));
+    api.genres = !args.contains(QStringLiteral("--no-genres"));
     services::Executor work(2);
     LibraryData library(api, work);
     FakePlayer player;
@@ -215,10 +248,12 @@ int main(int argc, char** argv) {
     }
     const int sort = value("--sort").toInt();
     const double scroll = value("--scroll").toDouble();
-    QTimer::singleShot(500, &shell, [&shell, sort, scroll] {
+    const QString genre = value("--genre");
+    QTimer::singleShot(500, &shell, [&shell, sort, scroll, genre] {
         auto* page = shell.findChild<SongsPage*>();
         if (!page) return;
         page->setSort(static_cast<SongSort>(sort));
+        page->setGenre(genre);
         if (scroll > 0) page->list()->scrollTo(scroll);
     });
 

@@ -16,10 +16,11 @@ struct PageEnv;
 class RunList;
 class SongsHeader;
 
-/// Every song in the library (port of SongsPage SongsScreen). Loads the whole library with a running count,
-/// sorts it by artist, album or year, and lists it album by album: each album is a glass card with its jewel case
-/// (click plays the album) beside its tracks (click plays the whole list from that song). The header (title, count,
-/// sort, Shuffle all) sits on the shell's glass and gets out of the way once the list is scrolled.
+/// Every song in the library (port of SongsPage SongsScreen). Loads the whole library, or one genre's songs, with
+/// a running count, sorts it by artist, album or year, and lists it album by album: each album is a glass card with
+/// its jewel case (click plays the album) beside its tracks (click plays the whole list from that song). The header
+/// (title, count, sort, Shuffle all, and the genre chips once the server has listed its genres) sits on the shell's
+/// glass and gets out of the way once the list is scrolled.
 class SongsPage : public Page {
     Q_OBJECT
 
@@ -31,6 +32,10 @@ public:
 
     void setSort(SongSort sort);
     SongSort sort() const { return sort_; }
+    /// Shows only this genre's songs; empty for every song.
+    void setGenre(const QString& genre);
+    const QString& genre() const { return genre_; }
+    const std::vector<Genre>& genres() const { return genres_; }
     /// The songs in play order and the album runs shown (tests).
     const SongsArrangement& arrangement() const { return arranged_; }
     RunList* list() const { return list_; }
@@ -56,6 +61,8 @@ private:
     std::vector<Song> songs_;
     SongsArrangement arranged_;
     SongSort sort_ = SongSort::Artist;
+    std::vector<Genre> genres_;
+    QString genre_;
     int loaded_ = 0;
     bool done_ = false;
     bool failed_ = false;
