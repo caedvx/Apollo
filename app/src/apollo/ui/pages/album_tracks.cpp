@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "apollo/ui/pages/album_tracks.hpp"
 
+#include <QFontMetricsF>
 #include <QStringList>
+#include <QTextLayout>
 #include <set>
 
 #include "apollo/ui/library/widgets.hpp"
@@ -38,10 +40,37 @@ QString songCount(int count) {
 QString facts(const AlbumWithSongs& album) {
     QStringList parts;
     if (album.album.year) parts << QString::number(*album.album.year);
-    if (album.album.genre && !album.album.genre->empty()) parts << QString::fromStdString(*album.album.genre);
     parts << songCount(static_cast<int>(album.songs.size()));
     parts << formatDuration(totalSeconds(album.songs));
     return parts.join(QStringLiteral(" · "));
+}
+
+QString tileDetail(const Song& song, const std::optional<std::string>& albumArtist) {
+    QStringList parts;
+    if (song.durationSec) parts << formatDuration(*song.durationSec);
+    if (song.artist && song.artist != albumArtist) parts << QString::fromStdString(*song.artist);
+    return parts.join(QStringLiteral(" · "));
+}
+
+QStringList wrap(const QString& text, const QFont& font, double width, int maxLines) {
+    if (width <= 0 || maxLines <= 1) {
+        return {width > 0 ? QFontMetricsF(font).elidedText(text, Qt::ElideRight, width) : text};
+    }
+    QStringList lines;
+    QTextLayout layout(text, font);
+    layout.beginLayout();
+    for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
+        line.setLineWidth(width);
+        if (lines.size() == maxLines - 1) {
+            // The last line we may use takes everything left, cut short if it doesn't fit.
+            const QString rest = text.mid(line.textStart()).trimmed();
+            lines << QFontMetricsF(font).elidedText(rest, Qt::ElideRight, width);
+            break;
+        }
+        lines << text.mid(line.textStart(), line.textLength()).trimmed();
+    }
+    layout.endLayout();
+    return lines;
 }
 
 QString format(const std::vector<Song>& songs) {

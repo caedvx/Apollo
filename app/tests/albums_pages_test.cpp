@@ -18,6 +18,7 @@
 #include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/library/widgets.hpp"
 #include "apollo/ui/pages/album_page.hpp"
+#include "apollo/ui/pages/album_parts.hpp"
 #include "apollo/ui/pages/album_tracks.hpp"
 #include "apollo/ui/pages/home_page.hpp"
 #include "apollo/ui/pages/home_sort.hpp"
@@ -148,7 +149,7 @@ TEST_CASE("album tracks: disc headings only on multi-disc albums, totals and fac
 
     CHECK(album_tracks::totalSeconds(songs) == 661);
     const AlbumWithSongs album{{.id = "al1", .name = "Double", .year = 1999, .genre = "Rock"}, songs};
-    CHECK(album_tracks::facts(album) == "1999 · Rock · 4 songs · 11:01");
+    CHECK(album_tracks::facts(album) == "1999 · 4 songs · 11:01");
     CHECK(album_tracks::songCount(1) == "1 song");
 
     std::vector<Song> flac = songs;
@@ -162,22 +163,22 @@ TEST_CASE("album tracks: disc headings only on multi-disc albums, totals and fac
     CHECK(album_tracks::format({}).isEmpty());
 }
 
-TEST_CASE("album page: rows play the album from that song; Play, Shuffle and Mix", "[albums]") {
+TEST_CASE("album page: tiles play the album from that song; Play, Shuffle and Mix", "[albums]") {
     Rig rig;
     AlbumPage page(rig.env, QStringLiteral("al1"), &rig.root);
     page.setSize(QSizeF(1000, 800));
     REQUIRE(waitFor([&] { return page.state() == AlbumPage::State::Ready; }));
     page.relayout();
 
-    REQUIRE(page.rows().size() == 4);
+    REQUIRE(page.tiles().size() == 4);
     REQUIRE(page.discHeadings().size() == 2);
     CHECK(page.discHeadings()[0]->text() == "Disc 1");
     CHECK(page.discHeadings()[1]->text() == "Disc 2");
     // Disc 2's heading sits between the second and third rows.
-    CHECK(page.discHeadings()[1]->y() > page.rows()[1]->y());
-    CHECK(page.discHeadings()[1]->y() < page.rows()[2]->y());
+    CHECK(page.discHeadings()[1]->y() > page.tiles()[1]->y());
+    CHECK(page.discHeadings()[1]->y() < page.tiles()[2]->y());
 
-    emit page.rows()[2]->clicked();
+    emit page.tiles()[2]->clicked();
     REQUIRE(rig.player.queues.size() == 1);
     CHECK(rig.player.queues[0] == doubleAlbum());
     CHECK(rig.player.starts[0] == 2);
@@ -205,7 +206,7 @@ TEST_CASE("album page: rows play the album from that song; Play, Shuffle and Mix
     CHECK(rig.opened[0] == Dest{Dest::Kind::Artist, QStringLiteral("ar9")});
 }
 
-TEST_CASE("album page: the playing song's row is lit and follows the player", "[albums]") {
+TEST_CASE("album page: the playing song's tile is lit and follows the player", "[albums]") {
     Rig rig;
     rig.player.s.queue = doubleAlbum();
     rig.player.s.index = 1;
@@ -227,7 +228,7 @@ TEST_CASE("album page: a failed load says so, in the old app's words", "[albums]
     REQUIRE(waitFor([&] { return page.state() == AlbumPage::State::Failed; }));
     CHECK(page.errorText()->isVisible());
     CHECK(page.errorText()->text() == "Couldn't load this: server down");
-    CHECK(page.rows().empty());
+    CHECK(page.tiles().empty());
 }
 
 TEST_CASE("home sorts: labels, server types and orders", "[albums]") {
