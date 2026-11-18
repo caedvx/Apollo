@@ -14,6 +14,19 @@ add_library(apollo_httplib INTERFACE)
 target_include_directories(apollo_httplib SYSTEM INTERFACE ${httplib_SOURCE_DIR})
 target_link_libraries(apollo_httplib INTERFACE Threads::Threads)
 
+# pocketfft (the C++ header-only branch) does the FFTs of the vocal separator's spectrograms; pinned like httplib.
+FetchContent_Declare(pocketfft
+  URL https://github.com/mreineck/pocketfft/archive/4d865cba24359b05b37da4e75aee24498c3b78e7.tar.gz
+  URL_HASH SHA256=db236e44b1020dd0b415e5040ce10d8be604fefb7ce83ec0b32bc0f78975aa2f
+  SOURCE_SUBDIR header-only)
+FetchContent_MakeAvailable(pocketfft)
+add_library(apollo_pocketfft INTERFACE)
+target_include_directories(apollo_pocketfft SYSTEM INTERFACE ${pocketfft_SOURCE_DIR})
+# One transform at a time is enough here, and it keeps pocketfft from starting its own thread pool.
+target_compile_definitions(apollo_pocketfft INTERFACE POCKETFFT_NO_MULTITHREADING)
+
+pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavformat libavcodec libswresample libavutil)
+
 file(GLOB aligner_sources CONFIGURE_DEPENDS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/apollo/aligner/*.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/apollo/aligner/*.hpp)
@@ -22,7 +35,7 @@ target_include_directories(apollo_aligner PUBLIC src)
 target_link_libraries(apollo_aligner
   PUBLIC apollo_core apollo_services_exec apollo_services_net apollo_services_config apollo_services_lyrics
          apollo_services_subsonic Qt6::Core
-  PRIVATE apollo_services_output apollo_httplib)
+  PRIVATE apollo_services_output apollo_httplib apollo_pocketfft PkgConfig::FFMPEG)
 
 add_executable(apollo-aligner tools/aligner_main.cpp)
 target_link_libraries(apollo-aligner PRIVATE apollo_aligner)
