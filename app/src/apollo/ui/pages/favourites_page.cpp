@@ -6,10 +6,11 @@
 #include "apollo/ui/library/context_menu.hpp"
 #include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/library/widgets.hpp"
-#include "apollo/ui/pages/favourites_artist_card.hpp"
+#include "apollo/ui/pages/artist_case_tile.hpp"
+#include "apollo/ui/pages/artists_page.hpp"
+#include "apollo/ui/pages/collection_song_tile.hpp"
 #include "apollo/ui/pages/playlist_parts.hpp"
 #include "apollo/ui/scene/virtual_grid.hpp"
-#include "apollo/ui/scene/virtual_list.hpp"
 #include "apollo/ui/shell/page_env.hpp"
 
 namespace apollo::ui {
@@ -17,10 +18,11 @@ namespace apollo::ui {
 namespace {
 
 // CollectionPages FavouritesScreen. Songs and artists: 16 at the sides, chromeTop + 4 above; albums: 28 at the
-// sides, chromeTop + 8 above; all end 40 + chromeBottom from the bottom. Album and artist tiles at least 176 wide,
-// albums 20 apart across and 24 down, artists 12 both ways. The tabs keep 12 from the buttons after them, which sit
-// 10 apart.
+// sides, chromeTop + 8 above; all end 40 + chromeBottom from the bottom. Song tiles at least 300 wide and 10 apart
+// both ways; album and artist tiles at least 176 wide, albums 20 apart across and 24 down, artists 12 both ways. The
+// tabs keep 12 from the buttons after them, which sit 10 apart.
 constexpr double SIDE = 16;
+constexpr double SONG_GAP = 10;
 constexpr double ALBUM_SIDE = 28;
 constexpr double TOP_EXTRA = 4;
 constexpr double ALBUM_TOP_EXTRA = 8;
@@ -40,62 +42,61 @@ FavouritesPage::FavouritesPage(PageEnv& env, QQuickItem* parent) : Page(parent),
     content_ = new QQuickItem(this);
     content_->setVisible(false);
 
-    songs_ = new VirtualList(content_);
+    songs_ = new VirtualGrid(content_);
     songs_->setGutter(SIDE);
-    songs_->setRowHeight(SongRow::heightFor(true));
+    songs_->setMinTileWidth(SongTile::MIN_WIDTH);
+    songs_->setGaps(SONG_GAP, SONG_GAP);
+    songs_->setTileHeight(&SongTile::heightFor);
     songs_->setDelegate(
         [this](QQuickItem* parent) {
-            auto* row = new SongRow(env_.ui, parent);
-            row->setShowAlbum(true);
-            connect(row, &Pressable::clicked, this, [this, row] {
-                if (starred_) playSongs(env_, starred_->songs, row->property("index").toInt());
+            auto* tile = new SongTile(env_.ui, parent);
+            connect(tile, &Pressable::clicked, this, [this, tile] {
+                if (starred_) playSongs(env_, starred_->songs, tile->property("index").toInt());
             });
-            connect(row, &ContextPressable::contextRequested, this, [this, row](QPointF at) {
-                ContextMenu::open(env_.ui, row, at, menus::forSong(env_, row->song(), row));
+            connect(tile, &ContextPressable::contextRequested, this, [this, tile](QPointF at) {
+                ContextMenu::open(env_.ui, tile, at, menus::forSong(env_, tile->song(), tile));
             });
-            // the old app's favourite song tiles have a heart but no stars.
-            row->setRatable(false);
-            followMarks(env_, row);
-            return row;
+            followMarks(env_, tile);
+            return tile;
         },
         [this](QQuickItem* item, int index) {
-            auto* row = static_cast<SongRow*>(item);
+            auto* tile = static_cast<SongTile*>(item);
             const Song& song = starred_->songs[static_cast<size_t>(index)];
-            row->setProperty("index", index);
-            row->setSong(song, index + 1);
-            showMarks(env_, row);
-            row->setPlaying(!playing_.empty() && song.id == playing_);
+            tile->setProperty("index", index);
+            tile->setSong(song, index + 1);
+            showMarks(env_, tile);
+            tile->setPlaying(!playing_.empty() && song.id == playing_);
         });
 
     albums_ = new VirtualGrid(content_);
     albums_->setGutter(ALBUM_SIDE);
     albums_->setMinTileWidth(MIN_TILE);
     albums_->setGaps(ALBUM_GAP_X, ALBUM_GAP_Y);
-    albums_->setTileHeight(&AlbumTile::heightFor);
+    albums_->setTileHeight(&AlbumCaseTile::heightFor);
     albums_->setDelegate(
         [this](QQuickItem* parent) {
-            auto* tile = new AlbumTile(env_.ui, parent);
+            auto* tile = new AlbumCaseTile(env_.ui, parent);
             connect(tile, &Pressable::clicked, this, [this, tile] {
                 env_.open(Dest{Dest::Kind::Album, qs(tile->album().id)});
             });
-            connect(tile, &AlbumTile::playClicked, this, [this, tile] { playAlbum(env_, tile->album().id); });
+            connect(tile, &AlbumCaseTile::playClicked, this, [this, tile] { playAlbum(env_, tile->album().id); });
             connect(tile, &ContextPressable::contextRequested, this, [this, tile](QPointF at) {
                 ContextMenu::open(env_.ui, tile, at, menus::forAlbum(env_, tile->album(), tile));
             });
             return tile;
         },
         [this](QQuickItem* item, int index) {
-            static_cast<AlbumTile*>(item)->setAlbum(starred_->albums[static_cast<size_t>(index)]);
+            static_cast<AlbumCaseTile*>(item)->setAlbum(starred_->albums[static_cast<size_t>(index)]);
         });
 
     artists_ = new VirtualGrid(content_);
     artists_->setGutter(SIDE);
     artists_->setMinTileWidth(MIN_TILE);
     artists_->setGaps(ARTIST_GAP, ARTIST_GAP);
-    artists_->setTileHeight(&FavouriteArtistCard::heightFor);
+    artists_->setTileHeight(&ArtistCard::heightFor);
     artists_->setDelegate(
         [this](QQuickItem* parent) {
-            auto* card = new FavouriteArtistCard(env_.ui, parent);
+            auto* card = new ArtistCard(env_.ui, parent);
             connect(card, &Pressable::clicked, this, [this, card] {
                 env_.open(Dest{Dest::Kind::Artist, qs(card->artist().id)});
             });
@@ -105,7 +106,7 @@ FavouritesPage::FavouritesPage(PageEnv& env, QQuickItem* parent) : Page(parent),
             return card;
         },
         [this](QQuickItem* item, int index) {
-            static_cast<FavouriteArtistCard*>(item)->setArtist(starred_->artists[static_cast<size_t>(index)]);
+            static_cast<ArtistCard*>(item)->setArtist(starred_->artists[static_cast<size_t>(index)]);
         });
 
     note_ = new PageNote(this);

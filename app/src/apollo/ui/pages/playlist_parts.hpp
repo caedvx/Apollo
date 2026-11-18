@@ -11,10 +11,14 @@
 
 namespace apollo::ui {
 
+namespace cd {
+class JewelCase;
+}
+
 struct PageEnv;
 struct UiContext;
+class Glass;
 class Page;
-class RoundedRect;
 class Text;
 class Tween;
 
@@ -82,8 +86,13 @@ void fadeIn(QQuickItem* content, Tween*& tween);
 /// "12 songs · 48:31" (CollectionPages: count and the summed length).
 QString songsAndLength(int count, int seconds);
 
-/// A playlist in the Playlists grid: a flat card (22 px corners) with the playlist's cover, its name and
-/// "N songs · length" under it. clicked() opens it; right click asks for the playlist menu.
+/// A playlist dressed as a CD (CollectionPages Playlist.asCase): its cover in a case, its owner where an album's
+/// artist would be, like a burned mix.
+Album playlistCase(const Playlist& playlist);
+
+/// A playlist in the Playlists grid (CollectionPages PlaylistsScreen): a glass card (22 px corners) holding the
+/// playlist as a jewel case facing you, its name and "N songs · length" under it. clicked() opens it; right click
+/// asks for the playlist menu.
 class PlaylistCard : public ContextPressable {
     Q_OBJECT
 
@@ -92,6 +101,7 @@ public:
 
     void setPlaylist(const Playlist& playlist);
     const Playlist& playlist() const { return playlist_; }
+    cd::JewelCase* jewelCase() const { return case_; }
 
     /// Height of a card `width` wide, for VirtualGrid::setTileHeight.
     static double heightFor(double width);
@@ -103,8 +113,8 @@ private:
     void layout();
 
     Playlist playlist_;
-    RoundedRect* card_;
-    CoverImage* cover_;
+    Glass* glass_;
+    cd::JewelCase* case_;
     Text* name_;
     Text* detail_;
 };

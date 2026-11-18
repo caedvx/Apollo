@@ -22,6 +22,7 @@
 #include "apollo/ui/pages/search_page.hpp"
 #include "apollo/ui/pages/songs_order.hpp"
 #include "apollo/ui/pages/songs_page.hpp"
+#include "apollo/ui/pages/songs_runs.hpp"
 #include "apollo/ui/scene/virtual_list.hpp"
 #include "apollo/ui/shell/page_env.hpp"
 #include "apollo/ui/theme/glass_prefs.hpp"
@@ -169,11 +170,7 @@ TEST_CASE("songs sort by artist, then each album keeps its songs together in tra
     // Artist, case-insensitive: alpha/First (a1, a2), Alpha/Mix (m1, then m2 pulled up from Zed), Beta/Second (disc 0
     // first).
     CHECK(ids(by.ordered) == std::vector<std::string>{"a1", "a2", "m1", "m2", "b2", "b1"});
-    REQUIRE(by.lines.size() == 6 + 3);
-    CHECK(by.lines[0] == SongsLine{.heading = true, .song = 0, .runStart = 0, .runSize = 2});
-    CHECK(by.lines[1] == SongsLine{.heading = false, .song = 0, .runStart = 0, .runSize = 2});
-    CHECK(by.lines[3] == SongsLine{.heading = true, .song = 2, .runStart = 2, .runSize = 2});
-    CHECK(by.lines[6] == SongsLine{.heading = true, .song = 4, .runStart = 4, .runSize = 2});
+    CHECK(by.runs == std::vector<SongsRun>{{.start = 0, .size = 2}, {.start = 2, .size = 2}, {.start = 4, .size = 2}});
 
     // Album order: First, Mix, Second.
     CHECK(ids(arrangeSongs(songs, SongSort::Album).ordered) == std::vector<std::string>{"a1", "a2", "m1", "m2", "b2", "b1"});
@@ -181,10 +178,10 @@ TEST_CASE("songs sort by artist, then each album keeps its songs together in tra
     std::vector<Song> years{song("o", "A", "Old", 1, 1970), song("n", "B", "New", 1, 2020), song("u", "C", "None", 1, 0)};
     years[2].year.reset();
     CHECK(ids(arrangeSongs(years, SongSort::Year).ordered) == std::vector<std::string>{"n", "o", "u"});
-    CHECK(arrangeSongs({}, SongSort::Artist).lines.empty());
+    CHECK(arrangeSongs({}, SongSort::Artist).runs.empty());
 }
 
-TEST_CASE("the songs page loads the library, plays the list from a song, an album from its heading", "[songs]") {
+TEST_CASE("the songs page loads the library, plays the list from a song, an album from its case", "[songs]") {
     Env e;
     for (int i = 0; i < 1200; ++i) {
         e.api.library.push_back(song("s" + std::to_string(i), "Artist " + std::to_string(i / 100),
@@ -197,16 +194,17 @@ TEST_CASE("the songs page loads the library, plays the list from a song, an albu
     CHECK(page.subtitle().endsWith(QStringLiteral("…")));
     REQUIRE(waitFor([&] { return page.arrangement().ordered.size() == 1200; }));
     CHECK(page.subtitle() == QStringLiteral("1200 songs"));
-    CHECK(page.arrangement().lines.size() == 1200 + 120);
+    CHECK(page.arrangement().runs.size() == 120);
+    CHECK(page.list()->count() == 120);
     // Room for the chrome and the header above the first row.
     CHECK(page.list()->paddingTop() > 60);
     CHECK(page.list()->paddingBottom() == 40 + 80);
 
     page.list()->relayout();
-    // Line 0 heads Album 0; line 3 is its third song.
+    // Card 0 holds Album 0: its case, then its songs.
     auto* heading = page.findChild<QQuickItem*>(QStringLiteral("run:al-Album 0"));
     REQUIRE(heading);
-    auto* row = page.findChild<SongRow*>(QStringLiteral("song:s2"));
+    auto* row = page.findChild<RunTrack*>(QStringLiteral("song:s2"));
     REQUIRE(row);
     CHECK(row->isVisible());
 

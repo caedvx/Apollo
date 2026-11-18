@@ -6,21 +6,26 @@
 #include <string>
 
 #include "apollo/model/models.hpp"
+#include "apollo/ui/scene/virtual_grid.hpp"
 #include "apollo/ui/shell/pages.hpp"
 
 namespace apollo::ui {
 
 struct PageEnv;
-class CoverImage;
+class ClampedText;
 class PageNote;
 class PillButton;
 class Text;
 class Tween;
-class VirtualList;
 
-/// One playlist laid out like an album spread (CollectionPages PlaylistPage): its cover, name, song count and
-/// length with Play, Shuffle, Rename and Delete hold the left; its songs are rows on the right. A row plays the
-/// playlist from there; its menu also moves it up or down or takes it out. Edits show at once and are saved after.
+namespace cd {
+class JewelCase;
+}
+
+/// One playlist laid out like an album spread (CollectionPages PlaylistPage): the playlist as a jewel case, its
+/// name, song count and length with Play, Shuffle, Rename and Delete hold the left; its songs are glass tiles in a grid
+/// on the right. A tile plays the playlist from there; its menu also moves it up or down or takes it out. Edits show
+/// at once and are saved after.
 class PlaylistPage : public Page {
     Q_OBJECT
 
@@ -31,7 +36,8 @@ public:
 
     // For tests.
     const std::optional<PlaylistWithSongs>& playlist() const { return playlist_; }
-    VirtualList* list() const { return list_; }
+    VirtualGrid* list() const { return list_; }
+    cd::JewelCase* jewelCase() const { return case_; }
     PillButton* playButton() const { return play_; }
     PillButton* shuffleButton() const { return shuffle_; }
     PillButton* renameButton() const { return rename_; }
@@ -63,14 +69,14 @@ private:
 
     QQuickItem* content_;
     QQuickItem* side_;
-    CoverImage* cover_;
-    Text* name_;
+    cd::JewelCase* case_;
+    ClampedText* name_;
     Text* facts_;
     PillButton* play_;
     PillButton* shuffle_;
     PillButton* rename_;
     PillButton* delete_;
-    VirtualList* list_;
+    VirtualGrid* list_;
     PageNote* note_;
     Tween* reveal_ = nullptr;
 };

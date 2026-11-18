@@ -19,14 +19,15 @@
 #include "apollo/ui/glass/backdrop.hpp"
 #include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/library/widgets.hpp"
-#include "apollo/ui/pages/favourites_artist_card.hpp"
+#include "apollo/ui/pages/artist_case_tile.hpp"
+#include "apollo/ui/pages/artists_page.hpp"
+#include "apollo/ui/pages/collection_song_tile.hpp"
 #include "apollo/ui/pages/favourites_page.hpp"
 #include "apollo/ui/pages/playlist_page.hpp"
 #include "apollo/ui/pages/playlist_parts.hpp"
 #include "apollo/ui/pages/playlists_page.hpp"
 #include "apollo/ui/scene/text.hpp"
 #include "apollo/ui/scene/virtual_grid.hpp"
-#include "apollo/ui/scene/virtual_list.hpp"
 #include "apollo/ui/shell/page_env.hpp"
 #include "apollo/ui/shell/page_registry.hpp"
 #include "apollo/ui/theme/glass_prefs.hpp"
@@ -196,7 +197,7 @@ TEST_CASE("playlists page: error and empty notes", "[collections]") {
     CHECK_FALSE(empty.grid()->isVisible());
 }
 
-TEST_CASE("playlist page: Play, Shuffle and a row play the playlist", "[collections]") {
+TEST_CASE("playlist page: Play, Shuffle and a tile play the playlist", "[collections]") {
     Fixture f;
     f.player.s.queue = {song("s2")};
     f.player.s.index = 0;
@@ -220,10 +221,10 @@ TEST_CASE("playlist page: Play, Shuffle and a row play the playlist", "[collecti
     CHECK(shuffled == original);
     CHECK(f.player.plays[1].index == 0);
 
-    auto* row = itemAt<SongRow>(page.list(), 3);
-    REQUIRE(row);
-    CHECK(row->song().id == "s3");
-    emit row->clicked();
+    auto* tile = itemAt<SongTile>(page.list(), 3);
+    REQUIRE(tile);
+    CHECK(tile->song().id == "s3");
+    emit tile->clicked();
     REQUIRE(f.player.plays.size() == 3);
     CHECK(ids(f.player.plays[2].songs) == ids(f.api.tracks));
     CHECK(f.player.plays[2].index == 3);
@@ -237,16 +238,7 @@ TEST_CASE("playlist page marks the playing song and follows the player", "[colle
     page.setSize(QSizeF(1200, 800));
     REQUIRE(waitFor([&] { return page.playlist().has_value(); }));
 
-    // A playing row hides its number (the playing mark stands in its place).
-    auto playing = [&](int index) {
-        auto* row = itemAt<SongRow>(page.list(), index);
-        for (QQuickItem* child : row->childItems()) {
-            if (auto* text = qobject_cast<Text*>(child); text && text->text() == QString::number(index + 1)) {
-                return !text->isVisible();
-            }
-        }
-        return false;
-    };
+    auto playing = [&](int index) { return itemAt<SongTile>(page.list(), index)->playing(); };
     CHECK(playing(2));
     CHECK_FALSE(playing(1));
 
@@ -273,9 +265,9 @@ TEST_CASE("favourites: songs play the favourites from there; albums and artists 
     CHECK(page.songs()->isVisible());
     CHECK_FALSE(page.albums()->isVisible());
 
-    auto* row = itemAt<SongRow>(page.songs(), 2);
-    REQUIRE(row);
-    emit row->clicked();
+    auto* tile = itemAt<SongTile>(page.songs(), 2);
+    REQUIRE(tile);
+    emit tile->clicked();
     REQUIRE(f.player.plays.size() == 1);
     CHECK(ids(f.player.plays[0].songs) == ids(f.api.starredItems.songs));
     CHECK(f.player.plays[0].index == 2);
@@ -288,14 +280,14 @@ TEST_CASE("favourites: songs play the favourites from there; albums and artists 
     CHECK(page.albums()->isVisible());
     CHECK_FALSE(page.songs()->isVisible());
     CHECK_FALSE(page.playAllButton()->isVisible());  // Play all and Shuffle belong to the Songs tab
-    auto* tile = itemAt<AlbumTile>(page.albums(), 1);
-    REQUIRE(tile);
-    emit tile->clicked();
+    auto* album = itemAt<AlbumCaseTile>(page.albums(), 1);
+    REQUIRE(album);
+    emit album->clicked();
     REQUIRE(f.opened.size() == 1);
     CHECK(f.opened[0] == Dest{Dest::Kind::Album, QStringLiteral("al2")});
 
     page.setTab(FavouritesPage::Tab::Artists);
-    auto* card = itemAt<FavouriteArtistCard>(page.artists(), 0);
+    auto* card = itemAt<ArtistCard>(page.artists(), 0);
     REQUIRE(card);
     emit card->clicked();
     REQUIRE(f.opened.size() == 2);

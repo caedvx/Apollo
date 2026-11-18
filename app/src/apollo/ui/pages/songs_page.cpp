@@ -6,12 +6,9 @@
 
 #include "apollo/services/api/player_actions.hpp"
 #include "apollo/ui/controls/controls.hpp"
-#include "apollo/ui/controls/hover_background.hpp"
-#include "apollo/ui/library/context_menu.hpp"
 #include "apollo/ui/library/library_data.hpp"
-#include "apollo/ui/library/widgets.hpp"
+#include "apollo/ui/pages/songs_runs.hpp"
 #include "apollo/ui/scene/text.hpp"
-#include "apollo/ui/scene/virtual_list.hpp"
 #include "apollo/ui/shell/app_shell.hpp"
 #include "apollo/ui/shell/page_env.hpp"
 #include "apollo/ui/theme/theme.hpp"
@@ -21,8 +18,9 @@ namespace apollo::ui {
 namespace {
 
 // SongsPage numbers.
-constexpr double CARD_MAX = 1100;  // widest the list gets
+constexpr double CARD_MAX = 1100;  // widest an album's card gets
 constexpr double SIDE = 16;
+constexpr double RUN_GAP = 16;  // between two albums' cards
 constexpr double TOP_GAP = 4;
 constexpr double BOTTOM_GAP = 40;
 constexpr double HIDE_AFTER = 40;  // scrolled this far, the header goes
@@ -32,14 +30,6 @@ constexpr double TITLE_SIZE = 30;
 constexpr double SUBTITLE_TOP = 2;
 constexpr double SORT_END = 12;
 constexpr double BUTTON_GAP = 10;
-// The album heading row (a flat stand-in for the old app's glass card per album).
-constexpr double HEADING_PAD_X = 12;
-constexpr double HEADING_THUMB = 40;
-constexpr double HEADING_THUMB_RADIUS = 6;
-constexpr double HEADING_TEXT_GAP = 12;
-constexpr double HEADING_RADIUS = 12;
-
-QString qs(const std::string& text) { return QString::fromStdString(text); }
 
 QFont titleFont() {
     QFont font = type::display();
@@ -47,77 +37,6 @@ QFont titleFont() {
     font.setLetterSpacing(QFont::AbsoluteSpacing, -0.025 * TITLE_SIZE);
     return font;
 }
-
-/// The album a run of songs comes from, as far as its first song tells.
-Album albumOf(const Song& first, int songCount) {
-    return Album{.id = first.albumId.value_or(first.id), .name = first.album.value_or(first.title), .artist = first.artist,
-                 .artistId = first.artistId, .coverArt = first.coverArt, .year = first.year, .songCount = songCount};
-}
-
-/// An album's heading above its songs: cover thumb, album title, "artist · year". Click plays the album.
-class RunHeading : public ContextPressable {
-public:
-    RunHeading(UiContext& ui, QQuickItem* parent) : ContextPressable(parent) {
-        new HoverBackground(this, HEADING_RADIUS);
-        cover_ = new CoverImage(ui.covers, this);
-        cover_->setRadius(HEADING_THUMB_RADIUS);
-        cover_->setSize(QSizeF(HEADING_THUMB, HEADING_THUMB));
-        title_ = new Text(QString(), type::section(), colors::OnBg, this);
-        detail_ = new Text(QString(), type::detail(), colors::OnBgMuted, this);
-    }
-
-    void setRun(const Song& first) {
-        cover_->setCover(first.coverArt ? qs(*first.coverArt) : QString());
-        title_->setText(qs(first.album.value_or(std::string())));
-        QStringList parts;
-        if (first.artist && !first.artist->empty()) parts << qs(*first.artist);
-        if (first.year) parts << QString::number(*first.year);
-        detail_->setText(parts.join(QStringLiteral(" · ")));
-        layout();
-    }
-
-protected:
-    void geometryChange(const QRectF& next, const QRectF& previous) override {
-        ContextPressable::geometryChange(next, previous);
-        if (next.size() != previous.size()) layout();
-    }
-
-private:
-    void layout() {
-        const double mid = height() / 2;
-        cover_->setPosition(QPointF(HEADING_PAD_X, mid - HEADING_THUMB / 2));
-        const double x = HEADING_PAD_X + HEADING_THUMB + HEADING_TEXT_GAP;
-        const double textW = std::max(0.0, width() - x - HEADING_PAD_X);
-        const double textH = title_->implicitHeight() + detail_->implicitHeight();
-        title_->setPosition(QPointF(x, mid - textH / 2));
-        title_->setWidth(std::min(textW, title_->implicitWidth()));
-        detail_->setPosition(QPointF(x, mid - textH / 2 + title_->implicitHeight()));
-        detail_->setWidth(std::min(textW, detail_->implicitWidth()));
-    }
-
-    CoverImage* cover_;
-    Text* title_;
-    Text* detail_;
-};
-
-/// One row of the virtual list: either an album heading or a song, whichever its line is.
-class LineItem : public QQuickItem {
-public:
-    LineItem(UiContext& ui, QQuickItem* parent)
-        : QQuickItem(parent), heading(new RunHeading(ui, this)), row(new SongRow(ui, this)) {}
-
-    RunHeading* heading;
-    SongRow* row;
-    /// Which SongsArrangement::lines entry this item shows right now (it changes as the list recycles it).
-    int line = -1;
-
-protected:
-    void geometryChange(const QRectF& next, const QRectF& previous) override {
-        QQuickItem::geometryChange(next, previous);
-        heading->setSize(next.size());
-        row->setSize(next.size());
-    }
-};
 
 }  // namespace
 
@@ -175,41 +94,23 @@ protected:
     }
 };
 
-SongsPage::SongsPage(PageEnv& env, QQuickItem* parent) : Page(parent), env_(env), list_(new VirtualList(this)) {
-    list_->setRowHeight(SongRow::heightFor(false));
+SongsPage::SongsPage(PageEnv& env, QQuickItem* parent) : Page(parent), env_(env), list_(new RunList(this)) {
+    list_->setGap(RUN_GAP);
     list_->setDelegate(
         [this](QQuickItem* parent) {
-            auto* item = new LineItem(env_.ui, parent);
-            connect(item->row, &Pressable::clicked, this, [this, item] { playLine(item->line); });
-            connect(item->heading, &Pressable::clicked, this, [this, item] { playLine(item->line); });
-            connect(item->row, &ContextPressable::contextRequested, this, [this, item](QPointF at) {
-                ContextMenu::open(env_.ui, item, at, menus::forSong(env_, item->row->song(), item));
+            auto* card = new AlbumRunCard(env_, parent);
+            // The case plays the album alone (SongsPage AlbumRun); a track the whole list from there (RunTrack).
+            connect(card, &AlbumRunCard::playRun, this, [this, card] {
+                const auto first = arranged_.ordered.begin() + card->run().start;
+                env_.player.playQueue(std::vector<Song>(first, first + card->run().size), 0);
             });
-            connect(item->heading, &ContextPressable::contextRequested, this, [this, item](QPointF at) {
-                const SongsLine& line = arranged_.lines[static_cast<size_t>(item->line)];
-                const Song& first = arranged_.ordered[static_cast<size_t>(line.runStart)];
-                ContextMenu::open(env_.ui, item, at, menus::forAlbum(env_, albumOf(first, line.runSize), item));
-            });
-            followMarks(env_, item->row);
-            return item;
+            connect(card, &AlbumRunCard::playFrom, this,
+                    [this](int index) { env_.player.playQueue(arranged_.ordered, index); });
+            return card;
         },
-        [this](QQuickItem* view, int index) {
-            auto* item = static_cast<LineItem*>(view);
-            item->line = index;
-            const SongsLine& line = arranged_.lines[static_cast<size_t>(index)];
-            const Song& song = arranged_.ordered[static_cast<size_t>(line.song)];
-            item->heading->setVisible(line.heading);
-            item->row->setVisible(!line.heading);
-            if (line.heading) {
-                item->heading->setObjectName(QStringLiteral("run:") + qs(song.albumId.value_or(song.id)));
-                item->heading->setRun(song);
-                return;
-            }
-            item->row->setObjectName(QStringLiteral("song:") + qs(song.id));
-            // The track number, or the place in the run for a song without one.
-            item->row->setSong(song, song.track.value_or(line.song - line.runStart + 1));
-            item->row->setPlaying(song.id == playingId_);
-            showMarks(env_, item->row);
+        [this](QQuickItem* item, int index) {
+            const SongsRun run = arranged_.runs[static_cast<size_t>(index)];
+            static_cast<AlbumRunCard*>(item)->setRun(arranged_.ordered, run, playingId_);
         });
 
     connect(list_, &ScrollView::scrolled, this, [this](double offset) { showHeader(offset <= HIDE_AFTER); });
@@ -271,7 +172,12 @@ void SongsPage::load() {
 
 void SongsPage::arrange() {
     arranged_ = arrangeSongs(songs_, sort_);
-    list_->setCount(static_cast<int>(arranged_.lines.size()));
+    std::vector<double> heights;
+    heights.reserve(arranged_.runs.size());
+    for (const SongsRun& run : arranged_.runs) {
+        heights.push_back(AlbumRunCard::heightFor(arranged_.ordered[static_cast<size_t>(run.start)], run.size));
+    }
+    list_->setHeights(std::move(heights));
 }
 
 void SongsPage::geometryChange(const QRectF& next, const QRectF& previous) {
@@ -338,19 +244,6 @@ void SongsPage::updateHeader() {
     header_->shuffle->setVisible(!arranged_.ordered.empty());
     header_->sort->setSelected(static_cast<int>(sort_));
     header_->layout();
-}
-
-void SongsPage::playLine(int index) {
-    if (index < 0 || index >= static_cast<int>(arranged_.lines.size())) return;
-    const SongsLine& line = arranged_.lines[static_cast<size_t>(index)];
-    if (line.heading) {
-        // The album alone, from its first track (the old app's jewel case).
-        const auto first = arranged_.ordered.begin() + line.runStart;
-        env_.player.playQueue(std::vector<Song>(first, first + line.runSize), 0);
-        return;
-    }
-    // A track plays the whole list from there (SongsPage RunTrack: playQueue(ordered, i)).
-    env_.player.playQueue(arranged_.ordered, line.song);
 }
 
 void SongsPage::onPlayerChanged() {

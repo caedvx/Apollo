@@ -14,22 +14,18 @@ enum class SongSort { Artist, Album, Year };
 /// "Artist", "Album", "Year", in SongSort order.
 QStringList songSortLabels();
 
-/// One row of the Songs list: an album's heading, or one of its songs. `song` indexes SongsArrangement::ordered
-/// (for a heading, the run's first song).
-struct SongsLine {
-    bool heading = false;
-    int song = 0;
-    /// The album run this line belongs to: its first song and how many it has.
-    int runStart = 0;
-    int runSize = 0;
-    bool operator==(const SongsLine&) const = default;
+/// One album's songs, side by side in SongsArrangement::ordered: the first one's index and how many.
+struct SongsRun {
+    int start = 0;
+    int size = 0;
+    bool operator==(const SongsRun&) const = default;
 };
 
 struct SongsArrangement {
     /// Every song in play order: sorted, then each album's songs kept together in disc and track order.
     std::vector<Song> ordered;
-    /// A heading before each album run, then its songs.
-    std::vector<SongsLine> lines;
+    /// The album runs, in order; each is one card on the page.
+    std::vector<SongsRun> runs;
 };
 
 /// Sorts the library the way SongsPage does: by `sort`, then an album keeps its songs together, placed where its

@@ -9,11 +9,16 @@
   doesn't promise that.
 - Grouping in first-seen order: `unordered_map::try_emplace` returns the slot and whether it was new, so one call
   both looks the album up and starts its group.
-- One delegate, two looks (`songs_page.cpp`, `LineItem`): `VirtualList` rows are all one type, so the row holds both
-  an album heading and a `SongRow` and the binder shows whichever its line is. The item remembers its `line`
-  because the list recycles it for other indexes; click handlers read it at click time.
-- Classes local to a .cpp without `Q_OBJECT` (`RunHeading`, `ArtistCard`, `SearchBar`): they add no signals, so they
-  need no moc; they can still connect to the signals they inherit.
+- Rows of their own heights (`songs_runs.cpp`, `RunList`): a `VirtualView` subclass keeps a running total of tops,
+  so `itemsIn` is two binary searches: `std::ranges::partition_point` over `std::views::iota(0, n)` finds the first
+  card reaching below the view's top, `std::lower_bound` on the tops the first starting past its bottom.
+- An album card's height is known before it exists (`AlbumRunCard::heightFor`): the taller of the case column
+  (case, title and detail, each text wrapped by `album_tracks::wrap` at the column's fixed 184 px, at least one line
+  as an empty the old UI toolkit Text) and its tracks. The column never changes width, so resizing never re-measures.
+- A recycled card keeps the track rows it made and hides the spares; each row keeps its place in `ordered` in a
+  dynamic property, read at click time.
+- Classes local to a .cpp without `Q_OBJECT` (`ArtistCard`, `SearchBar` in search_page.cpp): they add no signals,
+  so they need no moc; they can still connect to the signals they inherit.
 - A dangling pointer caught in the demo: `env.player.state().current()` returns a pointer into a temporary
   `PlayerState` that dies at the end of the statement. Keep the state in a local first, then ask it.
 - `QPointer` for things another object may delete: the shell owns a claimed header and deletes it when released,

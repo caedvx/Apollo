@@ -25,6 +25,7 @@
 #include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/pages/search_page.hpp"
 #include "apollo/ui/pages/songs_page.hpp"
+#include "apollo/ui/pages/songs_runs.hpp"
 #include "apollo/ui/scene/virtual_list.hpp"
 #include "apollo/ui/shell/app_shell.hpp"
 #include "apollo/ui/shell/page_env.hpp"

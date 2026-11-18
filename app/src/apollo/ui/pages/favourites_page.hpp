@@ -17,12 +17,11 @@ class PillButton;
 class Segmented;
 class Tween;
 class VirtualGrid;
-class VirtualList;
 class VirtualView;
 
 /// Everything starred (CollectionPages FavouritesScreen): Songs, Albums and Artists tabs in the glass header.
-/// A song plays the favourite songs from there; Play all and Shuffle sit beside the tabs on Songs. Albums open or
-/// play, artists open.
+/// Songs are glass tiles; one plays the favourite songs from there, and Play all and Shuffle sit beside the tabs on
+/// Songs. Albums are jewel cases that open or play; artists are discs on glass that open.
 class FavouritesPage : public Page {
     Q_OBJECT
 
@@ -37,7 +36,7 @@ public:
 
     // For tests.
     const std::optional<Starred>& starred() const { return starred_; }
-    VirtualList* songs() const { return songs_; }
+    VirtualGrid* songs() const { return songs_; }
     VirtualGrid* albums() const { return albums_; }
     VirtualGrid* artists() const { return artists_; }
     PillButton* playAllButton() const { return playAll_; }
@@ -66,7 +65,7 @@ private:
     PillButton* playAll_;
     PillButton* shuffle_;
     QQuickItem* content_;
-    VirtualList* songs_;
+    VirtualGrid* songs_;
     VirtualGrid* albums_;
     VirtualGrid* artists_;
     PageNote* note_;

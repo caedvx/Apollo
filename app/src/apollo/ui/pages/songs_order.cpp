@@ -78,9 +78,7 @@ SongsArrangement arrangeSongs(const std::vector<Song>& songs, SongSort sort) {
     int start = 0;
     for (int i = 1; i <= count; ++i) {
         if (i < count && out.ordered[static_cast<size_t>(i)].albumId == out.ordered[static_cast<size_t>(start)].albumId) continue;
-        const int size = i - start;
-        out.lines.push_back({.heading = true, .song = start, .runStart = start, .runSize = size});
-        for (int s = start; s < i; ++s) out.lines.push_back({.heading = false, .song = s, .runStart = start, .runSize = size});
+        out.runs.push_back({.start = start, .size = i - start});
         start = i;
     }
     return out;

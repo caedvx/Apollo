@@ -8,10 +8,12 @@
 
 #include "apollo/services/api/player_actions.hpp"
 #include "apollo/ui/anim/tween.hpp"
+#include "apollo/ui/cd/case_geometry.hpp"
+#include "apollo/ui/cd/jewel_case.hpp"
 #include "apollo/ui/context.hpp"
 #include "apollo/ui/controls/hover_background.hpp"
+#include "apollo/ui/glass/glass.hpp"
 #include "apollo/ui/library/library_data.hpp"
-#include "apollo/ui/scene/rounded_rect.hpp"
 #include "apollo/ui/scene/text.hpp"
 #include "apollo/ui/shell/app_shell.hpp"
 #include "apollo/ui/shell/page_env.hpp"
@@ -28,11 +30,13 @@ double lineHeight(const QFont& font) { return std::ceil(QFontMetricsF(font).heig
 constexpr double HEADER_PAD = 14;
 constexpr double HEADER_TITLE_SIZE = 30;
 
-// CollectionPages PlaylistsScreen card: glassCard(22) with 16 padding, 12 between cover and name.
+// CollectionPages PlaylistsScreen card: glassCard(22) with 16 padding, the case as wide as the card's inside at
+// CASE_W : CASE_H, 12 between the case and the name.
 constexpr double CARD_RADIUS = 22;
 constexpr double CARD_PAD = 16;
 constexpr double CARD_TEXT_GAP = 12;
-constexpr double CARD_COVER_RADIUS = 8;
+
+double caseHeight(double width) { return width * cd::CASE_H / cd::CASE_W; }
 
 QFont headerTitleFont() {
     QFont font = type::display();
@@ -161,29 +165,30 @@ QString songsAndLength(int count, int seconds) {
 
 // --- PlaylistCard ---
 
+Album playlistCase(const Playlist& playlist) {
+    return Album{.id = playlist.id, .name = playlist.name, .artist = playlist.owner, .coverArt = playlist.coverArt,
+                 .songCount = playlist.songCount};
+}
+
 PlaylistCard::PlaylistCard(UiContext& ui, QQuickItem* parent) : ContextPressable(parent) {
-    // Flat stand-in for the old app's glassCard: a faint fill and a hairline, so dozens of cards stay cheap.
-    card_ = new RoundedRect(this);
-    card_->setRadius(CARD_RADIUS);
-    card_->setColor(colors::Glass);
-    card_->setBorder(colors::white(0.07), 1);
+    glass_ = new Glass(ui.ambient, ui.glass, GlassKind::Card, CARD_RADIUS, this);
     new HoverBackground(this, CARD_RADIUS);
-    cover_ = new CoverImage(ui.covers, this);
-    cover_->setRadius(CARD_COVER_RADIUS);
+    case_ = new cd::JewelCase(ui, this);
+    case_->setSpine(cd::JewelCase::Spine::Hidden);
     name_ = new Text(QString(), type::body(), colors::OnBg, this);
     detail_ = new Text(QString(), type::detail(), colors::OnBgMuted, this);
 }
 
 void PlaylistCard::setPlaylist(const Playlist& playlist) {
     playlist_ = playlist;
-    cover_->setCover(playlist.coverArt ? QString::fromStdString(*playlist.coverArt) : QString());
+    case_->setAlbum(playlistCase(playlist));
     name_->setText(QString::fromStdString(playlist.name));
     detail_->setText(songsAndLength(playlist.songCount, playlist.durationSec));
 }
 
 double PlaylistCard::heightFor(double width) {
-    const double cover = std::max(0.0, width - 2 * CARD_PAD);
-    return CARD_PAD + cover + CARD_TEXT_GAP + lineHeight(type::body()) + lineHeight(type::detail()) + CARD_PAD;
+    const double inner = std::max(0.0, width - 2 * CARD_PAD);
+    return CARD_PAD + caseHeight(inner) + CARD_TEXT_GAP + lineHeight(type::body()) + lineHeight(type::detail()) + CARD_PAD;
 }
 
 void PlaylistCard::geometryChange(const QRectF& next, const QRectF& previous) {
@@ -192,15 +197,16 @@ void PlaylistCard::geometryChange(const QRectF& next, const QRectF& previous) {
 }
 
 void PlaylistCard::layout() {
-    card_->setSize(size());
-    const double side = std::max(0.0, width() - 2 * CARD_PAD);
-    cover_->setPosition(QPointF(CARD_PAD, CARD_PAD));
-    cover_->setSize(QSizeF(side, side));
-    const double textY = CARD_PAD + side + CARD_TEXT_GAP;
+    glass_->setSize(size());
+    const double inner = std::max(0.0, width() - 2 * CARD_PAD);
+    const double caseH = caseHeight(inner);
+    case_->setPosition(QPointF(CARD_PAD, CARD_PAD));
+    case_->setSize(QSizeF(inner, caseH));
+    const double textY = CARD_PAD + caseH + CARD_TEXT_GAP;
     name_->setPosition(QPointF(CARD_PAD, textY));
-    name_->setWidth(side);
+    name_->setWidth(inner);
     detail_->setPosition(QPointF(CARD_PAD, textY + lineHeight(type::body())));
-    detail_->setWidth(side);
+    detail_->setWidth(inner);
 }
 
 // --- Playing ---

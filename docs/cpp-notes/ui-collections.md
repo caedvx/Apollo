@@ -30,3 +30,11 @@
   is one short value; anything longer becomes a `switch` (`FavouritesPage::current`).
 - the old app keeps "Auto DJ: buried" in the list on purpose (the Auto DJ design makes it the place to see and undo
   buried songs), so the page shows every playlist the server returns.
+- The CD world (the old app `Playlist.asCase()`): `playlistCase` turns a playlist into an `Album` (owner as artist) so a
+  `cd::JewelCase` can draw it; cards and the Playlist page show the case facing you, spines hidden. Its height is
+  always `width · CASE_H / CASE_W`; on a short window the page's case shrinks at that ratio instead of the text moving.
+- `SongTile` (collection_song_tile.cpp) is the old app's SongTile, not the Album page's `TrackTile`: cover, three lines and
+  a heart, no stars. Each tile is its own `Glass` (GlassKind::Card); `VirtualGrid` only builds the visible ones.
+  `followMarks`/`showMarks` are overloads for tiles, next to context_menu.hpp's for `SongRow`.
+- Favourites reuses the Artist page's pieces through their headers: `AlbumCaseTile` (Library AlbumTile) and
+  `ArtistCard` (DiscCard), so the flat `FavouriteArtistCard` is gone.

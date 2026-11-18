@@ -8,14 +8,18 @@
 #include <vector>
 
 #include "apollo/services/api/player_actions.hpp"
+#include "apollo/ui/cd/case_geometry.hpp"
+#include "apollo/ui/cd/jewel_case.hpp"
 #include "apollo/ui/controls/controls.hpp"
 #include "apollo/ui/library/context_menu.hpp"
 #include "apollo/ui/library/dialog.hpp"
 #include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/library/widgets.hpp"
+#include "apollo/ui/pages/album_parts.hpp"
+#include "apollo/ui/pages/collection_song_tile.hpp"
 #include "apollo/ui/pages/playlist_parts.hpp"
 #include "apollo/ui/scene/text.hpp"
-#include "apollo/ui/scene/virtual_list.hpp"
+#include "apollo/ui/scene/virtual_grid.hpp"
 #include "apollo/ui/shell/app_shell.hpp"
 #include "apollo/ui/shell/page_env.hpp"
 #include "apollo/ui/theme/theme.hpp"
@@ -25,21 +29,25 @@ namespace apollo::ui {
 namespace {
 
 // CollectionPages PlaylistPage: the left column takes 0.36 of the width with 28 before and 12 after it and starts
-// chromeTop + 8 down; the name is display 34 sp, 22 below the cover; the facts 6 below that, 16 above the buttons,
-// which sit 10 apart. The songs start 4 past the column and stop 16 before the edge, 40 + chromeBottom from the end.
+// chromeTop + 8 down; the case fills the column's width at CASE_W : CASE_H; the name is display 34 sp on 38 sp lines,
+// three at most, 22 below the case; the facts 6 below that, 16 above the buttons, which sit 10 apart. The song tiles
+// (at least 300 wide, 10 apart both ways) start 4 past the column and stop 16 before the edge, 40 + chromeBottom
+// from the end.
 constexpr double SIDE_SHARE = 0.36;
 constexpr double SIDE_START = 28;
 constexpr double SIDE_END = 12;
 constexpr double TOP_EXTRA = 8;
 constexpr double NAME_SIZE = 34;
+constexpr double NAME_LINE = 38;
+constexpr int NAME_LINES = 3;
 constexpr double NAME_GAP = 22;
 constexpr double FACTS_GAP = 6;
 constexpr double BUTTONS_GAP = 16;
 constexpr double BUTTON_SPACING = 10;
 constexpr double LIST_START = 4;
 constexpr double LIST_END = 16;
+constexpr double TILE_GAP = 10;
 constexpr double BOTTOM_EXTRA = 40;
-constexpr double COVER_RADIUS = 10;
 
 QFont nameFont() {
     QFont font = type::display();
@@ -56,9 +64,9 @@ PlaylistPage::PlaylistPage(PageEnv& env, const QString& id, QQuickItem* parent) 
     content_ = new QQuickItem(this);
     content_->setVisible(false);
     side_ = new QQuickItem(content_);
-    cover_ = new CoverImage(env_.ui.covers, side_);
-    cover_->setRadius(COVER_RADIUS);
-    name_ = new Text(QString(), nameFont(), colors::OnBg, side_);
+    case_ = new cd::JewelCase(env_.ui, side_);
+    case_->setSpine(cd::JewelCase::Spine::Hidden);
+    name_ = new ClampedText(nameFont(), colors::OnBg, NAME_LINES, NAME_LINE, side_);
     facts_ = new Text(QString(), factsFont(), colors::OnTintMuted, side_);
     play_ = new PillButton(env_.ui, QStringLiteral("Play"), true, QStringLiteral("play_arrow"), side_);
     shuffle_ = new PillButton(env_.ui, QStringLiteral("Shuffle"), false, QStringLiteral("shuffle"), side_);
@@ -80,41 +88,40 @@ PlaylistPage::PlaylistPage(PageEnv& env, const QString& id, QQuickItem* parent) 
     });
     connect(delete_, &Pressable::clicked, this, &PlaylistPage::confirmDelete);
 
-    list_ = new VirtualList(content_);
+    list_ = new VirtualGrid(content_);
     list_->setGutter(LIST_END);
-    list_->setRowHeight(SongRow::heightFor(true));
+    list_->setMinTileWidth(SongTile::MIN_WIDTH);
+    list_->setGaps(TILE_GAP, TILE_GAP);
+    list_->setTileHeight(&SongTile::heightFor);
     list_->setDelegate(
         [this](QQuickItem* parent) {
-            auto* row = new SongRow(env_.ui, parent);
-            row->setShowAlbum(true);
-            // The row remembers its position in the playlist (the same song can be in it twice).
-            connect(row, &Pressable::clicked, this, [this, row] {
-                if (playlist_) playSongs(env_, playlist_->songs, row->property("index").toInt());
+            auto* tile = new SongTile(env_.ui, parent);
+            // The tile remembers its place in the playlist (the same song can be in it twice).
+            connect(tile, &Pressable::clicked, this, [this, tile] {
+                if (playlist_) playSongs(env_, playlist_->songs, tile->property("index").toInt());
             });
-            connect(row, &ContextPressable::contextRequested, this, [this, row](QPointF at) {
+            connect(tile, &ContextPressable::contextRequested, this, [this, tile](QPointF at) {
                 // The song's own menu, then the playlist's edits for this place in it.
-                std::vector<MenuEntry> entries = menus::forSong(env_, row->song(), row);
-                const int index = row->property("index").toInt();
+                std::vector<MenuEntry> entries = menus::forSong(env_, tile->song(), tile);
+                const int index = tile->property("index").toInt();
                 entries.push_back({QStringLiteral("arrow_upward"), QStringLiteral("Move up"),
                                    [this, index] { move(index, index - 1); }});
                 entries.push_back({QStringLiteral("arrow_downward"), QStringLiteral("Move down"),
                                    [this, index] { move(index, index + 1); }});
                 entries.push_back({QStringLiteral("close"), QStringLiteral("Remove from playlist"),
                                    [this, index] { remove(index); }});
-                ContextMenu::open(env_.ui, row, at, std::move(entries));
+                ContextMenu::open(env_.ui, tile, at, std::move(entries));
             });
-            // the old app's playlist tiles have a heart but no stars.
-            row->setRatable(false);
-            followMarks(env_, row);
-            return row;
+            followMarks(env_, tile);
+            return tile;
         },
         [this](QQuickItem* item, int index) {
-            auto* row = static_cast<SongRow*>(item);
+            auto* tile = static_cast<SongTile*>(item);
             const Song& song = playlist_->songs[static_cast<size_t>(index)];
-            row->setProperty("index", index);
-            row->setSong(song, index + 1);
-            showMarks(env_, row);
-            row->setPlaying(!playing_.empty() && song.id == playing_);
+            tile->setProperty("index", index);
+            tile->setSong(song, index + 1);
+            showMarks(env_, tile);
+            tile->setPlaying(!playing_.empty() && song.id == playing_);
         });
 
     note_ = new PageNote(this);
@@ -140,7 +147,7 @@ void PlaylistPage::show(const PlaylistWithSongs& playlist) {
     const Playlist& p = playlist.playlist;
     const QString coverArt = p.coverArt ? QString::fromStdString(*p.coverArt) : QString();
     if (env_.shell && !coverArt.isEmpty()) env_.shell->claimBackdrop(this, coverArt);
-    cover_->setCover(coverArt);
+    case_->setAlbum(playlistCase(p));
     name_->setText(QString::fromStdString(p.name));
     content_->setVisible(true);
     showSongs();
@@ -246,23 +253,25 @@ void PlaylistPage::place() {
     }
     const double buttonsH = rowY + play_->implicitHeight();
 
-    // Name, facts and buttons need this much under the cover; the cover shrinks rather than push them off screen.
+    // Name, facts and buttons need this much under the case; the case shrinks rather than push them off screen.
+    name_->setWidth(inner);
     const double below = NAME_GAP + name_->implicitHeight() + FACTS_GAP + facts_->implicitHeight() + BUTTONS_GAP + buttonsH;
-    const double cover = std::max(0.0, std::min(inner, height() - top - chromeBottom() - below - BUTTONS_GAP));
+    const double room = std::max(0.0, height() - top - chromeBottom() - below - BUTTONS_GAP);
+    const double caseH = std::min(inner * cd::CASE_H / cd::CASE_W, room);
+    const double caseW = caseH * cd::CASE_W / cd::CASE_H;
 
     side_->setPosition(QPointF(SIDE_START, top));
-    side_->setSize(QSizeF(inner, cover + below));
-    cover_->setSize(QSizeF(cover, cover));
-    double y = cover + NAME_GAP;
+    side_->setSize(QSizeF(inner, caseH + below));
+    case_->setSize(QSizeF(caseW, caseH));
+    double y = caseH + NAME_GAP;
     name_->setPosition(QPointF(0, y));
-    name_->setWidth(inner);
     y += name_->implicitHeight() + FACTS_GAP;
     facts_->setPosition(QPointF(0, y));
     facts_->setWidth(inner);
     y += facts_->implicitHeight() + BUTTONS_GAP;
     for (size_t i = 0; i < spots.size(); ++i) buttons[i]->setPosition(spots[i] + QPointF(0, y));
 
-    // The list's own gutter is LIST_END on both sides, so it starts that much left of where its rows should begin.
+    // The grid's own gutter is LIST_END on both sides, so it starts that much left of where its tiles should begin.
     const double listX = sideW + LIST_START - LIST_END;
     list_->setPosition(QPointF(listX, 0));
     list_->setSize(QSizeF(std::max(0.0, width() - listX), height()));

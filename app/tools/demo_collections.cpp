@@ -3,7 +3,7 @@
 // ~/.cache/apollo/covers (read only), for GPU captures.
 // Usage: apollo-demo-collections [--capture FILE] [--page playlists|playlist|favourites] [--tab songs|albums|artists]
 //          [--menu] [--error] [--empty] [--width N]
-//   --menu   opens the right-click menu on the second card or row before capturing
+//   --menu   opens the right-click menu on the second card or song tile before capturing
 //   --error  the server fails every call; --empty  it has no playlists and no favourites
 #include <QDir>
 #include <QGuiApplication>
