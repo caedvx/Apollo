@@ -24,10 +24,6 @@ ServicesSettings::ServicesSettings(services::AppServices& services, QObject* par
     connect(&services_, &AppServices::configChanged, this, &SettingsSource::changed);
     connect(&services_, &AppServices::outputInfoChanged, this, &SettingsSource::changed);
     connect(&services_, &AppServices::brainzChanged, this, &SettingsSource::changed);
-    connect(&services_, &AppServices::imported, this, [this](const QString& summary) {
-        import_ = ImportState{.status = summary, .busy = false};
-        emit changed();
-    });
 }
 
 SettingsState ServicesSettings::state() const {
@@ -93,12 +89,5 @@ void ServicesSettings::connectListenBrainz(const QString& token) { services_.con
 void ServicesSettings::disconnectListenBrainz() { services_.disconnectListenBrainz(); }
 void ServicesSettings::setListenBrainzOn(bool on) { services_.setListenBrainzOn(on); }
 void ServicesSettings::syncAll() { services_.syncAll(); }
-
-void ServicesSettings::importFromLegacy() {
-    if (import_.busy) return;
-    import_.busy = true;
-    emit changed();
-    services_.importFromLegacy();
-}
 
 }  // namespace apollo::ui

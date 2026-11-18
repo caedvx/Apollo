@@ -34,7 +34,6 @@ class FakeSettings : public SettingsSource {
 public:
     SettingsState s;
     BrainzSettings b;
-    ImportState i;
     std::vector<SettingsState> changes;
     QStringList calls;
 
@@ -56,8 +55,6 @@ public:
     void disconnectListenBrainz() override { calls << "lbDisconnect"; }
     void setListenBrainzOn(bool on) override { calls << QStringLiteral("lbOn:%1").arg(on); }
     void syncAll() override { calls << "syncAll"; }
-    ImportState importState() const override { return i; }
-    void importFromLegacy() override { calls << "import"; }
 
     void set(const BrainzSettings& next) {
         b = next;
@@ -225,21 +222,13 @@ TEST_CASE("sync: forms until connected, then switches, Sync all and the status",
     CHECK(f.source.calls.contains("mbDisconnect"));
 }
 
-TEST_CASE("server: who is signed in, sign out, and the import from the old app", "[settings]") {
+TEST_CASE("server: who is signed in, and sign out", "[settings]") {
     Fixture f;
     SettingsPage page(f.ui, f.source, &f.root);
     page.setSize(QSizeF(1000, 700));
 
     emit find<PillButton>(page, "signOut")->clicked();
     CHECK(f.source.calls.contains("signOut"));
-    emit find<PillButton>(page, "import")->clicked();
-    CHECK(f.source.calls.contains("import"));
-    auto* status = find<WrapText>(page, "importStatus");
-    CHECK_FALSE(status->isVisible());
-    f.source.i = ImportState{.status = "Imported config.json, eq (2 files)"};
-    emit f.source.changed();
-    CHECK(status->isVisible());
-    CHECK(status->text() == "Imported config.json, eq (2 files)");
     CHECK(find<Text>(page, "about"));
 }
 

@@ -1,19 +1,16 @@
-# C++ notes: config, import, keyring, taste persistence (services/.../config, services/.../taste)
+# C++ notes: config, keyring, taste persistence (services/.../config, services/.../taste)
 
 - `nlohmann::ordered_json` (config_store.cpp): keeps keys in insertion order, so `dump(4)` writes config.json
-  byte-for-byte like the old app (plain `json` sorts keys). One small overloaded `read` per field type checks the
-  JSON type first; any mismatch throws, and `loadConfig` turns that into defaults, as the JSON library did.
+  in the order the fields are written (plain `json` sorts keys). One small overloaded `read` per field type checks the
+  JSON type first; any mismatch throws, and `loadConfig` turns that into defaults.
 - Function overloading (`read(root, key, bool&)`, `read(..., int&)`...): the compiler picks the version from the
   member's type, so `fromJson` is one uniform list of lines.
-- `= default` `operator==` on `Config` (config.hpp): member-wise comparison for free, like a the old app data class.
+- `= default` `operator==` on `Config` (config.hpp): member-wise comparison for free.
 - Atomic file write (atomic_file.cpp): write `<name>.tmp` with POSIX `open`/`write`/`fsync`, then
   `std::filesystem::rename`, which replaces the target in one step. Readers see old or new content, never half;
   the `fsync` makes sure the bytes are on disk before the name points at them, so a crash can't leave an empty file.
 - Keeping a bad config (config_store.cpp, `keepBadCopy`): `copy_file` with `skip_existing` saves `config.json.bad`
   once, before the next save would replace the unreadable file with defaults.
-- `std::filesystem` (importer.cpp): `recursive_directory_iterator`, `relative`, `copy_file`. Each file about to be
-  replaced is first copied into `import-backup-<stamp>/` with the same relative path. Errors arrive as
-  `filesystem_error` or `ApiError`; the importer catches per item so one bad file doesn't stop the rest. The `std::error_code` overloads of `exists`/`is_directory` never throw.
 - `getpwuid_r` (paths.cpp): the re-entrant user-database lookup, for when HOME is unset; the caller owns the buffer.
 - `inline constexpr std::string_view` (paths.hpp): file names defined once in a header, no copies, no ODR trouble.
 - `QProcess` (keyring.cpp): blocking `waitForStarted`/`waitForFinished` work from any thread without an event loop.

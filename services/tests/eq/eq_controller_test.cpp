@@ -215,30 +215,3 @@ TEST_CASE("eq controller turns failed writes into notices", "[eq_controller]") {
     REQUIRE(f.notices == std::vector<std::string>{"Couldn't save EQ profile", "Couldn't save EQ profile"});
     REQUIRE(eq->profiles().size() == 2);
 }
-
-TEST_CASE("eq controller reads profiles and settings again after they change on disk", "[eq_controller]") {
-    Fixture f;
-    auto eq = f.make("scarlett");
-    bool enabledChanged = false;
-    QObject::connect(eq.get(), &EqController::enabledChanged, [&] { enabledChanged = true; });
-
-    // What an import does: new files and a new config, behind the controller's back.
-    EqProfile imported = profile("Imported");
-    f.store.save(imported);
-    f.config.eqDefaultProfileId = imported.id;
-    f.config.eqAutoPreamp = !f.config.eqAutoPreamp;
-    REQUIRE(eq->profiles().size() == 2);
-
-    eq->reloadFromDisk();
-    CHECK(eq->profiles().size() == 3);
-    CHECK(activeId(*eq) == imported.id);
-    CHECK(f.sink.applied.back() == "Imported");
-    CHECK(eq->autoPreamp() == f.config.eqAutoPreamp);
-    CHECK_FALSE(enabledChanged);
-
-    f.config.eqEnabled = false;
-    eq->reloadFromDisk();
-    CHECK(enabledChanged);
-    CHECK_FALSE(eq->enabled());
-    CHECK_FALSE(f.sink.applied.back());
-}

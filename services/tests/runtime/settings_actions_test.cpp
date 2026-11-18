@@ -14,8 +14,6 @@
 #include <unistd.h>
 #include <vector>
 
-#include "apollo/artists/artist_aliases_json.hpp"
-#include "apollo/services/config/atomic_file.hpp"
 #include "apollo/services/config/config_store.hpp"
 #include "apollo/services/runtime/app_services.hpp"
 #include "fake_http_server.hpp"
@@ -66,7 +64,6 @@ struct Fixture {
     QTemporaryDir tmp;
     fs::path root{tmp.path().toStdString()};
     DataDirs dirs{root / "config", root / "cache"};
-    DataDirs legacy{root / "legacy-config", root / "legacy-cache"};
     FakeHttpServer server{answer};
     std::atomic<int> reservations = 0;
 
@@ -79,7 +76,6 @@ struct Fixture {
         AppOptions o;
         o.keyring = Keyring((root / "secret-tool").string());
         o.mprisSuffix = "apollotest_settings_" + std::to_string(getpid());
-        o.legacy = legacy;
         o.musicBrainzUrl = server.url() + "/ws/2";
         o.listenBrainzUrl = server.url() + "/1";
         o.artistSearchUrl = server.url() + "/ws/2/artist/";
@@ -235,99 +231,4 @@ TEST_CASE("an output change restarts the output and re-checks PipeWire", "[runti
     REQUIRE(waitFor([&] { return warned; }));
     CHECK(app.outputWarnings() == std::vector<std::string>{"System volume is 80%"});
     CHECK(loadConfig(f.dirs.config).outputMode == OutputMode::Shared);
-}
-
-TEST_CASE("import from the old app reloads the config and reports what it copied", "[runtime][settings]") {
-    Fixture f;
-    fs::create_directories(f.legacy.config);
-    Config legacy;
-    legacy.glassStyle = "Liquid";
-    legacy.shell = "Islands";
-    saveConfig(f.legacy.config, legacy);
-
-    AppServices app(f.dirs, f.options());
-    QString summary;
-    bool changed = false;
-    QObject::connect(&app, &AppServices::imported, [&](const QString& s) { summary = s; });
-    QObject::connect(&app, &AppServices::configChanged, [&] { changed = true; });
-    app.importFromLegacy();
-    REQUIRE(waitFor([&] { return !summary.isEmpty(); }));
-    CHECK(summary.startsWith("Imported config.json"));
-    CHECK(changed);
-    CHECK(app.config().glassStyle == "Liquid");
-    CHECK(app.config().shell == "Islands");
-
-    // Not the first launch any more: nothing happens.
-    summary.clear();
-    app.importOnFirstLaunch();
-    bool done = false;
-    QObject::connect(&app, &AppServices::loginNeeded, [&] { done = true; });
-    app.connectSaved();
-    REQUIRE(waitFor([&] { return done; }));
-    CHECK(summary.isEmpty());
-}
-
-TEST_CASE("on the first launch the import comes before the saved login", "[runtime][settings]") {
-    Fixture f;
-    fs::create_directories(f.legacy.config);
-    Config legacy;
-    legacy.serverUrl = f.server.url();
-    legacy.user = "legacy-user";
-    saveConfig(f.legacy.config, legacy);
-    REQUIRE(Keyring((f.root / "secret-tool").string()).set("legacy-user", "pw"));
-
-    AppServices app(f.dirs, f.options());
-    bool connected = false;
-    QObject::connect(&app, &AppServices::connected, [&] { connected = true; });
-    app.importOnFirstLaunch();
-    app.connectSaved();
-    REQUIRE(waitFor([&] { return connected; }));
-    CHECK(app.config().user == "legacy-user");
-}
-
-TEST_CASE("an import while signed in reloads what it replaced", "[runtime][settings]") {
-    Fixture f;
-    AppServices app(f.dirs, f.options());
-    logIn(app, f.server.url());
-    Session& session = *app.session();
-    REQUIRE(session.eq->profiles().empty());
-    REQUIRE(session.artists->aliases().members("y") == std::vector<std::string>{"y"});
-
-    // the old app's files: shared output, an EQ profile on by default, taste scores, a cover decision and the
-    // MusicBrainz answers that make Ye and Kanye West one artist.
-    Config legacy;
-    legacy.outputMode = OutputMode::Shared;
-    legacy.eqEnabled = true;
-    legacy.eqDefaultProfileId = "imported";
-    fs::create_directories(f.legacy.config);
-    saveConfig(f.legacy.config, legacy);
-    auto profile = apollo::EqProfile::parse("Filter 1: ON PK Fc 100 Hz Gain 2 dB Q 1", "From the old app");
-    REQUIRE(profile);
-    profile->id = "imported";
-    EqStore(f.legacy.config / EQ_DIR).save(*profile);
-    apollo::TasteSnapshot taste;
-    taste.entries["song-1"] = apollo::TasteEntry{.skip = 2, .updatedMs = 1};
-    writeFileAtomically(f.legacy.cache / TASTE_FILE, apollo::snapshotToJson(taste));
-    writeFileAtomically(f.legacy.cache / COVERS_DIR / "index.json", R"({"cover-1": "native"})");
-    writeFileAtomically(f.legacy.cache / ARTISTS_FILE,
-                        apollo::artistCacheToJson({{"Kanye West", {{"mb-ye", 100}}}, {"Ye", {{"mb-ye", 100}}}}));
-
-    QString summary;
-    QObject::connect(&app, &AppServices::imported, [&](const QString& s) { summary = s; });
-    app.importFromLegacy();
-    REQUIRE(waitFor([&] { return !summary.isEmpty(); }));
-    REQUIRE(app.session() == &session);
-
-    // Shared output: the player reopens it and the PipeWire checks run.
-    CHECK(app.config().outputMode == OutputMode::Shared);
-    REQUIRE(waitFor([&] { return !app.outputWarnings().empty(); }));
-    // EQ: the profile is listed, switched on and applied.
-    REQUIRE(session.eq->profiles().size() == 1);
-    CHECK(session.eq->enabled());
-    REQUIRE(session.eq->active());
-    CHECK(session.eq->active()->name == "From the old app");
-    // Taste, covers and artists come back from their workers.
-    REQUIRE(waitFor([&] { return session.taste->sync().state().entries().contains("song-1"); }));
-    REQUIRE(waitFor([&] { return session.art->status("cover-1") == "native"; }));
-    REQUIRE(waitFor([&] { return session.artists->aliases().members("y") == std::vector<std::string>{"k", "y"}; }));
 }

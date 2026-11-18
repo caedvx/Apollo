@@ -60,9 +60,6 @@ public:
     int version() const;
     /// The index entry for a cover: "native", NONE, a file name, or nullopt when undecided.
     std::optional<std::string> status(const std::string& coverArt) const;
-    /// Reads index.json again after something else (an import) replaced it: its entries win, decisions it lacks are
-    /// kept, and the result is saved. Runs on the worker after the lookups already queued; versionChanged() follows.
-    void reloadIndex();
 
 signals:
     /// Emitted from the worker thread; receivers on the UI thread get it queued.

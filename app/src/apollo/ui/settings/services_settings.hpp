@@ -9,9 +9,8 @@ class AppServices;
 
 namespace apollo::ui {
 
-/// The app's SettingsSource: reads and writes AppServices' config and runs its sync and import actions (Main's
-/// SettingsState wiring). Glass, shell layout and the rest take effect through AppServices::configChanged, which
-/// the app follows. Made a child of the AppShell so SettingsSource::find can reach it.
+/// The app's SettingsSource: reads and writes AppServices' config and runs its sync actions. Glass, shell layout and
+/// the rest take effect through AppServices::configChanged, which the app follows. Made a child of the AppShell so SettingsSource::find can reach it.
 class ServicesSettings : public SettingsSource {
     Q_OBJECT
 
@@ -32,12 +31,8 @@ public:
     void setListenBrainzOn(bool on) override;
     void syncAll() override;
 
-    ImportState importState() const override { return import_; }
-    void importFromLegacy() override;
-
 private:
     services::AppServices& services_;
-    ImportState import_;
 };
 
 }  // namespace apollo::ui

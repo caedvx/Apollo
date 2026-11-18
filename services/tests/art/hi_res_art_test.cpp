@@ -6,7 +6,6 @@
 #include <QImageReader>
 #include <QTemporaryDir>
 
-#include <atomic>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -197,22 +196,4 @@ TEST_CASE("cover ids that aren't plain file names are never looked up", "[hi_res
     REQUIRE_FALSE(art.model("al-sneaky", "Blue", "Joni Mitchell"));
     std::this_thread::sleep_for(100ms);
     REQUIRE(server.requests().empty());
-}
-
-TEST_CASE("an index replaced on disk is read again: its entries win, ours it lacks stay", "[hi_res_art]") {
-    std::string big = jpeg(1200);
-    FakeHttpServer server([&](const FakeRequest&) { return FakeResponse{.body = big}; });
-    QTemporaryDir dir;
-    HiResArt art(original(server), path(dir), endpoints(server), fast);
-    art.model("al-ours", "Ours", std::nullopt);
-    REQUIRE(waitFor([&] { return art.status("al-ours") == "native"; }));
-    std::atomic<int> seen = 0;
-    QObject::connect(&art, &HiResArt::versionChanged, &art, [&](int v) { seen = v; }, Qt::DirectConnection);
-
-    std::ofstream(path(dir) / "index.json") << R"({"al-ours": "none:2", "al-theirs": "native"})";
-    art.reloadIndex();
-    REQUIRE(waitFor([&] { return seen > 0; }));
-    CHECK(art.status("al-theirs") == "native");
-    CHECK(art.status("al-ours") == "none:2");
-    CHECK(seen == art.version());
 }

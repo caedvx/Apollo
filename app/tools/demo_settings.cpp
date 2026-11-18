@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Settings page check. Usage: apollo-demo-settings [--capture out.png] [--offset PX] [--width PX]
 // Two pages side by side over a dim ground: on the left exclusive output with two interfaces and nothing connected;
-// on the right shared output with PipeWire warnings, MusicBrainz and ListenBrainz connected, a sync running and an
-// import result. --offset scrolls both pages down that far; --width sets the window width (default 1600).
+// on the right shared output with PipeWire warnings, MusicBrainz and ListenBrainz connected, and a sync running.
+// --offset scrolls both pages down that far; --width sets the window width (default 1600).
 #include <QGuiApplication>
 #include <QImage>
 #include <QQuickItem>
@@ -34,7 +34,6 @@ class DemoSettings : public SettingsSource {
 public:
     SettingsState s;
     BrainzSettings b;
-    ImportState i;
 
     SettingsState state() const override { return s; }
     void change(const SettingsState& next) override {
@@ -69,8 +68,6 @@ public:
         emit changed();
     }
     void syncAll() override {}
-    ImportState importState() const override { return i; }
-    void importFromLegacy() override {}
 };
 
 void fill(DemoSettings& left, DemoSettings& right) {
@@ -91,7 +88,6 @@ void fill(DemoSettings& left, DemoSettings& right) {
                              .listenBrainzConnected = true,
                              .status = QStringLiteral("Syncing… Albums: 12"),
                              .busy = true};
-    right.i = ImportState{.status = QStringLiteral("Imported config.json, eq (2 files), taste.json")};
 }
 
 }  // namespace

@@ -82,20 +82,6 @@ void EqController::reload() {
     emit profilesChanged();
 }
 
-void EqController::reloadFromDisk() {
-    reload();
-    const Config c = config_();
-    if (c.eqEnabled != enabled_) {
-        enabled_ = c.eqEnabled;
-        emit enabledChanged();
-    }
-    if (c.eqAutoPreamp != autoPreamp_) {
-        autoPreamp_ = c.eqAutoPreamp;
-        emit autoPreampChanged();
-    }
-    refresh();
-}
-
 void EqController::setOutputId(const std::optional<std::string>& outputId) {
     if (outputId == outputId_) return;
     bool switched = outputId_.has_value();

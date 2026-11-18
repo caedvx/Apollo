@@ -5,8 +5,8 @@
   with a few lines that record calls. `= 0` makes a class abstract, so a missing override is a compile error.
 - Plain value structs with `= default` `operator==` (`SettingsState`, `BrainzSettings`): the page re-reads the
   whole state on `changed()` and compares lists (`devices`, `warnings`) to rebuild rows only when they changed.
-- Edits as a lambda (`change([on](SettingsState& s) { s.exclusive = on; })`): the C++ form of the old app's
-  `onChange(state.copy(exclusive = it))`; `std::function<void(SettingsState&)>` takes any such lambda.
+- Edits as a lambda (`change([on](SettingsState& s) { s.exclusive = on; })`): the page says what to
+  change and the source applies it; `std::function<void(SettingsState&)>` takes any such lambda.
 - Finding a collaborator by type (`SettingsSource::find`): `findChild<SettingsSource*>` on the shell, with
   `Qt::FindDirectChildrenOnly`. The source is a QObject child of the shell, so it is deleted with it.
 - Deferred call (`ServicesSettings::signOut`): `QMetaObject::invokeMethod(..., Qt::QueuedConnection)` runs the
@@ -15,11 +15,9 @@
   detaches the cover loader while the session still exists, then `session_.reset()`, then `signedOut`.
 - Generation counter (`generation_`): every worker job captures the session number it was started for; a result
   for a session that has since ended is dropped on arrival instead of touching the new one.
-- Worker then UI thread: keyring writes, the ListenBrainz token check and the import run on `background_`;
+- Worker then UI thread: keyring writes and the ListenBrainz token check run on `background_`;
   Sync all on `session.work`. Results come back with `invokeMethod(this, lambda, Qt::QueuedConnection)`. Progress
   lines are posted one by one the same way.
-- FIFO ordering as a guarantee: `background_` has one thread, so `importOnFirstLaunch()` queued before
-  `connectSaved()` finishes first; the import sets the config under the mutex on the worker for that reason.
 - `std::function` defaults in an aggregate (`AppOptions::listDevices = alsa_devices::list`): production behaviour by
   default, a lambda in tests, so no test touches the audio hardware, the keyring or real MusicBrainz.
 - Wrapping text (`settings::WrapText`): `QTextLayout` makes lines with `createLine()` / `setLineWidth()` until it
@@ -34,9 +32,3 @@
 - Disconnect in the destructor (`~Stack`, `~SettingsPage`): `~QQuickItem` unparents children, which emits
   `visibleChanged`/`implicitHeightChanged`; by then the derived part is gone, so a slot on it would run on a
   half-destroyed object (Qt asserts). Disconnecting first stops that.
-- An import while signed in (`AppServices::reloadImported`): each service re-reads on the thread that owns its data:
-  EQ on the UI thread, taste on the taste executor (`TasteService::replace`), the cover index on HiResArt's worker,
-  artists on `session.work`. Queuing behind the jobs already there is what keeps them from racing. The taste file is
-  read on the import worker right after the copy, before a save of the old scores could land on top of it.
-- Merging maps where one side wins (`HiResArt::reloadIndex`): `merged.insert(ours.begin(), ours.end())` skips keys
-  already present, so the file's entries stay and only the ones it lacks come from memory.

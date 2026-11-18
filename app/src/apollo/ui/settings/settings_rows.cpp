@@ -33,7 +33,7 @@ double layOut(QTextLayout& layout, double width) {
     return y;
 }
 
-// SettingsScreen sizes, in logical pixels.
+// Settings row sizes, in logical pixels.
 constexpr double TOGGLE_PAD_Y = 12;
 constexpr double TOGGLE_GAP = 20;
 constexpr double DETAIL_TOP = 2;
@@ -257,8 +257,7 @@ void SegmentRow::geometryChange(const QRectF& next, const QRectF& previous) {
 }
 
 void SegmentRow::layout() {
-    // the old UI toolkit gives the text column weight(1f) and the Segmented its own width, with no gap between them; a small
-    // gap keeps a long detail line from touching the pill.
+    // The text takes what the Segmented leaves; a small gap keeps a long detail line from touching the pill.
     const double textW = std::max(0.0, width() - segmented_->width() - SEGMENT_GAP);
     title_->setWidth(textW);
     detail_->setWidth(textW);

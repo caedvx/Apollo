@@ -7,14 +7,12 @@
 #include <thread>
 
 #include "apollo/services/config/config_store.hpp"
-#include "apollo/services/config/importer.hpp"
 #include "apollo/services/lyrics/word_lyrics_client.hpp"
 #include "apollo/services/lyrics/word_lyrics_service.hpp"
 #include "apollo/services/output/alsa_devices.hpp"
 #include "apollo/services/output/device_reservation.hpp"
 #include "apollo/services/output/hw_params.hpp"
 #include "apollo/services/sync/brainz.hpp"
-#include "apollo/services/taste/file_taste_cache.hpp"
 
 namespace apollo::services {
 
@@ -103,7 +101,6 @@ AppServices::Secrets AppServices::readSecrets(const Config& config) const {
 }
 
 void AppServices::connectSaved() {
-    // The config is read on the worker, after a first-launch import queued before this job.
     background_.post([this] {
         Config config = this->config();
         std::optional<std::string> saved = options_.keyring.get(config.user);
@@ -232,7 +229,7 @@ void AppServices::signOut() {
 void AppServices::refreshOutputInfo() {
     background_.post([this] {
         std::vector<AlsaDevice> devices = options_.listDevices();
-        // As the old app: the PipeWire checks only matter when playback is shared.
+        // The PipeWire checks only matter when playback is shared.
         std::vector<std::string> warnings;
         if (config().outputMode == OutputMode::Shared) warnings = options_.pipewireWarnings();
         QMetaObject::invokeMethod(
@@ -246,7 +243,7 @@ void AppServices::refreshOutputInfo() {
     });
 }
 
-// --- MusicBrainz and ListenBrainz (Main BrainzActions) ---
+// --- MusicBrainz and ListenBrainz ---
 
 std::unique_ptr<BrainzSync> AppServices::makeSync(const Config& config, const Secrets& secrets) const {
     return makeBrainzSync(config, secrets.musicBrainzPassword, secrets.listenBrainzToken, options_.musicBrainzUrl,
@@ -326,7 +323,7 @@ void AppServices::connectListenBrainz(const std::string& token) {
         try {
             name = ListenBrainz(token, options_.listenBrainzUrl).validate();
         } catch (const std::exception&) {
-            // Unreachable counts as not valid, as the old app's runCatching.
+            // Unreachable counts as not valid.
         }
         bool saved = false;
         std::string status;
@@ -395,60 +392,6 @@ void AppServices::syncAll() {
         }
         report(result, true);
     });
-}
-
-// --- Import from the old app ---
-
-void AppServices::importFromLegacy() {
-    background_.post([this] { runImport(); });
-}
-
-void AppServices::importOnFirstLaunch() {
-    background_.post([this] {
-        if (isFirstLaunch(dirs_)) runImport();
-    });
-}
-
-void AppServices::runImport() {
-    const Config before = config();
-    std::string summary;
-    try {
-        summary = importLegacy(options_.legacy ? *options_.legacy : legacyDirs(), dirs_);
-    } catch (const std::exception& e) {
-        summary = e.what();
-    }
-    Config loaded = loadConfig(dirs_.config);
-    {
-        // Set here rather than on the UI thread, so a connectSaved() queued behind this job sees it.
-        std::lock_guard lock(configMutex_);
-        config_ = loaded;
-    }
-    Secrets secrets = readSecrets(loaded);
-    std::optional<TasteSnapshot> taste = FileTasteCache(dirs_.cache / TASTE_FILE).load();
-    QMetaObject::invokeMethod(
-        this,
-        [this, secrets, summary, before, taste = std::move(taste)] {
-            if (session_) {
-                secrets_ = secrets;
-                rebuildBrainz();
-                reloadImported(before, taste);
-            }
-            emit configChanged();
-            emit brainzChanged();
-            emit imported(QString::fromStdString(summary));
-        },
-        Qt::QueuedConnection);
-}
-
-void AppServices::reloadImported(const Config& before, std::optional<TasteSnapshot> taste) {
-    Session& s = *session_;
-    applyOutput(before, config());
-    s.eq->reloadFromDisk();
-    if (taste) s.taste->replace(std::move(*taste));
-    s.art->reloadIndex();
-    // refresh() reads artists.json again and hands the new grouping to setOnChanged's callback.
-    ArtistIdentity* artists = s.artists.get();
-    s.work->post([artists] { artists->refresh(); });
 }
 
 }  // namespace apollo::services

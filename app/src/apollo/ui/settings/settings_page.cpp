@@ -89,52 +89,13 @@ private:
     double textH = 0;
 };
 
-/// "Title" over a wrapping detail with a button on the right (the import row).
-class ActionRow : public QQuickItem {
-public:
-    ActionRow(UiContext& ui, const QString& title, const QString& detail, const QString& button, QQuickItem* parent = nullptr)
-        : QQuickItem(parent) {
-        title_ = new Text(title, type::body(), colors::OnBg, this);
-        detail_ = new WrapText(detail, type::detail(), colors::OnBgMuted, this);
-        this->button = new PillButton(ui, button, false, {}, this);
-        QObject::connect(this->button, &QQuickItem::implicitWidthChanged, this, [this] { layout(); });
-        layout();
-    }
-
-    PillButton* button;
-
-protected:
-    void geometryChange(const QRectF& next, const QRectF& previous) override {
-        QQuickItem::geometryChange(next, previous);
-        if (next.width() != previous.width()) layout();
-    }
-
-private:
-    void layout() {
-        const double buttonW = button->implicitWidth();
-        const double textW = std::max(0.0, width() - buttonW - BUTTON_GAP);
-        title_->setWidth(textW);
-        detail_->setWidth(textW);
-        const double textH = title_->implicitHeight() + detail_->implicitHeight();
-        const double rowH = std::max(textH, button->implicitHeight());
-        title_->setPosition(QPointF(0, ROW_PAD_Y + (rowH - textH) / 2));
-        detail_->setPosition(QPointF(0, title_->y() + title_->implicitHeight()));
-        button->setPosition(QPointF(width() - buttonW, ROW_PAD_Y + (rowH - button->implicitHeight()) / 2));
-        button->setSize(QSizeF(buttonW, button->implicitHeight()));
-        setImplicitHeight(rowH + 2 * ROW_PAD_Y);
-    }
-
-    Text* title_;
-    WrapText* detail_;
-};
-
 }  // namespace settings
 
 using namespace settings;
 
 namespace {
 
-// SettingsScreen sizes.
+// Settings page sizes.
 constexpr double MAX_WIDTH = 720;
 constexpr double SECTION_TOP = 26;
 constexpr double SECTION_BOTTOM = 6;
@@ -184,7 +145,7 @@ SettingsPage::SettingsPage(UiContext& ui, SettingsSource& source, QQuickItem* pa
     connect(&source_, &SettingsSource::changed, this, &SettingsPage::refresh);
     refresh();
     place();
-    // As the old app, which lists the interfaces and checks PipeWire each time Settings is composed.
+    // The interfaces are listed and PipeWire checked again each time Settings opens.
     source_.refreshOutput();
 }
 
@@ -224,7 +185,7 @@ void SettingsPage::buildPlayback() {
 
 void SettingsPage::buildAppearance() {
     section(column_, QStringLiteral("Appearance"));
-    // Labels from AppShell ShellLayout, Player NowPlayingLayout and Glass GlassStyle, in enum order.
+    // Labels for ShellLayout, NowPlayingLayout and GlassStyle, in enum order.
     shell_ = new SegmentRow(ui_, QStringLiteral("Navigation"), QStringLiteral("Tabs along the top, or icons down the side."),
                             {QStringLiteral("Top bar"), QStringLiteral("Side")});
     shell_->setObjectName(QStringLiteral("shellLayout"));
@@ -327,18 +288,6 @@ void SettingsPage::buildServer() {
     account_ = new AccountRow(ui_);
     connect(account_->signOut, &Pressable::clicked, &source_, &SettingsSource::signOut);
     column_->add(account_);
-    // The C++ app's own addition: bring over what the old app had.
-    hairline(column_);
-    import_ = new ActionRow(ui_, QStringLiteral("Import from the old app"),
-                            QStringLiteral("Copies its settings, EQ profiles, taste and caches over these. Anything "
-                                           "replaced is backed up first."),
-                            QStringLiteral("Import"));
-    import_->button->setObjectName(QStringLiteral("import"));
-    connect(import_->button, &Pressable::clicked, &source_, &SettingsSource::importFromLegacy);
-    column_->add(import_);
-    importStatus_ = new WrapText(QString(), type::detail(), colors::OnBgMuted);
-    importStatus_->setObjectName(QStringLiteral("importStatus"));
-    column_->add(importStatus_);
 }
 
 void SettingsPage::buildAbout() {
@@ -394,12 +343,6 @@ void SettingsPage::refresh() {
     account_->user->setText(s.user);
     account_->server->setText(s.serverUrl);
 
-    const ImportState imported = source_.importState();
-    import_->button->setText(imported.busy ? QStringLiteral("Importing…") : QStringLiteral("Import"));
-    import_->button->setEnabled(!imported.busy);
-    importStatus_->setText(imported.status.value_or(QString()));
-    importStatus_->setVisible(imported.status.has_value());
-
     refreshBrainz();
 }
 
@@ -411,7 +354,7 @@ void SettingsPage::refreshBrainz() {
     mbTitle_->setVisible(!mbConnected);
     mbDetail_->setVisible(!mbConnected);
     mbForm_->setVisible(!mbConnected);
-    // A form that goes away forgets what was typed, as the the old app remember{} inside the branch does.
+    // A form that goes away forgets what was typed.
     if (mbConnected) mbForm_->clear();
     if (mbConnected) {
         mbOn_->setDetail(QStringLiteral("Signed in as %1. Album and song ratings go to MusicBrainz as you set them.")

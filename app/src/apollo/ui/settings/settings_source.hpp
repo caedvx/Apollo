@@ -22,7 +22,7 @@ struct OutputDevice {
     bool operator==(const OutputDevice&) const = default;
 };
 
-/// What the Settings page shows and edits (SettingsScreen SettingsState).
+/// What the Settings page shows and edits.
 struct SettingsState {
     QString serverUrl;
     QString user;
@@ -39,7 +39,7 @@ struct SettingsState {
     bool operator==(const SettingsState&) const = default;
 };
 
-/// MusicBrainz ratings and ListenBrainz loves (SettingsScreen BrainzSettings).
+/// MusicBrainz ratings and ListenBrainz loves.
 struct BrainzSettings {
     /// Set when connected: a user with its password in the keyring.
     std::optional<QString> musicBrainzUser;
@@ -49,13 +49,6 @@ struct BrainzSettings {
     std::optional<QString> status;
     bool busy = false;
     bool operator==(const BrainzSettings&) const = default;
-};
-
-/// The "Import from the old app" row: the last result line, and whether an import is running.
-struct ImportState {
-    std::optional<QString> status;
-    bool busy = false;
-    bool operator==(const ImportState&) const = default;
 };
 
 /// Everything the Settings page reads and does, behind one interface so the page can be tested with a fake. The
@@ -70,7 +63,7 @@ public:
     static SettingsSource* find(const PageEnv& env);
 
     virtual SettingsState state() const = 0;
-    /// The page sends the whole state back with one thing changed, as SettingsScreen's onChange.
+    /// The page sends the whole state back with one thing changed.
     virtual void change(const SettingsState& next) = 0;
     /// Lists the interfaces and checks PipeWire again; the page asks each time it opens.
     virtual void refreshOutput() = 0;
@@ -84,9 +77,6 @@ public:
     virtual void disconnectListenBrainz() = 0;
     virtual void setListenBrainzOn(bool on) = 0;
     virtual void syncAll() = 0;
-
-    virtual ImportState importState() const = 0;
-    virtual void importFromLegacy() = 0;
 
 signals:
     void changed();

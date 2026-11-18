@@ -11,7 +11,7 @@ TasteService::TasteService(SubsonicApi& api, std::filesystem::path cacheFile, st
     : cache_(std::move(cacheFile)),
       sync_(api, cache_, clock),
       taste_(sync_, [this](std::function<void()> job) { post(std::move(job)); }, clock) {
-    postFlush();  // as the old app on start: pushes what the cache file held
+    postFlush();  // on start: pushes what the cache file held
     timer_ = std::jthread([this, flushEvery](std::stop_token stop) {
         std::mutex mutex;
         std::condition_variable_any wake;
@@ -36,12 +36,6 @@ TasteService::~TasteService() {
     executor_.post([this] { sync_.flush(); });
     executor_.drain();
     executor_.stop();
-}
-
-void TasteService::replace(TasteSnapshot snapshot) {
-    post([this, entries = std::move(snapshot.entries)] {
-        sync_.record([&entries](const TasteState&) { return TasteState{entries}; });
-    });
 }
 
 void TasteService::post(std::function<void()> job) {

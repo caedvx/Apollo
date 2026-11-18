@@ -22,10 +22,10 @@ class Text;
 /// Kept in their own namespace: names like Stack and WrapText are generic enough for another screen to want them.
 namespace apollo::ui::settings {
 
-// The pieces the Settings page is built from (SettingsScreen's private Section, Toggle, Choice, TextLink and the
-// label + Segmented rows). Each sizes its own height to the width it is given.
+// The pieces the Settings page is built from (sections, toggles, choices, text links and the label + Segmented
+// rows). Each sizes its own height to the width it is given.
 
-/// Text that wraps onto as many lines as its width needs (the old UI toolkit Text without maxLines). Its implicit height
+/// Text that wraps onto as many lines as its width needs, with no line limit. Its implicit height
 /// follows the width; its implicit width is the text on one line.
 class WrapText : public QQuickItem {
     Q_OBJECT

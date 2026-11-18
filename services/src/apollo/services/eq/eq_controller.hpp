@@ -49,9 +49,6 @@ public:
     void duplicate(const std::string& id);
     /// Deletes the profile and drops every binding and default that pointed at it.
     void remove(const std::string& id);
-    /// Reads the profiles, the on/off switches and the bindings again, after something else (an import) replaced
-    /// them on disk, and pushes the profile that now applies.
-    void reloadFromDisk();
 
 signals:
     void profilesChanged();

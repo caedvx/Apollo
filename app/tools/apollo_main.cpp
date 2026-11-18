@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The Apollo desktop app: logs in with the saved password (or shows the login screen), then the shell.
-// Usage: apollo [--dev] [--capture FILE] | apollo --import
+// Usage: apollo [--dev] [--capture FILE]
 //   --dev      window titled "Apollo dev" (scripts/gpu-capture.sh sends it to the headless output)
 //   --capture  grab the window 1.5 s after it shows, save it to FILE and quit
-//   --import   copy settings, EQ, taste and caches from the old app, then quit
 // APOLLO_DEBUG_DIR starts the scripted debug driver; APOLLO_SLOWMO stretches every animation; APOLLO_JANK logs
 // stuttering frames.
 #include <QGuiApplication>
@@ -16,8 +15,6 @@
 #include <cstdio>
 #include <memory>
 
-#include "apollo/services/config/importer.hpp"
-#include "apollo/services/config/paths.hpp"
 #include "apollo/services/runtime/app_services.hpp"
 #include "apollo/ui/context.hpp"
 #include "apollo/ui/debug/debug_driver.hpp"
@@ -90,10 +87,6 @@ int main(int argc, char** argv) {
     // libmpv refuses to start unless numbers use '.'.
     std::setlocale(LC_NUMERIC, "C");
     const QStringList args = app.arguments();
-    if (args.contains(QStringLiteral("--import"))) {
-        std::puts(services::importLegacy(services::legacyDirs(), services::currentDirs()).c_str());
-        return 0;
-    }
     // The glass backdrop uses Qt's private ShaderEffectSource, whose layout may change between Qt releases.
     if (!qtMatchesBuild()) return 1;
     type::loadFonts();
@@ -117,7 +110,7 @@ int main(int argc, char** argv) {
     QQuickItem* root = window.contentItem();
     WindowFill fill(window);
 
-    // While the saved password is tried the login screen shows, busy, as in the old app.
+    // While the saved password is tried the login screen shows, busy.
     auto login = std::make_unique<LoginStage>(root, glass, covers, config);
     login->screen().setBusy(true);
     // Torn down in reverse: pages (in the shell) use the env, the env the library, the library its workers.
@@ -225,18 +218,10 @@ int main(int argc, char** argv) {
         shell->setShellLayout(parseShellLayout(now.shell));
         shell->setNowPlayingLayout(parseNowPlayingLayout(now.nowPlaying));
     });
-    // A first-launch import can change the server and user the login screen offers; the saved login follows it.
-    QObject::connect(&services, &services::AppServices::imported, &window, [&] {
-        if (!login || services.session()) return;
-        login = std::make_unique<LoginStage>(root, glass, covers, services.config());
-        wireLogin();
-        login->screen().setBusy(true);
-    });
 
     DebugDriver::fromEnvironment(window, &app);
     JankLog::fromEnvironment(window);
     window.show();
-    services.importOnFirstLaunch();
     services.connectSaved();
 
     if (!capture.isEmpty()) {

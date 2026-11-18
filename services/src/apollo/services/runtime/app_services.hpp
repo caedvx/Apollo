@@ -62,12 +62,10 @@ struct Session {
 };
 
 /// What tests swap out so they never touch the real keyring, the MPRIS name of a running player, the audio
-/// hardware, the old app's files or the real MusicBrainz and ListenBrainz.
+/// hardware or the real MusicBrainz and ListenBrainz.
 struct AppOptions {
     Keyring keyring = Keyring();
     std::string mprisSuffix = "apollo";
-    /// Where the old app keeps its files; nullopt means legacyDirs().
-    std::optional<DataDirs> legacy;
     std::string musicBrainzUrl = "https://musicbrainz.org/ws/2";
     std::string listenBrainzUrl = "https://api.listenbrainz.org/1";
     /// Where ArtistIdentity looks artist names up.
@@ -79,7 +77,7 @@ struct AppOptions {
     std::function<std::vector<std::string>()> pipewireWarnings = pipewire_check::current;
 };
 
-/// The rating-sync part of Settings (the old app BrainzSettings).
+/// The rating-sync part of Settings.
 struct BrainzState {
     /// Set when a MusicBrainz user is configured and its password is in the keyring.
     std::optional<std::string> musicBrainzUser;
@@ -93,7 +91,7 @@ struct BrainzState {
     bool operator==(const BrainzState&) const = default;
 };
 
-/// The composition root: config, login, and the services of a logged-in session. Lives on the UI thread; blocking
+/// The wiring root: config, login, and the services of a logged-in session. Lives on the UI thread; blocking
 /// work (keyring, ping, artist refresh) runs on its own executor and reports back with signals.
 class AppServices : public QObject {
     Q_OBJECT
@@ -118,7 +116,7 @@ public:
     Session* session() { return session_.get(); }
 
     /// Ends the session (aboutToEndSession first, so the UI can let go of it), then signedOut(). The password
-    /// stays in the keyring, as in the old app. Don't call it from inside an item the UI is about to delete.
+    /// stays in the keyring. Don't call it from inside an item the UI is about to delete.
     void signOut();
 
     // Output, for Settings: the ALSA interfaces and, in shared mode, what stops playback being bit-perfect.
@@ -139,12 +137,6 @@ public:
     /// Pushes every rated album and favourite song (BrainzSync::syncAll) on the session's work executor.
     void syncAll();
 
-    /// Copies the old app's settings and caches over ours (importLegacy) on a worker, then reloads the config;
-    /// imported() carries the summary line. A live session takes up what was replaced: the output, EQ profiles and
-    /// settings, taste scores, the hi-res cover index and the artist aliases.
-    void importFromLegacy();
-    /// The same, only when this is the first launch (no config.json yet). Call before connectSaved().
-    void importOnFirstLaunch();
 
 signals:
     void connected();
@@ -155,11 +147,10 @@ signals:
     void aboutToEndSession();
     /// After signOut(): show the login screen.
     void signedOut();
-    /// config() changed through setConfig, a sync setting or an import.
+    /// config() changed through setConfig or a sync setting.
     void configChanged();
     void outputInfoChanged();
     void brainzChanged();
-    void imported(const QString& summary);
 
 private:
     struct Secrets {
@@ -174,12 +165,7 @@ private:
     /// Rebuilds the session's BrainzSync from config() and secrets_.
     void rebuildBrainz();
     void setBrainzStatus(std::optional<std::string> status);
-    /// Runs on background_: the import, then the reloaded config handed to the UI thread.
-    void runImport();
-    /// After an import, on the UI thread: the session reads again what the import replaced. `before` is the config
-    /// it replaced; `taste` the imported scores, read right after the copy so a save of the old ones can't win.
-    void reloadImported(const Config& before, std::optional<TasteSnapshot> taste);
-    /// What a config change means for the running output (shared with setConfig).
+    /// What a config change means for the running output.
     void applyOutput(const Config& before, const Config& now);
 
     void store(const Config& config);

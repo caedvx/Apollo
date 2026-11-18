@@ -85,24 +85,10 @@ std::map<std::string, std::string> HiResArt::readIndex() const {
     if (!root.is_object()) return {};
     std::map<std::string, std::string> read;
     for (const auto& [key, value] : root.items()) {
-        if (!value.is_string()) return {};  // like the the old app decoder: one bad entry and the whole file is ignored
+        if (!value.is_string()) return {};  // one bad entry and the whole file is ignored
         read[key] = value.get<std::string>();
     }
     return read;
-}
-
-void HiResArt::reloadIndex() {
-    worker_.post([this] {
-        std::map<std::string, std::string> merged = readIndex();
-        {
-            std::lock_guard lock(mutex_);
-            // insert() leaves a key that is already there alone, so the file's entries win.
-            merged.insert(index_.begin(), index_.end());
-            index_ = merged;
-        }
-        writeFileAtomically(dir_ / "index.json", Json(merged).dump(4));
-        emit versionChanged(++version_);
-    });
 }
 
 void HiResArt::save(const std::string& cover, const std::string& status) {

@@ -25,14 +25,13 @@ class TextLink;
 class WrapText;
 class FieldRow;
 class AccountRow;
-class ActionRow;
 }  // namespace settings
 
-/// The Settings page (port of SettingsScreen): output, playback, appearance, rating sync, server, the C++ app's
-/// import from the old app, and about, in one scrolling column at most 720 px wide. Everything it shows comes
-/// from a SettingsSource and is re-read on its changed(); every edit goes back through it.
+/// The Settings page: output, playback, appearance, rating sync, server and about, in one scrolling column at most
+/// 720 px wide. Everything it shows comes from a SettingsSource and is re-read on its changed(); every edit goes back
+/// through it.
 ///
-/// Items carry the the old app test tags as object names ("bitPerfect", "device:<id>", "glassStyle", "mbConnect", ...),
+/// Items carry object names ("bitPerfect", "device:<id>", "glassStyle", "mbConnect", ...),
 /// so tests and the debug driver can find them.
 class SettingsPage : public Page {
     Q_OBJECT
@@ -97,8 +96,6 @@ private:
     settings::WrapText* brainzStatus_;
     // Server
     settings::AccountRow* account_;
-    settings::ActionRow* import_;
-    settings::WrapText* importStatus_;
 };
 
 }  // namespace apollo::ui
