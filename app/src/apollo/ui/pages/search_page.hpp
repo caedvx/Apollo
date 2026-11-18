@@ -20,8 +20,9 @@ class Text;
 
 /// Search the library (port of BrowsePages SearchScreen). The query field sits on the shell's glass header and
 /// has the keyboard as soon as the page appears; typing waits until the keys pause (220 ms), then asks search3 and
-/// shows artists, albums and songs. An artist opens its page, an album its page, a song plays the found songs from
-/// there. Escape or an empty field clears the results.
+/// shows them in the CD world: artists as discs on glass cards and albums as jewel cases, each in a line that
+/// scrolls sideways, then the songs as a grid of glass tiles. An artist opens its page, an album its page, a song
+/// plays the found songs from there. Escape or an empty field clears the results.
 class SearchPage : public Page {
     Q_OBJECT
 

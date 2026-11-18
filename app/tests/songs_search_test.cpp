@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QKeyEvent>
+#include <QWheelEvent>
 #include <QQuickItem>
 #include <atomic>
 #include <mutex>
@@ -19,10 +20,14 @@
 #include "apollo/ui/glass/backdrop.hpp"
 #include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/library/widgets.hpp"
+#include "apollo/ui/pages/artist_case_tile.hpp"
+#include "apollo/ui/pages/artists_page.hpp"
+#include "apollo/ui/pages/collection_song_tile.hpp"
 #include "apollo/ui/pages/search_page.hpp"
 #include "apollo/ui/pages/songs_order.hpp"
 #include "apollo/ui/pages/songs_page.hpp"
 #include "apollo/ui/pages/songs_runs.hpp"
+#include "apollo/ui/scene/scroll_view.hpp"
 #include "apollo/ui/scene/virtual_list.hpp"
 #include "apollo/ui/shell/page_env.hpp"
 #include "apollo/ui/theme/glass_prefs.hpp"
@@ -67,6 +72,11 @@ public:
         }
         if (failSearch) throw ApiError{"server down"};
         if (query == "zzz") return {};
+        if (query == "many") {
+            SearchResult r;
+            for (int i = 0; i < 20; ++i) r.albums.push_back({.id = "m" + std::to_string(i), .name = "Album"});
+            return r;
+        }
         return SearchResult{
             .artists = {{.id = "ar1", .name = "The Beatles", .albumCount = 13}},
             .albums = {{.id = "al1", .name = "Abbey Road", .artist = "The Beatles", .year = 1969},
@@ -266,21 +276,34 @@ TEST_CASE("search waits for typing to pause, then shows the results", "[search]"
     CHECK(e.api.queries == std::vector<std::string>{"beat"});
     CHECK(page.message().isEmpty());
 
-    // An artist opens its page, an album its page.
-    auto* artist = page.findChild<Pressable*>(QStringLiteral("artist:ar1"));
+    // Artists are disc cards and albums jewel cases, each a sideways line of 168 px tiles; songs are glass tiles.
+    auto* artist = page.findChild<ArtistCard*>(QStringLiteral("artist:ar1"));
     REQUIRE(artist);
-    emit artist->clicked();
-    auto* album = page.findChild<AlbumTile*>(QStringLiteral("album:al2"));
+    CHECK(artist->width() == 168);
+    CHECK(artist->height() == ArtistCard::heightFor(168));
+    auto* first = page.findChild<AlbumCaseTile*>(QStringLiteral("album:al1"));
+    auto* album = page.findChild<AlbumCaseTile*>(QStringLiteral("album:al2"));
+    REQUIRE(first);
     REQUIRE(album);
+    CHECK(album->width() == 168);
+    const QPointF firstAt = first->mapToItem(&page, QPointF());
+    const QPointF secondAt = album->mapToItem(&page, QPointF());
+    CHECK(secondAt.y() == firstAt.y());
+    CHECK(secondAt.x() - firstAt.x() == 168 + 20);
+    CHECK(page.findChildren<SongTile*>().size() == 3);
+
+    // An artist opens its page, an album its page.
+    emit artist->clicked();
     emit album->clicked();
     REQUIRE(e.opened.size() == 2);
     CHECK(e.opened[0] == Dest{Dest::Kind::Artist, QStringLiteral("ar1")});
     CHECK(e.opened[1] == Dest{Dest::Kind::Album, QStringLiteral("al2")});
 
     // A song plays the found songs from itself.
-    auto* row = page.findChild<SongRow*>(QStringLiteral("song:q2"));
-    REQUIRE(row);
-    emit row->clicked();
+    auto* tile = page.findChild<SongTile*>(QStringLiteral("song:q2"));
+    REQUIRE(tile);
+    CHECK(tile->height() == SongTile::HEIGHT);
+    emit tile->clicked();
     REQUIRE(e.player.queues.size() == 1);
     CHECK(ids(e.player.queues[0]) == std::vector<std::string>{"q1", "q2", "q3"});
     CHECK(e.player.starts[0] == 1);
@@ -320,4 +343,46 @@ TEST_CASE("search: emptying the field cancels a pending search; nothing found an
     page.setQuery(QStringLiteral("down"));
     REQUIRE(waitFor([&] { return page.message().startsWith(QStringLiteral("Search failed")); }));
     CHECK(page.message() == QStringLiteral("Search failed: server down"));
+}
+
+TEST_CASE("search: a line of results moves sideways with a sideways swipe or Shift and the wheel, not a plain wheel",
+          "[search]") {
+    Env e;
+    SearchPage page(e.env, &e.root);
+    page.setSize(QSizeF(1000, 700));
+    page.setQuery(QStringLiteral("many"));
+    REQUIRE(waitFor([&] { return page.result().has_value(); }));
+    auto* strip = page.findChild<QQuickItem*>(QStringLiteral("albumsStrip"));
+    auto* first = page.findChild<AlbumCaseTile*>(QStringLiteral("album:m0"));
+    REQUIRE(strip);
+    REQUIRE(first);
+    const double left = first->mapToItem(&page, QPointF()).x();
+    auto x = [&] { return first->mapToItem(&page, QPointF()).x(); };
+    const QPointF at(strip->width() / 2, strip->height() / 2);
+
+    QWheelEvent down(at, strip->mapToScene(at), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier,
+                     Qt::NoScrollPhase, false);
+    down.ignore();
+    QCoreApplication::sendEvent(strip, &down);
+    CHECK_FALSE(down.isAccepted());
+    pump(50);
+    CHECK(x() == left);
+
+    QWheelEvent swipe(at, strip->mapToScene(at), QPoint(-40, 0), QPoint(-40, 0), Qt::NoButton, Qt::NoModifier,
+                      Qt::ScrollUpdate, false);
+    QCoreApplication::sendEvent(strip, &swipe);
+    CHECK(swipe.isAccepted());
+    CHECK(x() == left - 40);
+
+    QWheelEvent shifted(at, strip->mapToScene(at), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::ShiftModifier,
+                        Qt::NoScrollPhase, false);
+    QCoreApplication::sendEvent(strip, &shifted);
+    CHECK(shifted.isAccepted());
+    REQUIRE(waitFor([&] { return x() == left - 40 - ScrollView::WHEEL_STEP; }));
+
+    // It never slides past its ends.
+    QWheelEvent back(at, strip->mapToScene(at), QPoint(500, 0), QPoint(500, 0), Qt::NoButton, Qt::NoModifier,
+                     Qt::ScrollUpdate, false);
+    QCoreApplication::sendEvent(strip, &back);
+    CHECK(x() == left);
 }

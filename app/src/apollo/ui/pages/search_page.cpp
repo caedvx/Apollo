@@ -1,21 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "apollo/ui/pages/search_page.hpp"
 
-#include <QFontMetricsF>
 #include <QKeyEvent>
+#include <QWheelEvent>
 #include <algorithm>
 #include <cmath>
 #include <functional>
 #include <vector>
 
 #include "apollo/services/api/player_actions.hpp"
+#include "apollo/ui/anim/spring.hpp"
 #include "apollo/ui/controls/controls.hpp"
-#include "apollo/ui/controls/hover_background.hpp"
 #include "apollo/ui/library/context_menu.hpp"
 #include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/library/widgets.hpp"
+#include "apollo/ui/pages/artist_case_tile.hpp"
+#include "apollo/ui/pages/artists_page.hpp"
+#include "apollo/ui/pages/collection_song_tile.hpp"
 #include "apollo/ui/scene/icon.hpp"
-#include "apollo/ui/scene/rounded_rect.hpp"
 #include "apollo/ui/scene/scroll_view.hpp"
 #include "apollo/ui/scene/text.hpp"
 #include "apollo/ui/scene/virtual_view.hpp"
@@ -39,91 +41,105 @@ constexpr double TOP_GAP = 8;
 constexpr double MESSAGE_X = 28;
 constexpr double MESSAGE_TOP = 12;
 constexpr double SIDE = 16;
-constexpr double INSET = 12;  // section titles and rows sit this far in from the list's edge
+constexpr double INSET = 12;  // section titles, rows and grid sit this far in from the list's edge
 constexpr double BOTTOM_GAP = 40;
-constexpr double ARTIST_MIN = 168;
+constexpr double STRIP_TILE = 168;  // artists and albums in a sideways row, each this wide
 constexpr double ARTIST_GAP = 12;
-constexpr double ALBUM_MIN = 168;
-constexpr double ALBUM_GAP_X = 20;
-constexpr double ALBUM_GAP_Y = 26;
-constexpr double SONG_MIN = 300;  // CollectionPages TILE_MIN
+constexpr double ALBUM_GAP = 20;
 constexpr double SONG_GAP = 10;
-// The artist card (BrowsePages DiscCard, the disc drawn as a round cover).
-constexpr double CARD_RADIUS = 22;
-constexpr double CARD_PAD = 14;
-constexpr double CARD_NAME_GAP = 12;
+// A the old UI toolkit lazy row clips only along its scroll direction; across it, it leaves room for shadows and lifts
+// (the old UI toolkit's MaxSupportedElevation).
+constexpr double STRIP_BLEED = 30;
+constexpr SpringSpec STRIP_GLIDE{1.0, 260};  // as ScrollView's wheel glide
 
 QString qs(const std::string& text) { return QString::fromStdString(text); }
 
-double lineHeight(const QFont& font) { return std::ceil(QFontMetricsF(font).height()); }
-
-/// An artist on a card: round cover, name, album count. Click opens the artist.
-class ArtistCard : public ContextPressable {
-public:
-    ArtistCard(UiContext& ui, const Artist& artist, QQuickItem* parent) : ContextPressable(parent), artist_(artist) {
-        auto* card = new RoundedRect(this);
-        card->setColor(colors::Glass);
-        card->setRadius(CARD_RADIUS);
-        card_ = card;
-        new HoverBackground(this, CARD_RADIUS);
-        cover_ = new CoverImage(ui.covers, this);
-        cover_->setCover(artist.coverArt ? qs(*artist.coverArt) : QString());
-        name_ = new Text(qs(artist.name), type::body(), colors::OnBg, this);
-        QString count;
-        if (artist.albumCount) count = *artist.albumCount == 1 ? QStringLiteral("1 album") : QStringLiteral("%1 albums").arg(*artist.albumCount);
-        count_ = new Text(count, type::detail(), colors::OnBgMuted, this);
-        setObjectName(QStringLiteral("artist:") + qs(artist.id));
-    }
-
-    const Artist& artist() const { return artist_; }
-
-    static double heightFor(double width) {
-        return CARD_PAD + (width - 2 * CARD_PAD) + CARD_NAME_GAP + lineHeight(type::body()) + lineHeight(type::detail()) + CARD_PAD;
-    }
-
-protected:
-    void geometryChange(const QRectF& next, const QRectF& previous) override {
-        ContextPressable::geometryChange(next, previous);
-        card_->setSize(next.size());
-        const double side = std::max(0.0, next.width() - 2 * CARD_PAD);
-        cover_->setPosition(QPointF(CARD_PAD, CARD_PAD));
-        cover_->setSize(QSizeF(side, side));
-        cover_->setRadius(side / 2);
-        double y = CARD_PAD + side + CARD_NAME_GAP;
-        for (Text* text : {name_, count_}) {
-            const double w = std::min(side, text->implicitWidth());
-            text->setWidth(w);
-            text->setPosition(QPointF((next.width() - w) / 2, y));
-            y += text->implicitHeight();
-        }
-    }
-
-private:
-    Artist artist_;
-    RoundedRect* card_;
-    CoverImage* cover_;
-    Text* name_;
-    Text* count_;
-};
-
-/// Tiles of at least `minWidth` filling `width` (as many columns as fit), laid out row by row from `top`.
+/// Song tiles in as many columns as fit `width` (the old app's chunked rows of TILE_MIN), row by row from `top`.
 /// Returns the y just below the last row.
-template <class Tile>
-double placeTiles(const std::vector<Tile*>& tiles, double top, double width, double minWidth, double gapX, double gapY,
-                  const std::function<double(double)>& heightFor) {
+double placeSongs(const std::vector<SongTile*>& tiles, double top, double width) {
     if (tiles.empty()) return top;
-    const virtual_layout::Grid g = virtual_layout::grid(width, minWidth, gapX, gapY, heightFor);
+    const virtual_layout::Grid g = virtual_layout::grid(width, SongTile::MIN_WIDTH, SONG_GAP, SONG_GAP, &SongTile::heightFor);
     for (size_t i = 0; i < tiles.size(); ++i) {
         const int column = static_cast<int>(i) % g.columns;
         const int row = static_cast<int>(i) / g.columns;
-        tiles[i]->setPosition(QPointF(INSET + column * (g.tileWidth + gapX), top + row * g.stride));
+        tiles[i]->setPosition(QPointF(INSET + column * (g.tileWidth + SONG_GAP), top + row * g.stride));
         tiles[i]->setSize(QSizeF(g.tileWidth, g.tileHeight));
     }
     const int rows = (static_cast<int>(tiles.size()) + g.columns - 1) / g.columns;
-    return top + rows * g.stride - gapY;
+    return top + rows * g.stride - SONG_GAP;
 }
 
 }  // namespace
+
+/// One line of fixed-width tiles that scrolls sideways (BrowsePages's LazyRow): a touchpad's sideways swipe or
+/// Shift with the wheel moves it; a plain wheel goes on to the page. It clips left and right only, reaching
+/// STRIP_BLEED above and below the tiles so a lifted case or a card's shadow isn't cut.
+class SearchStrip : public QQuickItem {
+public:
+    explicit SearchStrip(QQuickItem* parent)
+        : QQuickItem(parent), row_(new QQuickItem(this)),
+          glide_(new Spring(0, STRIP_GLIDE, [this](double x) { setOffset(x); }, this)) {
+        setClip(true);
+    }
+
+    /// Moves `tile` (made with the strip as its parent) into the sliding line.
+    void add(QQuickItem* tile) {
+        tile->setParentItem(row_);
+        tiles_.push_back(tile);
+    }
+
+    /// Lays the tiles `tileWidth` × `tileHeight` with `gap` between, the line `width` wide with its top at `top`.
+    void place(double top, double width, double tileWidth, double tileHeight, double gap) {
+        setPosition(QPointF(0, top - STRIP_BLEED));
+        setSize(QSizeF(width, tileHeight + 2 * STRIP_BLEED));
+        for (size_t i = 0; i < tiles_.size(); ++i) {
+            tiles_[i]->setPosition(QPointF(INSET + static_cast<double>(i) * (tileWidth + gap), 0));
+            tiles_[i]->setSize(QSizeF(tileWidth, tileHeight));
+        }
+        const auto n = static_cast<double>(tiles_.size());
+        rowWidth_ = n > 0 ? 2 * INSET + n * tileWidth + (n - 1) * gap : 0;
+        row_->setSize(QSizeF(rowWidth_, tileHeight));
+        glide_->jump(std::clamp(glide_->target(), 0.0, maxOffset()));
+        setOffset(offset_);
+    }
+
+    double offset() const { return offset_; }
+    double maxOffset() const { return std::max(0.0, rowWidth_ - width()); }
+
+protected:
+    void wheelEvent(QWheelEvent* event) override {
+        const QPoint pixels = event->pixelDelta();
+        if (!pixels.isNull() && event->phase() != Qt::NoScrollPhase && pixels.x() != 0) {
+            glide_->jump(std::clamp(offset_ - pixels.x(), 0.0, maxOffset()));
+            event->accept();
+            return;
+        }
+        QPoint angle = event->angleDelta();
+        if (event->modifiers() & Qt::ShiftModifier && angle.x() == 0) angle = QPoint(angle.y(), 0);
+        const double notches = angle.x() / 120.0;
+        if (notches == 0 || maxOffset() == 0) {
+            event->ignore();
+            return;
+        }
+        // Whole notches a full step, fractions half weight, from wherever a glide is heading (as ScrollView).
+        const double distance = std::abs(notches) >= 1 ? notches * ScrollView::WHEEL_STEP : notches * ScrollView::WHEEL_STEP * 0.5;
+        const double from = glide_->state() == QAbstractAnimation::Running ? glide_->target() : offset_;
+        glide_->to(std::clamp(from - distance, 0.0, maxOffset()));
+        event->accept();
+    }
+
+private:
+    void setOffset(double x) {
+        offset_ = std::clamp(x, 0.0, maxOffset());
+        row_->setPosition(QPointF(-offset_, STRIP_BLEED));
+    }
+
+    QQuickItem* row_;
+    Spring* glide_;
+    std::vector<QQuickItem*> tiles_;
+    double rowWidth_ = 0;
+    double offset_ = 0;
+};
 
 /// The query row on the glass header: search icon, the field, and a clear button while there is text. Escape in
 /// the field clears it; with nothing to clear, the key goes on to the shell.
@@ -172,9 +188,9 @@ struct SearchPage::Cards {
     SectionTitle* artistsTitle = nullptr;
     SectionTitle* albumsTitle = nullptr;
     SectionTitle* songsTitle = nullptr;
-    std::vector<ArtistCard*> artists;
-    std::vector<AlbumTile*> albums;
-    std::vector<SongRow*> songs;
+    SearchStrip* artistsStrip = nullptr;
+    SearchStrip* albumsStrip = nullptr;
+    std::vector<SongTile*> songs;
 };
 
 SearchPage::SearchPage(PageEnv& env, QQuickItem* parent)
@@ -289,47 +305,52 @@ void SearchPage::buildResults() {
 
     if (!r.artists.empty()) {
         cards_->artistsTitle = new SectionTitle(QStringLiteral("Artists"), QString::number(r.artists.size()), root);
+        cards_->artistsStrip = new SearchStrip(root);
+        cards_->artistsStrip->setObjectName(QStringLiteral("artistsStrip"));
         for (const Artist& artist : r.artists) {
-            auto* card = new ArtistCard(env_.ui, artist, root);
+            auto* card = new ArtistCard(env_.ui, cards_->artistsStrip);
+            card->setArtist(artist);
+            card->setObjectName(QStringLiteral("artist:") + qs(artist.id));
+            cards_->artistsStrip->add(card);
             connect(card, &Pressable::clicked, this, [this, id = artist.id] { env_.open(Dest{Dest::Kind::Artist, qs(id)}); });
             connect(card, &ContextPressable::contextRequested, this, [this, card](QPointF at) {
                 ContextMenu::open(env_.ui, card, at, menus::forArtist(env_, card->artist()));
             });
-            cards_->artists.push_back(card);
         }
     }
     if (!r.albums.empty()) {
         cards_->albumsTitle = new SectionTitle(QStringLiteral("Albums"), QString::number(r.albums.size()), root);
+        cards_->albumsStrip = new SearchStrip(root);
+        cards_->albumsStrip->setObjectName(QStringLiteral("albumsStrip"));
         for (const Album& album : r.albums) {
-            auto* tile = new AlbumTile(env_.ui, root);
+            auto* tile = new AlbumCaseTile(env_.ui, cards_->albumsStrip);
             tile->setAlbum(album);
             tile->setObjectName(QStringLiteral("album:") + qs(album.id));
+            cards_->albumsStrip->add(tile);
             connect(tile, &Pressable::clicked, this, [this, id = album.id] { env_.open(Dest{Dest::Kind::Album, qs(id)}); });
-            connect(tile, &AlbumTile::playClicked, this, [this, id = album.id] { playAlbum(env_, id); });
+            connect(tile, &AlbumCaseTile::playClicked, this, [this, id = album.id] { playAlbum(env_, id); });
             connect(tile, &ContextPressable::contextRequested, this, [this, tile](QPointF at) {
                 ContextMenu::open(env_.ui, tile, at, menus::forAlbum(env_, tile->album(), tile));
             });
-            cards_->albums.push_back(tile);
         }
     }
     if (!r.songs.empty()) {
         cards_->songsTitle = new SectionTitle(QStringLiteral("Songs"), QString::number(r.songs.size()), root);
         for (size_t i = 0; i < r.songs.size(); ++i) {
             const Song& song = r.songs[i];
-            auto* row = new SongRow(env_.ui, root);
-            row->setShowAlbum(true);
-            row->setSong(song, static_cast<int>(i) + 1);
-            showMarks(env_, row);
-            followMarks(env_, row);
-            row->setObjectName(QStringLiteral("song:") + qs(song.id));
+            auto* tile = new SongTile(env_.ui, root);
+            tile->setSong(song, static_cast<int>(i) + 1);
+            showMarks(env_, tile);
+            followMarks(env_, tile);
+            tile->setObjectName(QStringLiteral("song:") + qs(song.id));
             // The found songs become the queue, starting at this one (BrowsePages playQueue(r.songs, i)).
-            connect(row, &Pressable::clicked, this, [this, i] {
+            connect(tile, &Pressable::clicked, this, [this, i] {
                 if (result_ && i < result_->songs.size()) env_.player.playQueue(result_->songs, static_cast<int>(i));
             });
-            connect(row, &ContextPressable::contextRequested, this, [this, row](QPointF at) {
-                ContextMenu::open(env_.ui, row, at, menus::forSong(env_, row->song(), row));
+            connect(tile, &ContextPressable::contextRequested, this, [this, tile](QPointF at) {
+                ContextMenu::open(env_.ui, tile, at, menus::forSong(env_, tile->song(), tile));
             });
-            cards_->songs.push_back(row);
+            cards_->songs.push_back(tile);
         }
     }
     markPlaying();
@@ -348,18 +369,21 @@ void SearchPage::layoutResults() {
         t->setSize(QSizeF(t->implicitWidth(), t->implicitHeight()));
         y += t->implicitHeight();
     };
+    auto strip = [&](SearchStrip* line, double tileHeight, double gap) {
+        line->place(y, results_->content()->width(), STRIP_TILE, tileHeight, gap);
+        y += tileHeight;
+    };
     if (cards_->artistsTitle) {
         title(cards_->artistsTitle);
-        y = placeTiles(cards_->artists, y, width, ARTIST_MIN, ARTIST_GAP, ARTIST_GAP, &ArtistCard::heightFor);
+        strip(cards_->artistsStrip, ArtistCard::heightFor(STRIP_TILE), ARTIST_GAP);
     }
     if (cards_->albumsTitle) {
         title(cards_->albumsTitle);
-        y = placeTiles(cards_->albums, y, width, ALBUM_MIN, ALBUM_GAP_X, ALBUM_GAP_Y, &AlbumTile::heightFor);
+        strip(cards_->albumsStrip, AlbumCaseTile::heightFor(STRIP_TILE), ALBUM_GAP);
     }
     if (cards_->songsTitle) {
         title(cards_->songsTitle);
-        y = placeTiles(cards_->songs, y, width, SONG_MIN, SONG_GAP, SONG_GAP,
-                       [](double) { return SongRow::heightFor(true); });
+        y = placeSongs(cards_->songs, y, width);
     }
     cards_->root->setSize(QSizeF(results_->content()->width(), y));
     results_->setContentHeight(y);
@@ -390,7 +414,7 @@ void SearchPage::place() {
 void SearchPage::markPlaying() {
     const services::PlayerState state = env_.player.state();
     const Song* current = state.current();
-    for (SongRow* row : cards_->songs) row->setPlaying(current && current->id == row->song().id);
+    for (SongTile* tile : cards_->songs) tile->setPlaying(current && current->id == tile->song().id);
 }
 
 }  // namespace apollo::ui
