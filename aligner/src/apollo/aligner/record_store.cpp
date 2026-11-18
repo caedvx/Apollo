@@ -39,7 +39,7 @@ RecordStore::RecordStore(fs::path dir, int alignVersion, Clock clock)
     }
 }
 
-// the old app replaced every character outside [A-Za-z0-9._-] with '_'. the old runtime's regex works on code points, so a
+// Every character outside [A-Za-z0-9._-] becomes '_', one per code point, so a
 // multi-byte UTF-8 sequence is one '_': write it for the lead byte and skip the continuation bytes (10xxxxxx).
 fs::path RecordStore::file(const std::string& songId) const {
     std::string safe;

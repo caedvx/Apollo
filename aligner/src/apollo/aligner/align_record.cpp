@@ -20,7 +20,7 @@ constexpr std::array<std::pair<AlignStatus, std::string_view>, 4> NAMES{{
     {AlignStatus::UnsupportedLanguage, "UNSUPPORTED_LANGUAGE"},
 }};
 
-// Lowercase, then keep only Unicode letters and digits (the the old app code's `[^\p{L}\p{N}]+` removal).
+// Lowercase, then keep only Unicode letters and digits (a `[^\p{L}\p{N}]+` removal).
 std::string normalise(const std::optional<std::string>& text) {
     const QString lower = QString::fromStdString(text.value_or("")).toLower();
     QString kept;

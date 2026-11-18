@@ -23,7 +23,7 @@ struct Response;
 
 namespace apollo::aligner {
 
-/// The HTTP API, the same bytes the old service answered with:
+/// The HTTP API; clients rely on these exact bytes:
 ///   GET  /v1/words/{songId}     200 `{"status":"READY|REJECTED|NO_LYRICS|UNSUPPORTED_LANGUAGE|RUNNING|QUEUED|UNKNOWN",
 ///                               "record":{...}|null}`
 ///   POST /v1/priority/{songId}  202 queued next; 429 when the same user asked less than 2 s ago; 404 unknown song

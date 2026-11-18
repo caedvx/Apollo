@@ -84,7 +84,7 @@ TEST_CASE("match key: MusicBrainz id wins, tags ignore case and punctuation", "[
     REQUIRE(matchKey(bare) == "tag:||0");
 }
 
-TEST_CASE("source hash matches the old service's", "[aligner][record]") {
+TEST_CASE("source hash matches the one clients already store", "[aligner][record]") {
     // The live record for this song carries this hash, made from these lyrics.
     const Lyrics lyrics{true, {LyricLine{0, "Instrumental", std::nullopt}}};
     REQUIRE(sourceHash(lyrics) == "a5dfaf92d18a89ea42a34747baa8ba3c377cbb57dfc683f7ec1f4a93fe9824d4");

@@ -22,7 +22,7 @@ namespace apollo::aligner {
 
 namespace {
 
-// The whole field must be a number, like the old app's toLongOrNull.
+// The whole field must be a number: "12x", "" and "[N/A]" are not.
 std::optional<std::int64_t> toLong(std::string_view text) {
     if (!text.empty() && text.front() == '+') text.remove_prefix(1);
     std::int64_t value = 0;

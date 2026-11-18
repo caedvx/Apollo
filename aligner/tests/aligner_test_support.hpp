@@ -11,7 +11,7 @@
 
 namespace apollo::test {
 
-/// A song as the the old app tests built them: artist "a", 100 s, no MusicBrainz id.
+/// A test song: artist "a", 100 s, no MusicBrainz id.
 inline Song song(const std::string& id, const std::string& title = "", const std::string& artist = "a",
                  int durationSec = 100) {
     Song s;

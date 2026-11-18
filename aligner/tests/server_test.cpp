@@ -76,7 +76,7 @@ struct Service {
 
 }  // namespace
 
-TEST_CASE("GET answers are byte-identical to the old service's", "[aligner][server]") {
+TEST_CASE("GET answers are byte-identical to the recorded ones", "[aligner][server]") {
     Service s;
     const std::pair<const char*, const char*> cases[] = {
         {"ready", "4HSWLCtUvKNH1FZq4n0Ylt"},

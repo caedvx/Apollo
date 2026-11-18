@@ -15,7 +15,7 @@ namespace apollo::aligner {
 
 namespace {
 
-// HTTP status codes, named as in the old service.
+// HTTP status codes.
 constexpr int ACCEPTED = 202;
 constexpr int UNAUTHORIZED = 401;
 constexpr int NOT_FOUND = 404;
@@ -34,7 +34,7 @@ AlignerServer::AlignerServer(RecordStore& store, WorkQueue& queue, GetSong getSo
       clock_(std::move(clock)),
       priorityGapMs_(priorityGapMs),
       http_(std::make_unique<httplib::Server>()) {
-    // httplib answers HEAD with the GET handler; the old service had no HEAD routes and said 404.
+    // httplib would answer HEAD with the GET handler; there are no HEAD routes, so it gets 404.
     http_->set_pre_routing_handler([](const httplib::Request& request, httplib::Response& response) {
         if (request.method != "HEAD") return httplib::Server::HandlerResponse::Unhandled;
         response.status = NOT_FOUND;
@@ -43,8 +43,8 @@ AlignerServer::AlignerServer(RecordStore& store, WorkQueue& queue, GetSong getSo
     // ([^/]+) is one path segment, the song id; httplib has already percent-decoded the path.
     http_->Get(R"(/v1/words/([^/]+))", [this](const httplib::Request& rq, httplib::Response& rs) { words(rq, rs); });
     // The POST body means nothing here. It is read (and dropped) only when its size is announced: with neither
-    // Content-Length nor chunked encoding, as from `curl -X POST`, httplib would wait for the client to hang up,
-    // where the old HTTP server took it as empty. Taking a ContentReader makes httplib leave the reading to us.
+    // Content-Length nor chunked encoding, as from `curl -X POST`, httplib would wait for the client to hang up
+    // instead of taking it as empty. Taking a ContentReader makes httplib leave the reading to us.
     http_->Post(R"(/v1/priority/([^/]+))",
                 [this](const httplib::Request& rq, httplib::Response& rs, const httplib::ContentReader& body) {
                     if (rq.has_header("Content-Length") || rq.has_header("Transfer-Encoding")) {
@@ -71,7 +71,7 @@ void AlignerServer::stop() {
 }
 
 std::optional<std::string> AlignerServer::authedUser(const httplib::Request& request, httplib::Response& response) {
-    // The first value counts when a parameter is repeated, as in the old HTTP server.
+    // The first value counts when a parameter is repeated.
     const std::string u = request.get_param_value("u");
     const std::string t = request.get_param_value("t");
     const std::string s = request.get_param_value("s");

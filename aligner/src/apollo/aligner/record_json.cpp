@@ -12,7 +12,7 @@ namespace apollo::aligner {
 
 namespace {
 
-// nlohmann's default object type sorts keys, and the old app writes them in declaration order, so the JSON is
+// nlohmann's default object type sorts keys, and records keep their fields in declaration order, so the JSON is
 // assembled by hand: a small writer that only knows what a record contains. Strings still go through nlohmann
 // so escaping matches (\" \\ \n and \u00xx for other control characters).
 class Writer {
@@ -57,7 +57,7 @@ public:
 
     void line(const LyricLine& l) {
         open();
-        // startMs has no default in the old app, so it is written even when null.
+        // startMs has no default, so it is written even when null.
         if (l.startMs) field("startMs", *l.startMs);
         else null("startMs");
         field("text", l.text);
