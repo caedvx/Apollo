@@ -11,6 +11,7 @@
 #include "apollo/ui/pages/songs_page.hpp"
 #include "apollo/ui/pages/album_page.hpp"
 #include "apollo/ui/pages/home_page.hpp"
+#include "apollo/ui/settings/settings_page.hpp"
 #include "apollo/ui/shell/page_env.hpp"
 
 namespace apollo::ui {
@@ -30,6 +31,9 @@ PageFactory makePages(PageEnv& env) {
             case Dest::Kind::Search: return new SearchPage(env, parent);
             case Dest::Kind::Home: return new HomePage(env, parent);
             case Dest::Kind::Album: return new AlbumPage(env, dest.id, parent);
+            case Dest::Kind::Settings:
+                if (SettingsSource* source = SettingsSource::find(env)) return new SettingsPage(env.ui, *source, parent);
+                break;
             case Dest::Kind::Equalizer: return new EqPage(env, parent);
             default: break;
         }

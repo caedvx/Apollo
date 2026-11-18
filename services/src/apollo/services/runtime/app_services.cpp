@@ -7,11 +7,13 @@
 #include <thread>
 
 #include "apollo/services/config/config_store.hpp"
+#include "apollo/services/config/importer.hpp"
 #include "apollo/services/lyrics/word_lyrics_client.hpp"
 #include "apollo/services/lyrics/word_lyrics_service.hpp"
 #include "apollo/services/output/alsa_devices.hpp"
 #include "apollo/services/output/device_reservation.hpp"
 #include "apollo/services/output/hw_params.hpp"
+#include "apollo/services/sync/brainz.hpp"
 
 namespace apollo::services {
 
@@ -62,15 +64,27 @@ AppServices::~AppServices() {
 }
 
 void AppServices::setConfig(const Config& config) {
+    const Config before = this->config();
     store(config);
-    // Brainz secrets come from the keyring, which may block; rebuild the sync on a worker, swap it in on this thread.
-    background_.post([this, config] {
+    const bool outputChanged =
+        config.outputMode != before.outputMode || config.exclusiveDevice != before.exclusiveDevice;
+    if (session_ && outputChanged) {
+        session_->player->restartOutput();
+        session_->outputs->refresh();
+    }
+    if (config.outputMode != before.outputMode) refreshOutputInfo();
+    emit configChanged();
+    // The MusicBrainz user may have changed, and secrets come from the keyring, which may block: read them on a
+    // worker, rebuild the sync back on this thread.
+    background_.post([this, config, generation = generation_] {
         Secrets secrets = readSecrets(config);
-        auto brainz = std::shared_ptr<BrainzSync>(makeBrainzSync(config, secrets.musicBrainzPassword, secrets.listenBrainzToken));
         QMetaObject::invokeMethod(
             this,
-            [this, brainz] {
-                if (session_) session_->brainz = brainz;
+            [this, secrets, generation] {
+                if (generation != generation_ || !session_) return;
+                secrets_ = secrets;
+                rebuildBrainz();
+                emit brainzChanged();
             },
             Qt::QueuedConnection);
     });
@@ -85,8 +99,9 @@ AppServices::Secrets AppServices::readSecrets(const Config& config) const {
 }
 
 void AppServices::connectSaved() {
-    Config config = this->config();
-    background_.post([this, config] {
+    // The config is read on the worker, after a first-launch import queued before this job.
+    background_.post([this] {
+        Config config = this->config();
         std::optional<std::string> saved = options_.keyring.get(config.user);
         if (!saved) {
             QMetaObject::invokeMethod(this, [this] { emit loginNeeded(); }, Qt::QueuedConnection);
@@ -133,7 +148,9 @@ void AppServices::tryConnect(Config config, std::string password, bool save) {
 }
 
 void AppServices::startSession(std::unique_ptr<SubsonicClient> api, const Secrets& secrets) {
-    session_.reset();
+    endSession();
+    ++generation_;
+    secrets_ = secrets;
     auto s = std::make_unique<Session>();
     SubsonicClient& client = *api;
     s->api = std::move(api);
@@ -146,7 +163,8 @@ void AppServices::startSession(std::unique_ptr<SubsonicClient> api, const Secret
 
     PlayerOptions options;
     options.outputArgs = outputArgs;
-    options.reserveOutput = reserveExclusive;
+    options.extraMpvArgs = options_.extraMpvArgs;
+    options.reserveOutput = options_.reserveOutput;
     options.deviceLabel = [](const Config& c) {
         std::optional<AlsaDevice> device = alsa_devices::find(c.exclusiveDevice);
         return device ? device->label : c.exclusiveDevice;
@@ -187,8 +205,231 @@ void AppServices::startSession(std::unique_ptr<SubsonicClient> api, const Secret
     ArtistIdentity* artists = s->artists.get();
     s->work->post([artists] { artists->refresh(); });
 
-    s->brainz = makeBrainzSync(c, secrets.musicBrainzPassword, secrets.listenBrainzToken);
+    s->brainz = makeSync(c, secrets);
     session_ = std::move(s);
+}
+
+void AppServices::endSession() {
+    if (!session_) return;
+    emit aboutToEndSession();
+    ++generation_;
+    session_.reset();
+    secrets_ = {};
+    brainzStatus_.reset();
+    brainzBusy_ = false;
+}
+
+void AppServices::signOut() {
+    endSession();
+    emit signedOut();
+}
+
+void AppServices::refreshOutputInfo() {
+    background_.post([this] {
+        std::vector<AlsaDevice> devices = options_.listDevices();
+        // As the old app: the PipeWire checks only matter when playback is shared.
+        std::vector<std::string> warnings;
+        if (config().outputMode == OutputMode::Shared) warnings = options_.pipewireWarnings();
+        QMetaObject::invokeMethod(
+            this,
+            [this, devices = std::move(devices), warnings = std::move(warnings)] {
+                outputDevices_ = devices;
+                outputWarnings_ = warnings;
+                emit outputInfoChanged();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+// --- MusicBrainz and ListenBrainz (Main BrainzActions) ---
+
+std::unique_ptr<BrainzSync> AppServices::makeSync(const Config& config, const Secrets& secrets) const {
+    return makeBrainzSync(config, secrets.musicBrainzPassword, secrets.listenBrainzToken, options_.musicBrainzUrl,
+                          options_.listenBrainzUrl);
+}
+
+void AppServices::rebuildBrainz() {
+    if (session_) session_->brainz = makeSync(config(), secrets_);
+}
+
+void AppServices::setBrainzStatus(std::optional<std::string> status) {
+    brainzStatus_ = std::move(status);
+    emit brainzChanged();
+}
+
+BrainzState AppServices::brainzState() const {
+    const Config c = config();
+    BrainzState state;
+    if (!c.musicBrainzUser.empty() && secrets_.musicBrainzPassword) state.musicBrainzUser = c.musicBrainzUser;
+    state.musicBrainzOn = c.musicBrainzOn;
+    state.listenBrainzConnected = secrets_.listenBrainzToken.has_value();
+    state.listenBrainzOn = c.listenBrainzOn;
+    state.status = brainzStatus_;
+    state.busy = brainzBusy_;
+    return state;
+}
+
+void AppServices::connectMusicBrainz(const std::string& user, const std::string& password) {
+    background_.post([this, user, password, generation = generation_] {
+        const bool saved = options_.keyring.set(Keyring::musicBrainzKey(user), password, "Apollo (MusicBrainz)");
+        QMetaObject::invokeMethod(
+            this,
+            [this, user, password, saved, generation] {
+                if (!saved) {
+                    if (generation == generation_) setBrainzStatus("Couldn't save the MusicBrainz password to the keyring");
+                    return;
+                }
+                Config next = config();
+                next.musicBrainzUser = user;
+                next.musicBrainzOn = true;
+                store(next);
+                emit configChanged();
+                if (generation != generation_) return;
+                secrets_.musicBrainzPassword = password;
+                rebuildBrainz();
+                setBrainzStatus("Connected to MusicBrainz as " + user);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void AppServices::disconnectMusicBrainz() {
+    Config next = config();
+    if (!next.musicBrainzUser.empty()) {
+        background_.post([this, key = Keyring::musicBrainzKey(next.musicBrainzUser)] { options_.keyring.clear(key); });
+    }
+    next.musicBrainzUser.clear();
+    store(next);
+    secrets_.musicBrainzPassword.reset();
+    rebuildBrainz();
+    emit configChanged();
+    setBrainzStatus(std::nullopt);
+}
+
+void AppServices::setMusicBrainzOn(bool on) {
+    Config next = config();
+    next.musicBrainzOn = on;
+    store(next);
+    rebuildBrainz();
+    emit configChanged();
+    emit brainzChanged();
+}
+
+void AppServices::connectListenBrainz(const std::string& token) {
+    background_.post([this, token, generation = generation_] {
+        std::optional<std::string> name;
+        try {
+            name = ListenBrainz(token, options_.listenBrainzUrl).validate();
+        } catch (const std::exception&) {
+            // Unreachable counts as not valid, as the old app's runCatching.
+        }
+        bool saved = false;
+        std::string status;
+        if (!name) {
+            status = "That ListenBrainz token isn't valid";
+        } else if (!options_.keyring.set(std::string(Keyring::LISTENBRAINZ_KEY), token, "Apollo (ListenBrainz)")) {
+            status = "Couldn't save the ListenBrainz token to the keyring";
+        } else {
+            saved = true;
+            status = "Connected to ListenBrainz as " + *name;
+        }
+        QMetaObject::invokeMethod(
+            this,
+            [this, token, saved, status, generation] {
+                if (generation != generation_) return;
+                if (saved) {
+                    secrets_.listenBrainzToken = token;
+                    rebuildBrainz();
+                }
+                setBrainzStatus(status);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void AppServices::disconnectListenBrainz() {
+    background_.post([this] { options_.keyring.clear(std::string(Keyring::LISTENBRAINZ_KEY)); });
+    secrets_.listenBrainzToken.reset();
+    rebuildBrainz();
+    setBrainzStatus(std::nullopt);
+}
+
+void AppServices::setListenBrainzOn(bool on) {
+    Config next = config();
+    next.listenBrainzOn = on;
+    store(next);
+    rebuildBrainz();
+    emit configChanged();
+    emit brainzChanged();
+}
+
+void AppServices::syncAll() {
+    if (!session_ || brainzBusy_) return;
+    std::shared_ptr<BrainzSync> sync = session_->brainz;
+    if (!sync) return;
+    brainzBusy_ = true;
+    emit brainzChanged();
+    SubsonicApi& api = *session_->api;
+    // session.work is joined before the api goes, so the reference stays good while the job runs.
+    session_->work->post([this, sync, &api, generation = generation_] {
+        auto report = [this, generation](const std::string& status, bool done) {
+            QMetaObject::invokeMethod(
+                this,
+                [this, generation, status, done] {
+                    if (generation != generation_) return;
+                    if (done) brainzBusy_ = false;
+                    setBrainzStatus(status);
+                },
+                Qt::QueuedConnection);
+        };
+        std::string result;
+        try {
+            result = sync->syncAll(api, [&report](const std::string& line) { report("Syncing… " + line, false); });
+        } catch (const std::exception& e) {
+            result = *e.what() ? e.what() : "Sync failed";
+        }
+        report(result, true);
+    });
+}
+
+// --- Import from the old app ---
+
+void AppServices::importFromLegacy() {
+    background_.post([this] { runImport(); });
+}
+
+void AppServices::importOnFirstLaunch() {
+    background_.post([this] {
+        if (isFirstLaunch(dirs_)) runImport();
+    });
+}
+
+void AppServices::runImport() {
+    std::string summary;
+    try {
+        summary = importLegacy(options_.legacy ? *options_.legacy : legacyDirs(), dirs_);
+    } catch (const std::exception& e) {
+        summary = e.what();
+    }
+    Config loaded = loadConfig(dirs_.config);
+    {
+        // Set here rather than on the UI thread, so a connectSaved() queued behind this job sees it.
+        std::lock_guard lock(configMutex_);
+        config_ = loaded;
+    }
+    Secrets secrets = readSecrets(loaded);
+    QMetaObject::invokeMethod(
+        this,
+        [this, secrets, summary] {
+            if (session_) {
+                secrets_ = secrets;
+                rebuildBrainz();
+            }
+            emit configChanged();
+            emit brainzChanged();
+            emit imported(QString::fromStdString(summary));
+        },
+        Qt::QueuedConnection);
 }
 
 }  // namespace apollo::services

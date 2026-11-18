@@ -11,6 +11,7 @@
 
 #include "apollo/services/api/player_state.hpp"
 #include "apollo/ui/context.hpp"
+#include "apollo/ui/player/now_playing_layout.hpp"
 #include "apollo/ui/player/playback_clock.hpp"
 
 namespace apollo::services {
@@ -40,13 +41,6 @@ namespace lyrics {
 class LyricsFeed;
 class LyricsView;
 }  // namespace lyrics
-
-/// How Now Playing lays out (Player NowPlayingLayout): the controls on a glass card beside a glass side panel, or
-/// open, the words and controls straight on the art with no panel glass.
-enum class NowPlayingLayout { Card, Spread };
-
-/// Config's `nowPlaying` string: "Spread", anything else is Card.
-NowPlayingLayout parseNowPlayingLayout(const std::string& name);
 
 /// The Now Playing screen (port of player/Player NowPlaying): the playing cover glowing behind everything, a back
 /// button, the big art, and the title, artist · album, heart and stars, seek bar, volume, transport, Mix this and the

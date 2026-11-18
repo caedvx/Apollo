@@ -133,6 +133,10 @@ NowPlayingLayout parseNowPlayingLayout(const std::string& name) {
     return name == "Spread" ? NowPlayingLayout::Spread : NowPlayingLayout::Card;
 }
 
+const char* nowPlayingLayoutName(NowPlayingLayout layout) {
+    return layout == NowPlayingLayout::Spread ? "Spread" : "Card";
+}
+
 /// "Up next" / "Lyrics" over the side panel: a label that turns black while the white selection pill is under it.
 class NowPlayingTab : public Pressable {
 public:

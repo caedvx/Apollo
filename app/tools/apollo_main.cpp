@@ -29,6 +29,7 @@
 #include "apollo/ui/lyrics/lyrics_feed.hpp"
 #include "apollo/ui/player/now_playing.hpp"
 #include "apollo/ui/scene/rounded_rect.hpp"
+#include "apollo/ui/settings/services_settings.hpp"
 #include "apollo/ui/shell/app_shell.hpp"
 #include "apollo/ui/shell/page_env.hpp"
 #include "apollo/ui/shell/page_registry.hpp"
@@ -180,6 +181,8 @@ int main(int argc, char** argv) {
             .shell = s,
             .eq = session.eq.get(),
         });
+        // Settings finds its source as a child of the shell (SettingsSource::find), so it goes with the shell.
+        new ServicesSettings(services, shell.get());
         shell->setPageFactory(makePages(*env));
         QObject::connect(library.get(), &LibraryData::notice, shell.get(), &AppShell::showNotice);
         QObject::connect(session.eq.get(), &services::EqController::notice, shell.get(), &AppShell::showNotice);
@@ -201,9 +204,34 @@ int main(int argc, char** argv) {
         });
     });
 
+    // Settings: sign out, and changes that show at once (glass, reduce motion, navigation shell).
+    QObject::connect(&services, &services::AppServices::aboutToEndSession, &window, [&] {
+        dropShell();
+        covers.detach();
+    });
+    QObject::connect(&services, &services::AppServices::signedOut, &window, [&] {
+        login = std::make_unique<LoginStage>(root, glass, covers, services.config());
+        wireLogin();
+    });
+    QObject::connect(&services, &services::AppServices::configChanged, &window, [&] {
+        const services::Config now = services.config();
+        glass.set(GlassPrefs::parse(now.glassStyle), now.reduceMotion);
+        if (!shell) return;
+        shell->setShellLayout(parseShellLayout(now.shell));
+        shell->setNowPlayingLayout(parseNowPlayingLayout(now.nowPlaying));
+    });
+    // A first-launch import can change the server and user the login screen offers; the saved login follows it.
+    QObject::connect(&services, &services::AppServices::imported, &window, [&] {
+        if (!login || services.session()) return;
+        login = std::make_unique<LoginStage>(root, glass, covers, services.config());
+        wireLogin();
+        login->screen().setBusy(true);
+    });
+
     DebugDriver::fromEnvironment(window, &app);
     JankLog::fromEnvironment(window);
     window.show();
+    services.importOnFirstLaunch();
     services.connectSaved();
 
     if (!capture.isEmpty()) {
