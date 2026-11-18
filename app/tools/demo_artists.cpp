@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The Artists and Artist pages inside the real shell, with a made-up library (covers from ~/.cache/apollo/covers,
 // read only) and a player that plays nothing, for GPU captures.
-// Usage: apollo-demo-artists [--capture FILE] [--artist N] [--letter L] [--menu] [--scroll PX] [--fail]
+// Usage: apollo-demo-artists [--capture FILE] [--artist N] [--letter L] [--menu] [--hover] [--scroll PX] [--fail]
 //   --artist N  opens the N-th artist of the list
 //   --letter L  clicks letter L in the header's A–Z row
-//   --menu      right-clicks the second card (or album tile) before capturing
+//   --menu      right-clicks the second card (or album case) before capturing
+//   --hover     rests the pointer on the right side of the first card (or album case)
 //   --scroll PX scrolls the grid down by PX
 //   --fail      the server refuses every request, to show the error state
 #include <QDir>
@@ -147,6 +148,24 @@ void rightClick(QQuickWindow& window, QQuickItem* item) {
     QCoreApplication::sendEvent(&window, &release);
 }
 
+void hover(QQuickWindow& window, QQuickItem* item) {
+    const QPointF at = item->mapToScene(QPointF(item->width() * 0.85, item->width() * 0.4));
+    QMouseEvent move(QEvent::MouseMove, at, at, at, Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(&window, &move);
+}
+
+/// The n-th grid item (from 1) that sits wholly below the header.
+QQuickItem* nthShown(VirtualGrid* view, double top, int n) {
+    view->relayout();
+    int seen = 0;
+    for (int i = view->shown().first; i < view->shown().last; ++i) {
+        QQuickItem* tile = view->itemAt(i);
+        if (!tile || tile->mapToScene(QPointF(0, 0)).y() < top) continue;
+        if (++seen == n) return tile;
+    }
+    return nullptr;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -236,17 +255,14 @@ int main(int argc, char** argv) {
     if (has("--menu")) {
         QTimer::singleShot(1500, &window, [&] {
             if (auto* view = page()->findChild<VirtualGrid*>()) {
-                view->relayout();
-                // The second tile fully below the header.
-                int seen = 0;
-                for (int i = view->shown().first; i < view->shown().last; ++i) {
-                    QQuickItem* tile = view->itemAt(i);
-                    if (!tile || tile->mapToScene(QPointF(0, 0)).y() < page()->chromeTop()) continue;
-                    if (++seen == 2) {
-                        rightClick(window, tile);
-                        break;
-                    }
-                }
+                if (QQuickItem* tile = nthShown(view, page()->chromeTop(), 2)) rightClick(window, tile);
+            }
+        });
+    }
+    if (has("--hover")) {
+        QTimer::singleShot(1400, &window, [&] {
+            if (auto* view = page()->findChild<VirtualGrid*>()) {
+                if (QQuickItem* tile = nthShown(view, page()->chromeTop(), 1)) hover(window, tile);
             }
         });
     }

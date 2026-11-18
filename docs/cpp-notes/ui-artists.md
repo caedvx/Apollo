@@ -1,4 +1,4 @@
-# C++ notes: Artists and Artist pages (app/src/apollo/ui/pages/artists_page.cpp, artist_page.cpp)
+# C++ notes: Artists and Artist pages (app/src/apollo/ui/pages/artists_page.cpp, artist_page.cpp, artist_case_tile.cpp)
 
 - A page is a `Page` (a `QQuickItem`) built by the registry from `(PageEnv&, QQuickItem*)`; it asks
   `LibraryData` for what it shows and passes `this` as the context, so an answer arriving after the page has
@@ -24,4 +24,12 @@
   arithmetic. The Artist page lets the grid start under the left column's end padding so one symmetric
   `ScrollView` gutter gives the old app's 8 px / 28 px; the column sits above it (`setZ(1)`) and takes no wheel
   events, so scrolling over it still moves the grid.
-- The picture shrinks (never below 120 px) so the name and buttons stay above the player bar on short windows.
+- The disc shrinks (never below 120 px) so the name and buttons stay above the player bar on short windows.
+- The CD world from `ui/cd`: each card and the Artist page hold a `cd::Disc` with `setSpins(false)`, which drops
+  its `DiscSpin` altogether, so a wall of dozens asks for no frames; the print is the artist's name.
+- `AlbumCaseTile` (Library AlbumTile) wraps a `cd::JewelCase` with spines hidden. the old app keeps the pointer's
+  x share in state and animates the yaw to `(x − ½)·14°`; here `hoverMoveEvent` stores the share and a `Tween`
+  retargets only when the target changes, so resting the pointer costs nothing. At rest the yaw is 0, so the
+  case is a still frame. The tile's height is the case's (width · 125 / 142) plus the two text lines.
+- Play all is ours (the old app has only Instant mix): Instant mix keeps the old app's white pill first, Play all follows in
+  outline. A case opens the album with a plain `env.open`, without a case flight, as the old app does there.

@@ -9,10 +9,11 @@
 
 #include "apollo/services/api/player_actions.hpp"
 #include "apollo/ui/anim/tween.hpp"
+#include "apollo/ui/cd/disc.hpp"
 #include "apollo/ui/controls/controls.hpp"
 #include "apollo/ui/library/context_menu.hpp"
 #include "apollo/ui/library/library_data.hpp"
-#include "apollo/ui/library/widgets.hpp"
+#include "apollo/ui/pages/artist_case_tile.hpp"
 #include "apollo/ui/scene/text.hpp"
 #include "apollo/ui/scene/virtual_grid.hpp"
 #include "apollo/ui/shell/app_shell.hpp"
@@ -24,7 +25,7 @@ namespace apollo::ui {
 namespace {
 
 // BrowsePages ArtistPage. The left column takes 36% of the width, 28 px in from the left and 12 px short of the
-// grid; the picture is 86% of the column, the name 40 px on a 44 px line 24 px below it, then the summary 4 px
+// grid; the disc is 86% of the column, the name 40 px on a 44 px line 24 px below it, then the summary 4 px
 // below and the buttons 16 px under that. Everything starts 24 px below the chrome.
 constexpr double SIDE_SHARE = 0.36;
 constexpr double SIDE_START = 28;
@@ -35,10 +36,10 @@ constexpr double NAME_LINE = 44;
 constexpr double NAME_TOP = 24;
 constexpr double SUMMARY_TOP = 4;
 constexpr double BUTTONS_TOP = 16;
-constexpr double BUTTON_GAP = 10;
+constexpr double BUTTON_GAP = 10;  // Play all is ours (the old app has only Instant mix)
 constexpr double TOP_GAP = 24;
 constexpr double BOTTOM_GAP = 40;
-/// The picture shrinks to keep the buttons above the player bar, but not below this.
+/// The disc shrinks to keep the buttons above the player bar, but not below this.
 constexpr double MIN_PICTURE = 120;
 
 // The grid: GridCells.Adaptive(172 dp), 20 dp across, 24 dp down, 8 dp after the column and 28 dp at the right.
@@ -119,30 +120,32 @@ ArtistPage::ArtistPage(PageEnv& env, const QString& artistId, QQuickItem* parent
     grid_->setMinTileWidth(MIN_TILE);
     grid_->setGaps(COLUMN_GAP, ROW_GAP);
     grid_->setGutter(GRID_END);
-    grid_->setTileHeight(&AlbumTile::heightFor);
+    grid_->setTileHeight(&AlbumCaseTile::heightFor);
     grid_->setDelegate(
         [this](QQuickItem* parent) {
-            auto* tile = new AlbumTile(env_.ui, parent);
+            auto* tile = new AlbumCaseTile(env_.ui, parent);
             // Tiles are rebound as the grid scrolls: read the album when clicked, not now.
             connect(tile, &Pressable::clicked, this, [this, tile] {
                 env_.open(Dest{Dest::Kind::Album, QString::fromStdString(tile->album().id)});
             });
-            connect(tile, &AlbumTile::playClicked, this, [this, tile] { playAlbum(env_, tile->album().id); });
+            connect(tile, &AlbumCaseTile::playClicked, this, [this, tile] { playAlbum(env_, tile->album().id); });
             connect(tile, &ContextPressable::contextRequested, this, [this, tile](QPointF at) {
                 ContextMenu::open(env_.ui, tile, at, menus::forAlbum(env_, tile->album(), tile));
             });
             return tile;
         },
-        [this](QQuickItem* item, int index) { bindTile(static_cast<AlbumTile*>(item), index); });
+        [this](QQuickItem* item, int index) { bindTile(static_cast<AlbumCaseTile*>(item), index); });
 
     // The column sits above the grid's left edge; it takes no wheel, so scrolling over it still moves the grid.
     side_ = new QQuickItem(this);
     side_->setZ(1);
-    picture_ = new CoverImage(env_.ui.covers, side_);
+    disc_ = new cd::Disc(env_.ui, side_);
+    disc_->setSpins(false);
     name_ = new Text(QString(), nameFont(), colors::OnBg, side_);
     summary_ = new Text(QString(), type::body(), colors::OnTintMuted, side_);
-    playAll_ = new PillButton(env_.ui, QStringLiteral("Play all"), true, QStringLiteral("play_arrow"), side_);
-    mix_ = new PillButton(env_.ui, QStringLiteral("Instant mix"), false, QStringLiteral("shuffle"), side_);
+    // the old app's one button, Instant mix, keeps its place and its white; Play all follows it in outline.
+    mix_ = new PillButton(env_.ui, QStringLiteral("Instant mix"), true, QStringLiteral("shuffle"), side_);
+    playAll_ = new PillButton(env_.ui, QStringLiteral("Play all"), false, QStringLiteral("play_arrow"), side_);
     connect(playAll_, &Pressable::clicked, this, &ArtistPage::playAll);
     connect(mix_, &Pressable::clicked, this, &ArtistPage::mix);
 
@@ -176,7 +179,8 @@ void ArtistPage::show(const ArtistWithAlbums& artist) {
     message_->setVisible(false);
     artist_ = artist;
 
-    picture_->setCover(qs(artist.artist.coverArt));
+    disc_->setCover(qs(artist.artist.coverArt));
+    disc_->setPrint(QString::fromStdString(artist.artist.name));
     name_->setText(QString::fromStdString(artist.artist.name));
     summary_->setText(artistSummary(artist.albums));
     playAll_->setVisible(!artist.albums.empty());
@@ -203,7 +207,7 @@ void ArtistPage::fail(const QString& message) {
     place();
 }
 
-void ArtistPage::bindTile(AlbumTile* tile, int index) { tile->setAlbum(artist_.albums[static_cast<size_t>(index)]); }
+void ArtistPage::bindTile(AlbumCaseTile* tile, int index) { tile->setAlbum(artist_.albums[static_cast<size_t>(index)]); }
 
 void ArtistPage::playAll() { playArtistAlbums(env_, artist_.albums, this); }
 
@@ -240,8 +244,7 @@ void ArtistPage::place() {
 
     side_->setPosition(QPointF(SIDE_START, top));
     side_->setSize(QSizeF(inner, below + side));
-    picture_->setSize(QSizeF(side, side));
-    picture_->setRadius(side / 2);
+    disc_->setSize(QSizeF(side, side));
     double y = side + NAME_TOP;
     // The 40 px name sits on its 44 px line, as the old UI toolkit's lineHeight centres it.
     name_->setPosition(QPointF(0, y + std::round((NAME_LINE - name_->implicitHeight()) / 2)));
@@ -251,7 +254,7 @@ void ArtistPage::place() {
     summary_->setWidth(inner);
     y += summary_->implicitHeight() + BUTTONS_TOP;
     double x = 0;
-    for (PillButton* button : {playAll_, mix_}) {
+    for (PillButton* button : {mix_, playAll_}) {
         if (!button->isVisible()) continue;
         button->setPosition(QPointF(x, y + buttonsH - button->implicitHeight()));
         x += button->implicitWidth() + BUTTON_GAP;

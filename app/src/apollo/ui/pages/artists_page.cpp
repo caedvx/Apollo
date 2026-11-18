@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "apollo/ui/anim/tween.hpp"
+#include "apollo/ui/cd/disc.hpp"
 #include "apollo/ui/context.hpp"
 #include "apollo/ui/controls/hover_background.hpp"
 #include "apollo/ui/glass/glass.hpp"
@@ -21,7 +22,7 @@ namespace apollo::ui {
 
 namespace {
 
-// BrowsePages DiscCard: 22 px glass card, 14 px inside, 12 px between the picture and the name.
+// BrowsePages DiscCard: 22 px glass card, 14 px inside, 12 px between the disc and the name.
 constexpr double CARD_RADIUS = 22;
 constexpr double CARD_PAD = 14;
 constexpr double CARD_TEXT_GAP = 12;
@@ -89,15 +90,18 @@ QString artistAlbumCount(int count) {
 ArtistCard::ArtistCard(UiContext& ui, QQuickItem* parent) : ContextPressable(parent) {
     glass_ = new Glass(ui.ambient, ui.glass, GlassKind::Card, CARD_RADIUS, this);
     hover_ = new HoverBackground(this, CARD_RADIUS);
-    picture_ = new CoverImage(ui.covers, this);
+    disc_ = new cd::Disc(ui, this);
+    disc_->setSpins(false);  // a wall holds dozens; none of them plays
     name_ = new Text(QString(), type::body(), colors::OnBg, this);
     albums_ = new Text(QString(), type::detail(), colors::OnBgMuted, this);
 }
 
 void ArtistCard::setArtist(const Artist& artist) {
     artist_ = artist;
-    picture_->setCover(artist.coverArt ? QString::fromStdString(*artist.coverArt) : QString());
-    name_->setText(QString::fromStdString(artist.name));
+    const QString name = QString::fromStdString(artist.name);
+    disc_->setCover(artist.coverArt ? QString::fromStdString(*artist.coverArt) : QString());
+    disc_->setPrint(name);
+    name_->setText(name);
     albums_->setText(artist.albumCount ? artistAlbumCount(*artist.albumCount) : QString());
     layout();
 }
@@ -115,11 +119,10 @@ void ArtistCard::geometryChange(const QRectF& next, const QRectF& previous) {
 void ArtistCard::layout() {
     glass_->setSize(size());
     const double side = std::max(0.0, width() - CARD_PAD * 2);
-    picture_->setPosition(QPointF(CARD_PAD, CARD_PAD));
-    picture_->setSize(QSizeF(side, side));
-    picture_->setRadius(side / 2);
+    disc_->setPosition(QPointF(CARD_PAD, CARD_PAD));
+    disc_->setSize(QSizeF(side, side));
 
-    // Centred under the picture; a name wider than the card is cut short with "…".
+    // Centred under the disc; a name wider than the card is cut short with "…".
     auto centre = [&](Text* text, double y) {
         const double w = std::min(text->implicitWidth(), side);
         text->setWidth(w);

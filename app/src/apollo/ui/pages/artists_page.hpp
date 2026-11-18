@@ -22,6 +22,10 @@ class Text;
 class Tween;
 class VirtualGrid;
 
+namespace cd {
+class Disc;
+}
+
 /// The letter an artist files under: A to Z, everything else under '#'. A leading "The " doesn't count, as on a
 /// record shop rack (BrowsePages Artist.letter).
 QChar artistLetter(const QString& name);
@@ -32,8 +36,9 @@ std::map<QChar, int> artistLetterStarts(const std::vector<Artist>& artists);
 /// "1 album", "12 albums".
 QString artistAlbumCount(int count);
 
-/// An artist on its own piece of glass (BrowsePages DiscCard): the round picture, the name and how many albums
-/// under it. clicked() opens the artist; right click asks for the menu.
+/// An artist's disc standing on its own piece of glass (BrowsePages DiscCard): a still CD printed with the
+/// artist's picture and name, the name and how many albums under it. clicked() opens the artist; right click asks
+/// for the menu.
 class ArtistCard : public ContextPressable {
     Q_OBJECT
 
@@ -42,6 +47,7 @@ public:
 
     void setArtist(const Artist& artist);
     const Artist& artist() const { return artist_; }
+    cd::Disc* disc() const { return disc_; }
 
     /// Height of a card `width` wide, for VirtualGrid::setTileHeight.
     static double heightFor(double width);
@@ -55,7 +61,7 @@ private:
     Artist artist_;
     Glass* glass_;
     HoverBackground* hover_;
-    CoverImage* picture_;
+    cd::Disc* disc_;
     Text* name_;
     Text* albums_;
 };
@@ -86,7 +92,7 @@ private:
     std::vector<std::pair<QChar, Pressable*>> letters_;
 };
 
-/// Every artist in the library as a grid of cards, A to Z with aliases merged (BrowsePages ArtistsScreen). The
+/// Every artist in the library as a wall of discs, A to Z with aliases merged (BrowsePages ArtistsScreen). The
 /// title, the count and an A–Z row to jump with sit in the shell's glass header.
 class ArtistsPage : public Page {
     Q_OBJECT

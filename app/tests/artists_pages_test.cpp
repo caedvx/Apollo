@@ -20,6 +20,7 @@
 #include "apollo/ui/glass/backdrop.hpp"
 #include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/library/widgets.hpp"
+#include "apollo/ui/pages/artist_case_tile.hpp"
 #include "apollo/ui/pages/artist_page.hpp"
 #include "apollo/ui/pages/artists_page.hpp"
 #include "apollo/ui/scene/virtual_grid.hpp"
@@ -225,9 +226,9 @@ TEST_CASE("the artist page merges aliases, newest album first, and plays them in
     CHECK(w.player.mixes[0].type == SeedType::Artist);
     CHECK(w.player.mixes[0].label == "Kanye West");
 
-    // A tile opens its album, and its play button plays just that album.
+    // A case opens its album, and its play button plays just that album.
     page.grid()->relayout();
-    auto* tile = static_cast<AlbumTile*>(page.grid()->itemAt(1));
+    auto* tile = static_cast<AlbumCaseTile*>(page.grid()->itemAt(1));
     REQUIRE(tile);
     CHECK(tile->album().id == "kal1");
     emit tile->clicked();
