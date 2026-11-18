@@ -41,7 +41,7 @@ TEST_CASE("a word becomes the model classes that spell it", "[aligner][words]") 
     REQUIRE(wordTargets("Ab,", VOCAB) == std::vector{1, 2});
     REQUIRE(wordTargets("b’a‘", VOCAB) == std::vector{2, 4, 1, 4});
     REQUIRE(wordTargets("—", VOCAB).empty());
-    // NFC first, so a decomposed accent can't sneak a bare "a" through.
+    // NFC first, so an accent stored as a separate combining mark can't sneak a bare "a" through.
     REQUIRE(wordTargets("áb", VOCAB) == std::vector{2});
     // ё is kept when the model knows it, and folded to е otherwise.
     REQUIRE(wordTargets("Ё", VOCAB) == std::vector{3});

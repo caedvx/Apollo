@@ -5,7 +5,7 @@
 # ~/.local/share/apollo/aligner/models (see docs/cpp-notes/aligner.md).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-deps=${APOLLO_DEPS:-/home/caedvx/Projects/Coding/CAEDVX/Apollo/build/dev/_deps}
+deps=${APOLLO_DEPS:-$(git rev-parse --path-format=absolute --git-common-dir)/../build/dev/_deps}
 dir=build/aligner-release
 dest="$HOME/.local/share/apollo/aligner"
 units="$HOME/.config/systemd/user"
