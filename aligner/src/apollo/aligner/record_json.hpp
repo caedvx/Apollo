@@ -23,7 +23,7 @@ std::string wordsResponseJson(std::string_view status, const std::optional<Align
 /// Unknown fields are ignored and a missing alignVersion reads as 0.
 std::optional<AlignRecord> parseRecord(std::string_view text);
 
-/// A float spelled the way the old runtime's Float.toString does: "0.0", "0.525", "0.23438352", "1.0E-4".
-std::string javaFloat(float value);
+/// A float in the record files' spelling: the shortest digits that read back exactly, "0.0", "0.525", "0.23438352", "1.0E-4".
+std::string recordFloat(float value);
 
 }  // namespace apollo::aligner

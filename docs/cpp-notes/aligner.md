@@ -102,7 +102,7 @@ jonatasgrosman/wav2vec2-large-xlsr-53-russian). Each is loaded on first use and 
 - Two JSON modes for one type (record_json.cpp, `Defaults`): files leave out fields still at their default
   (`"alignVersion":0`, nulls), HTTP answers include them. One small hand-written `Writer` with a flag gives both, in
   declaration order. nlohmann's default object sorts keys, so it is used only to escape strings and to read.
-- Shortest float text (record_json.cpp, `javaFloat`): `std::to_chars(buf, end, f, chars_format::scientific)` gives
+- Shortest float text (record_json.cpp, `recordFloat`): `std::to_chars(buf, end, f, chars_format::scientific)` gives
   the fewest digits that read back as the same `float`; the function then places the point itself (`0.525`,
   `1.0E-4`). Keeping `meanScore` a `float` (not `double`) matters: 0.23438352f as a double prints
   0.2343835234642029.

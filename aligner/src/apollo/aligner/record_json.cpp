@@ -89,7 +89,7 @@ public:
         if (present("language", r.language.has_value())) field("language", *r.language);
         if (present("meanScore", r.meanScore.has_value())) {
             key("meanScore");
-            out_ += javaFloat(*r.meanScore);
+            out_ += recordFloat(*r.meanScore);
         }
         field("version", r.version);
         if (r.alignVersion != 0 || defaults_ == Defaults::Include) field("alignVersion", std::int64_t{r.alignVersion});
@@ -159,7 +159,7 @@ std::optional<AlignRecord> parseRecord(std::string_view text) {
     }
 }
 
-std::string javaFloat(float value) {
+std::string recordFloat(float value) {
     if (std::isnan(value)) return "NaN";
     if (std::isinf(value)) return value > 0 ? "Infinity" : "-Infinity";
     if (value == 0.0f) return std::signbit(value) ? "-0.0" : "0.0";
@@ -185,7 +185,7 @@ std::string javaFloat(float value) {
     std::from_chars(exponentText.data() + (exponentText.front() == '+' ? 1 : 0),
                     exponentText.data() + exponentText.size(), exponent);
 
-    // the old runtime writes plain decimals for 10^-3 <= |value| < 10^7 and "d.dddE<n>" otherwise, always with at least
+    // Plain decimals for 10^-3 <= |value| < 10^7 and "d.dddE<n>" otherwise, always with at least
     // one digit after the point.
     const float magnitude = std::fabs(value);
     if (magnitude >= 1e-3f && magnitude < 1e7f) {

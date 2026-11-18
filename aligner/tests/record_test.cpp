@@ -56,18 +56,18 @@ TEST_CASE("missing alignVersion reads as 0; broken records are skipped", "[align
     REQUIRE_FALSE(parseRecord("not json"));
 }
 
-TEST_CASE("floats are spelled like the old runtime's Float.toString", "[aligner][record]") {
-    REQUIRE(javaFloat(0.0f) == "0.0");
-    REQUIRE(javaFloat(0.525f) == "0.525");
-    REQUIRE(javaFloat(0.23438352f) == "0.23438352");
-    REQUIRE(javaFloat(0.0077191023f) == "0.0077191023");
-    REQUIRE(javaFloat(0.9f) == "0.9");
-    REQUIRE(javaFloat(1.0f) == "1.0");
-    REQUIRE(javaFloat(12.5f) == "12.5");
-    REQUIRE(javaFloat(1.0e-4f) == "1.0E-4");
-    REQUIRE(javaFloat(2.5e-5f) == "2.5E-5");
-    REQUIRE(javaFloat(1.0e7f) == "1.0E7");
-    REQUIRE(javaFloat(-0.5f) == "-0.5");
+TEST_CASE("floats are spelled with the shortest exact digits", "[aligner][record]") {
+    REQUIRE(recordFloat(0.0f) == "0.0");
+    REQUIRE(recordFloat(0.525f) == "0.525");
+    REQUIRE(recordFloat(0.23438352f) == "0.23438352");
+    REQUIRE(recordFloat(0.0077191023f) == "0.0077191023");
+    REQUIRE(recordFloat(0.9f) == "0.9");
+    REQUIRE(recordFloat(1.0f) == "1.0");
+    REQUIRE(recordFloat(12.5f) == "12.5");
+    REQUIRE(recordFloat(1.0e-4f) == "1.0E-4");
+    REQUIRE(recordFloat(2.5e-5f) == "2.5E-5");
+    REQUIRE(recordFloat(1.0e7f) == "1.0E7");
+    REQUIRE(recordFloat(-0.5f) == "-0.5");
 }
 
 TEST_CASE("match key: MusicBrainz id wins, tags ignore case and punctuation", "[aligner][record]") {

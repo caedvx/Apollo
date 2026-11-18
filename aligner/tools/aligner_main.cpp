@@ -55,7 +55,7 @@ public:
         const std::int64_t started = systemMillis();
         try {
             const AlignRecord record = job_.run(song);
-            const std::string mean = record.meanScore ? javaFloat(*record.meanScore) : "-";
+            const std::string mean = record.meanScore ? recordFloat(*record.meanScore) : "-";
             std::printf("%s %s %s %lldms\n", song.id.c_str(), std::string(statusName(record.status)).c_str(),
                         mean.c_str(), static_cast<long long>(systemMillis() - started));
             return record;
