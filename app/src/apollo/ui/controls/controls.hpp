@@ -200,6 +200,9 @@ public:
     QString text() const;
     void setText(const QString& text);
     void focusField();
+    /// No box and no padding, text in `font` (the old app's bare BasicTextField, as on Search's header). The placeholder
+    /// uses the same font at medium weight.
+    void setBare(const QFont& font);
 signals:
     void edited(const QString& text);
     void submitted();
@@ -209,10 +212,12 @@ protected:
 
 private:
     void restyle();
+    void polishGeometry();
 
     RoundedRect* background_;
     QQuickTextInput* input_;
     Text* placeholder_;
+    double pad_;
 };
 
 }  // namespace apollo::ui

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The editable controls. Both edit through Qt's private QQuickTextInput (the engine behind Qt Quick's TextInput: cursor,
 // selection, IME, undo, clipboard); there is no public C++ text-entry item in Qt Quick.
+#include <QFontMetricsF>
 #include <QtQuick/private/qquicktextinput_p.h>
 
 #include <algorithm>
@@ -78,7 +79,8 @@ constexpr double FIELD_RADIUS = 10;
 constexpr double FIELD_PAD = 12;
 }  // namespace
 
-TextField::TextField(UiContext&, const QString& placeholder, bool password, QQuickItem* parent) : QQuickItem(parent) {
+TextField::TextField(UiContext&, const QString& placeholder, bool password, QQuickItem* parent)
+    : QQuickItem(parent), pad_(FIELD_PAD) {
     background_ = new RoundedRect(this);
     background_->setColor(colors::Glass);
     background_->setRadius(FIELD_RADIUS);
@@ -104,6 +106,17 @@ void TextField::setText(const QString& text) { input_->setText(text); }
 
 void TextField::focusField() { input_->forceActiveFocus(Qt::OtherFocusReason); }
 
+void TextField::setBare(const QFont& font) {
+    background_->setVisible(false);
+    pad_ = 0;
+    input_->setFont(font);
+    QFont hint = font;
+    hint.setWeight(QFont::Medium);
+    placeholder_->setFont(hint);
+    setImplicitHeight(QFontMetricsF(font).height());
+    polishGeometry();
+}
+
 void TextField::restyle() {
     placeholder_->setVisible(input_->text().isEmpty());
     // The outline firms up while the field has the keyboard, so it is clear where typing goes.
@@ -112,11 +125,16 @@ void TextField::restyle() {
 
 void TextField::geometryChange(const QRectF& next, const QRectF& previous) {
     QQuickItem::geometryChange(next, previous);
-    background_->setSize(next.size());
-    const double inner = std::max(0.0, next.width() - 2 * FIELD_PAD);
-    input_->setPosition(QPointF(FIELD_PAD, 0));
-    input_->setSize(QSizeF(inner, next.height()));
-    placeholder_->setPosition(QPointF(FIELD_PAD, (next.height() - placeholder_->implicitHeight()) / 2));
+    polishGeometry();
+}
+
+void TextField::polishGeometry() {
+    const QSizeF size = this->size();
+    background_->setSize(size);
+    const double inner = std::max(0.0, size.width() - 2 * pad_);
+    input_->setPosition(QPointF(pad_, 0));
+    input_->setSize(QSizeF(inner, size.height()));
+    placeholder_->setPosition(QPointF(pad_, (size.height() - placeholder_->implicitHeight()) / 2));
     placeholder_->setSize(QSizeF(std::min(inner, placeholder_->implicitWidth()), placeholder_->implicitHeight()));
 }
 

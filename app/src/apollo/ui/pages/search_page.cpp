@@ -151,6 +151,7 @@ public:
         icon_ = new Icon(QStringLiteral("search"), colors::OnBgMuted, BAR_ICON, this);
         field = new TextField(ui, QStringLiteral("Songs, albums, artists"), false, this);
         field->setObjectName(QStringLiteral("searchField"));
+        field->setBare(type::title());
         clear = new IconButton(ui, QStringLiteral("close"), QStringLiteral("Clear"), this, CLEAR_SIZE, CLEAR_ICON);
         clear->setTint(colors::OnBgMuted);
         clear->setVisible(false);

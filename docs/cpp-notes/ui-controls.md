@@ -22,3 +22,4 @@ Qt Quick has no public C++ text-entry item; Qt Quick's `TextInput` is `QQuickTex
 
 ## Testing items without a window
 `QCoreApplication::sendEvent(item, &event)` delivers a `QMouseEvent`/`QHoverEvent` straight to an item's handlers, which is how the tests drag the slider and click the switch, and how the demo shows hovered and pressed states.
+- A style switch on an existing control (`TextField::setBare`): hide the box, drop the padding, change the fonts and the implicit height, then redo the layout through the same `polishGeometry()` that `geometryChange` uses, so both paths stay in step. Search uses it for the old app's bare `BasicTextField` in the title font.
