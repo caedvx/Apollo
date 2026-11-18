@@ -21,6 +21,7 @@
 #include "apollo/ui/library/library_data.hpp"
 #include "apollo/ui/pages/home_page.hpp"
 #include "apollo/ui/pages/home_shelf.hpp"
+#include "apollo/ui/player/bar_parts.hpp"
 #include "apollo/ui/scene/text.hpp"
 #include "apollo/ui/shell/page_env.hpp"
 #include "apollo/ui/theme/glass_prefs.hpp"
@@ -216,6 +217,23 @@ TEST_CASE("home page: the shelf faces the first album; keys step it and Enter fl
     emit shelf.playButton()->clicked();
     REQUIRE(waitFor([&] { return !rig.player.queues.empty(); }));
     CHECK(rig.player.queues[0].size() == 2);
+}
+
+TEST_CASE("home page: the facing album is hearted and rated from the caption, stars right of the heart", "[home]") {
+    Rig rig;
+    HomePage page(rig.env, &rig.root);
+    ready(page);
+    HomeShelf& shelf = *page.shelf();
+    REQUIRE(shelf.centre() == 0);
+
+    player::RatingStars* stars = shelf.ratingStars();
+    REQUIRE(stars);
+    CHECK(stars->x() > shelf.heartButton()->x() + shelf.heartButton()->width());
+    CHECK(stars->y() + stars->height() / 2 == Catch::Approx(shelf.heartButton()->y() + shelf.heartButton()->height() / 2).margin(1));
+
+    emit stars->rated(4);
+    CHECK(rig.library.ratingOf("al2", std::nullopt) == 4);
+    CHECK(stars->rating() == 4);
 }
 
 TEST_CASE("home page: a click brings a side case round, a click on the facing case opens it", "[home]") {

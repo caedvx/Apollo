@@ -15,6 +15,9 @@ namespace apollo::ui {
 struct PageEnv;
 class IconButton;
 class PillButton;
+namespace player {
+class RatingStars;
+}
 class Text;
 
 /// The shelf's sizes and motion (CdShelf), kept apart from the item so the tests can check them.
@@ -75,7 +78,7 @@ double flingTarget(double target, double velocity, double dragUnit);
 /// either side, mirrored in the floor and fading out at the stage's sides. Wheel notches step a case each and pile
 /// into one glide when spun fast; touchpads and drags follow the fingers and settle on the nearest case. Clicking a
 /// side case brings it round; clicking the facing one (or Enter) flies it to its album page. Under the stage, the
-/// facing album's name, artist and year, with Play and its heart. Right click opens the album menu.
+/// facing album's name, artist and year, with Play, its heart and its stars. Right click opens the album menu.
 class HomeShelf : public QQuickItem {
     Q_OBJECT
 
@@ -114,6 +117,7 @@ public:
     Text* detailText() const { return detail_; }
     PillButton* playButton() const { return play_; }
     IconButton* heartButton() const { return heart_; }
+    player::RatingStars* ratingStars() const { return stars_; }
     /// "centre:3 pos:3.00 cases:9", for the tests and the debug log.
     QString describe() const;
 
@@ -158,6 +162,7 @@ private:
     Text* detail_;
     PillButton* play_;
     IconButton* heart_;
+    player::RatingStars* stars_;
 
     // A press on the stage: a click until it moves sideways past the touch slop, then a drag.
     bool pressed_ = false;

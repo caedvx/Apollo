@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "apollo/ui/pages/home_shelf.hpp"
 
+#include "apollo/ui/player/bar_parts.hpp"
+
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <algorithm>
@@ -11,6 +13,7 @@
 #include "apollo/ui/controls/controls.hpp"
 #include "apollo/ui/library/context_menu.hpp"
 #include "apollo/ui/library/library_data.hpp"
+#include "apollo/ui/player/bar_parts.hpp"
 #include "apollo/ui/scene/text.hpp"
 #include "apollo/ui/shell/page_env.hpp"
 #include "apollo/ui/theme/theme.hpp"
@@ -83,7 +86,7 @@ QString detailLine(const Album& album) {
     return parts.join(QStringLiteral(" · "));
 }
 
-// The caption's Play pill and heart sit 10 px apart, 12 px under the text; the heart is 38 px.
+// The caption's Play pill, heart and stars sit 10 px apart, 12 px under the text; the heart is 38 px.
 constexpr double BUTTON_GAP = 10;
 constexpr double BUTTONS_TOP = 12;
 constexpr double HEART_SIZE = 38;
@@ -103,6 +106,8 @@ HomeShelf::HomeShelf(PageEnv& env, QQuickItem* parent) : QQuickItem(parent), env
     play_ = new PillButton(env_.ui, QStringLiteral("Play"), true, QStringLiteral("play_arrow"), caption_);
     heart_ = new IconButton(env_.ui, QStringLiteral("favorite_border"), QStringLiteral("Add to favourites"), caption_,
                             HEART_SIZE, HEART_SIZE * 0.55);
+    // Favourite and rate the album facing you without opening it (CdShelf).
+    stars_ = new player::RatingStars(caption_);
     connect(play_, &Pressable::clicked, this, [this] {
         if (centre_ >= 0) ui::playAlbum(env_, albums_[static_cast<size_t>(centre_)].id);
     });
@@ -110,6 +115,11 @@ HomeShelf::HomeShelf(PageEnv& env, QQuickItem* parent) : QQuickItem(parent), env
         if (centre_ < 0) return;
         const Album& album = albums_[static_cast<size_t>(centre_)];
         env_.library.setStarred(StarTargets{.albumIds = {album.id}}, !env_.library.isStarred(album.id, album.starred));
+        restyleHeart();
+    });
+    connect(stars_, &player::RatingStars::rated, this, [this](int rating) {
+        if (centre_ < 0) return;
+        env_.library.rateAlbum(albums_[static_cast<size_t>(centre_)].id, rating);
         restyleHeart();
     });
     connect(&env_.library, &LibraryData::marksChanged, this, [this](const QString& id) {
@@ -254,6 +264,7 @@ void HomeShelf::restyleHeart() {
     const bool starred = env_.library.isStarred(album.id, album.starred);
     heart_->setIcon(starred ? QStringLiteral("favorite") : QStringLiteral("favorite_border"));
     heart_->setTint(starred ? colors::OnBg : colors::OnBgMuted);
+    stars_->setRating(env_.library.ratingOf(album.id, album.userRating));
 }
 
 void HomeShelf::endReturn() {
@@ -276,7 +287,7 @@ void HomeShelf::updatePolish() {
     stage_->setEdgeFade(home_shelf::edgeFor(w));
     placeCases();
 
-    // The caption: centred lines no wider than 520 px, then Play and the heart on one centre line.
+    // The caption: centred lines no wider than 520 px, then Play, the heart and the stars on one centre line.
     const double maxW = std::min(home_shelf::CAPTION_MAX_WIDTH, w);
     caption_->setPosition(QPointF(0, layout_.captionTop));
     caption_->setSize(QSizeF(w, home_shelf::CAPTION_HEIGHT));
@@ -289,11 +300,15 @@ void HomeShelf::updatePolish() {
     y += BUTTONS_TOP;
     const QSizeF playSize(play_->implicitWidth(), play_->implicitHeight());
     const double rowH = std::max(playSize.height(), HEART_SIZE);
-    const double rowW = playSize.width() + BUTTON_GAP + HEART_SIZE;
+    const QSizeF starsSize(stars_->implicitWidth(), stars_->implicitHeight());
+    const double rowW = playSize.width() + BUTTON_GAP + HEART_SIZE + BUTTON_GAP + starsSize.width();
     const double left = std::round((w - rowW) / 2);
     play_->setSize(playSize);
     play_->setPosition(QPointF(left, y + std::round((rowH - playSize.height()) / 2)));
     heart_->setPosition(QPointF(left + playSize.width() + BUTTON_GAP, y + std::round((rowH - HEART_SIZE) / 2)));
+    stars_->setSize(starsSize);
+    stars_->setPosition(QPointF(left + playSize.width() + BUTTON_GAP + HEART_SIZE + BUTTON_GAP,
+                                y + std::round((rowH - starsSize.height()) / 2)));
 }
 
 void HomeShelf::mousePressEvent(QMouseEvent* event) {
