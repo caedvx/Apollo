@@ -115,7 +115,7 @@ std::vector<std::string> titles(std::string_view album) {
 }
 
 std::vector<std::string> artists(const std::optional<std::string>& artist) {
-    // the old app's split with several delimiters: at each position the first delimiter that fits wins.
+    // Split on several delimiters: at each position the first delimiter that fits wins.
     static constexpr std::array<std::string_view, 5> delimiters{"•", ";", " feat. ", " featuring ", " ft. "};
     std::string_view text = artist ? std::string_view(*artist) : std::string_view();
     std::vector<std::string> out;

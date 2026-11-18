@@ -9,7 +9,7 @@
 
 namespace apollo {
 
-/// An EQ profile as the old app stores it in eq/<id>.json: filter types by enum name (PEAK, LOW_SHELF,
+/// An EQ profile as stored in eq/<id>.json: filter types by enum name (PEAK, LOW_SHELF,
 /// HIGH_SHELF), not AutoEq codes.
 std::string profileToJson(const EqProfile& profile);
 /// nullopt for anything that isn't a readable profile.

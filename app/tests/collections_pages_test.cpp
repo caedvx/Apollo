@@ -166,7 +166,7 @@ TEST_CASE("playlists page lists every playlist, the buried one too, and a card o
     page.setSize(QSizeF(1000, 700));
     REQUIRE(waitFor([&] { return !page.playlists().empty(); }));
 
-    // the old app's PlaylistsScreen shows api.getPlaylists() as it comes: "Auto DJ: buried" is meant to be seen and
+    // The page shows getPlaylists() as it comes: "Auto DJ: buried" is meant to be seen and
     // edited by the listener (Auto DJ design), so it is not filtered out.
     CHECK(page.playlists().size() == 3);
     CHECK(page.grid()->count() == 3);

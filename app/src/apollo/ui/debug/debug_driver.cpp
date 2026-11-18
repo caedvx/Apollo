@@ -16,7 +16,7 @@ namespace apollo::ui {
 
 namespace {
 constexpr int POLL_MS = 50;
-constexpr int PRESS_MS = 40;  // between press and release of a click, as the the old app driver
+constexpr int PRESS_MS = 40;  // between press and release of a click
 constexpr int NOTCH = 120;    // QWheelEvent angle units per wheel notch
 
 template <class... F>
@@ -167,7 +167,7 @@ void DebugDriver::mouse(int type, QPointF at, Qt::MouseButton button, Qt::MouseB
 }
 
 void DebugDriver::wheel(QPointF at, int notches) {
-    // AWT counts notches towards the user as positive; Qt's angleDelta is positive away from the user.
+    // Commands count notches towards the user as positive; Qt's angleDelta is positive away from the user.
     const QPoint angle(0, -notches * NOTCH);
     QWheelEvent event(at, window_.mapToGlobal(at), QPoint(), angle, Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase,
                       false);

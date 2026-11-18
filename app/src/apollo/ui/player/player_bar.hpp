@@ -32,8 +32,7 @@ class RatingStars;
 
 /// The contents of the floating player bar (the shell draws the glass around it): art + title/artist, transport
 /// with the glass play orb, seek bar with times, Mix this, heart and stars, audio-path badge (hidden when compact),
-/// queue toggle and volume. Follows PlayerActions::stateChanged. Port of player/Player PlayerBar and its parts
-/// (Transport, SeekBar, VolumeControl, MixThisButton, AudioPathBadge). Ratings/stars go through the parent's
+/// queue toggle and volume. Follows PlayerActions::stateChanged. Ratings/stars go through the parent's
 /// signals, not the API.
 class PlayerBar : public QQuickItem {
     Q_OBJECT

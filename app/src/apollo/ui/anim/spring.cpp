@@ -32,7 +32,7 @@ void Spring::jump(double value) {
 }
 
 void Spring::updateCurrentTime(int ms) {
-    // Slow motion stretches time the way the old UI toolkit divides stiffness by slowMotion².
+    // Slow motion stretches time: stiffness is divided by the slow-down squared.
     const double slow = motion::ms(1000) / 1000.0;
     double dt = (ms - lastMs_) / 1000.0 / slow;
     lastMs_ = ms;

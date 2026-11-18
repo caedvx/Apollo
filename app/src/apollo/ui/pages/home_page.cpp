@@ -19,7 +19,7 @@ namespace apollo::ui {
 
 namespace {
 
-/// Where Home was when it was last closed (CdShelf HomeShelfState, which the the old app shell holds). Pages are
+/// Where Home was when it was last closed. Pages are
 /// rebuilt on every visit, so this lives outside the page: a child object of the library, found by its name, so
 /// there is one per logged-in session and it goes when the session does.
 struct HomeMemory : QObject {
@@ -148,7 +148,7 @@ void HomePage::relayout() {
 }
 
 void HomePage::updatePolish() {
-    // Title and chips at the gutter (the old app's 28 px padding), the shelf in the rest, above the player bar.
+    // Title and chips at the gutter (28 px), the shelf in the rest, above the player bar.
     const double innerW = std::max(0.0, width() - 2 * metrics::GUTTER);
     title_->setWidth(innerW);
     chips_->setWidth(innerW);

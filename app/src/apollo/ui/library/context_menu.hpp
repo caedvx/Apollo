@@ -25,7 +25,7 @@ struct MenuEntry {
     std::function<void()> action;
 };
 
-/// A small menu on dense glass at the pointer (MixMenu ContextMenuPopup). It covers the whole window so a click
+/// A small menu on dense glass at the pointer. It covers the whole window so a click
 /// anywhere outside closes it (and does nothing else), as does Escape; choosing a row closes it, then runs the row.
 /// Deletes itself once closed.
 class ContextMenu : public QQuickItem {
@@ -54,8 +54,8 @@ private:
     bool closing_ = false;
 };
 
-// What the library's right-click menus offer (Library albumMenuItems, LibraryWidgets songMenu, ArtistTile),
-// plus going to a song's album or artist. Actions talk to the player, the library and the shell through `env`.
+// What the library's right-click menus offer (albums, songs, artists), plus going to a song's album or artist.
+// Actions talk to the player, the library and the shell through `env`.
 // "Add to playlist…" opens its dialog over the window `anchor` is in (the shell's when null).
 namespace menus {
 std::vector<MenuEntry> forSong(PageEnv& env, const Song& song, QQuickItem* anchor = nullptr);
@@ -69,7 +69,7 @@ void followMarks(PageEnv& env, SongRow* row);
 /// Shows the row's song's heart and rating as the library knows them (what was set this session wins).
 void showMarks(PageEnv& env, SongRow* row);
 
-/// Plays an album from its first track (Pages rememberPlayAlbum).
+/// Plays an album from its first track.
 void playAlbum(PageEnv& env, const std::string& albumId);
 
 }  // namespace apollo::ui

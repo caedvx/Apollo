@@ -17,7 +17,7 @@ namespace apollo::ui {
 
 namespace {
 
-// CollectionPages FavouritesScreen. Songs and artists: 16 at the sides, chromeTop + 4 above; albums: 28 at the
+// Favourites page. Songs and artists: 16 at the sides, chromeTop + 4 above; albums: 28 at the
 // sides, chromeTop + 8 above; all end 40 + chromeBottom from the bottom. Song tiles at least 300 wide and 10 apart
 // both ways; album and artist tiles at least 176 wide, albums 20 apart across and 24 down, artists 12 both ways. The
 // tabs keep 12 from the buttons after them, which sit 10 apart.

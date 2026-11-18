@@ -73,7 +73,7 @@ TEST_CASE("auto preamp uses computed headroom", "[eq_lavfi]") {
     REQUIRE(db <= -5.9);
 }
 
-TEST_CASE("doubles print like the old app", "[eq_lavfi]") {
+TEST_CASE("doubles print plainly or in E notation, always with a '.'", "[eq_lavfi]") {
     REQUIRE(eq_lavfi::formatDouble(1.0) == "1.0");
     REQUIRE(eq_lavfi::formatDouble(-4.0) == "-4.0");
     REQUIRE(eq_lavfi::formatDouble(0.0) == "0.0");

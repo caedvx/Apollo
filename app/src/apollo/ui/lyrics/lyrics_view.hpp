@@ -30,7 +30,7 @@ class LyricsFeed;
 class LyricsLoader;
 class LyricsScroll;
 
-/// The Focus lyrics (port of LyricsView): the current song's lyrics as a scrolling list whose sung line is big,
+/// The Focus lyrics: the current song's lyrics as a scrolling list whose sung line is big,
 /// bold and bright and sits a third of the way down, its words filling in as they are sung; the lines around it are
 /// smaller, see-through and blurred the further away they are. A click on a line seeks there. Scrolling by hand stops
 /// the following for four seconds. Unsynced lyrics are a plain list; with none, a note says so.
@@ -104,7 +104,7 @@ private:
     double scale_ = 1;
     bool centred_ = false;
     double maxLineWidth_ = std::numeric_limits<double>::infinity();
-    /// The scale the focus was last put in place at; a new one jumps instead of gliding (the old app's placedAt).
+    /// The scale the focus was last put in place at; a new one jumps instead of gliding.
     std::optional<double> placedAt_;
 
     bool following_ = true;

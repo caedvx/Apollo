@@ -11,7 +11,7 @@ namespace apollo::ui {
 JankLog::JankLog(QQuickWindow& window, std::function<void(qint64)> report)
     : QObject(&window), report_(std::move(report)) {
     if (!report_) report_ = [](qint64 ms) { std::fprintf(stderr, "JANK %lldms\n", static_cast<long long>(ms)); };
-    // afterAnimating runs on the UI thread once per frame, like the old UI toolkit's withFrameNanos.
+    // afterAnimating runs on the UI thread once per frame.
     auto clock = std::make_shared<QElapsedTimer>();
     clock->start();
     QQuickWindow* target = &window;

@@ -31,7 +31,7 @@ namespace apollo::ui {
 
 namespace {
 
-// Pages AlbumPage, a booklet spread: 8 px under the top chrome, 4 px above the player bar. The left 46 % holds
+// The album page, a booklet spread: 8 px under the top chrome, 4 px above the player bar. The left 46 % holds
 // the case (2.12 : 1), the title (34 px on 38 px lines, three lines at most, 22 px under the case), the facts (6 px
 // under it, 16 px above the buttons) and the buttons (10 px apart), 28 px in from the left and 12 px from the tiles.
 constexpr double TOP_ROOM = 8;
@@ -113,7 +113,7 @@ AlbumPage::AlbumPage(PageEnv& env, const QString& albumId, QQuickItem* parent)
     error_ = new Text(QString(), type::detail(), colors::OnBgMuted, this);
     error_->setVisible(false);
 
-    // Only "is this album spinning" matters to the disc (Pages: spinning).
+    // Only "is this album spinning" matters to the disc.
     spin_ = new cd::DiscSpin(this);
     lift_ = new Tween(0, [this](double) { placeLift(); }, this);
 
@@ -174,7 +174,7 @@ void AlbumPage::buildSpread() {
     case_->setFitOpen(true);
     case_->setTrayDisc(true);
     case_->setDiscSpin(spin_);
-    // An album tile's case flies in to become this one (Pages shared "case-<id>"); the Home shelf uses the
+    // An album tile's case flies in to become this one (shared "case-<id>"); the Home shelf uses the
     // CaseFlight instead and tags nothing, so the two never meet.
     shared::tag(case_, QStringLiteral("case-%1").arg(albumId_));
     liftDisc_ = new cd::Disc(env_.ui, body_);
@@ -446,7 +446,7 @@ void AlbumPage::updatePolish() {
     scroll_->setSize(QSizeF(std::max(0.0, width() - split - RIGHT_START - RIGHT_END), std::max(0.0, height() - top - bottom)));
     layoutTracks();
 
-    // Pages caseBounds: the flight bringing this album in lands where the case now is.
+    // The flight bringing this album in lands where the case now is.
     if (env_.flight && env_.flight->opening() && env_.flight->album().id == albumId_.toStdString()) {
         env_.flight->setTarget(albumId_, case_->sceneBox());
     }

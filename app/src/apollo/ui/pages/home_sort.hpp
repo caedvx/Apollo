@@ -11,7 +11,7 @@
 
 namespace apollo::ui {
 
-/// Home's album orders, in chip order (Pages AlbumSort). The first is the default.
+/// Home's album orders, in chip order. The first is the default.
 enum class HomeSort { ArtistChrono, Name, ArtistAZ, Newest, Frequent, Random, Favourites, TopRated };
 
 inline constexpr std::array<HomeSort, 8> HOME_SORTS{HomeSort::ArtistChrono, HomeSort::Name,   HomeSort::ArtistAZ,
@@ -30,8 +30,7 @@ QString apiType(HomeSort sort);
 std::vector<Album> arrange(HomeSort sort, std::vector<Album> albums,
                            const std::unordered_map<std::string, std::string>& names);
 
-/// Where to pick the grid back up: the album that was at the top, else the same index clamped to the list
-/// (CdShelf resumeIndex).
+/// Where to pick the grid back up: the album that was at the top, else the same index clamped to the list.
 int resumeIndex(const std::vector<Album>& albums, const std::string& albumId, int fallback);
 
 }  // namespace home_sort

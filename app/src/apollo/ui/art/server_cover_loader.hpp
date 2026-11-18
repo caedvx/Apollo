@@ -27,8 +27,8 @@ class HiResArt;
 
 namespace apollo::ui {
 
-/// Covers from the server (`SubsonicApi::coverArtUrl`), or from HiResArt's saved file for large sizes (>= 500 px,
-/// as the old app's rememberCoverUrl). Three layers: decoded images in memory (LRU by bytes), the fetched bytes
+/// Covers from the server (`SubsonicApi::coverArtUrl`), or from HiResArt's saved file for large sizes (>= 500 px).
+/// Three layers: decoded images in memory (LRU by bytes), the fetched bytes
 /// on disk under `diskDir`, then the network. Fetching, disk and decoding run on worker threads.
 class ServerCoverLoader : public CoverLoader {
     Q_OBJECT

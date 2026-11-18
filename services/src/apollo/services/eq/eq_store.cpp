@@ -34,7 +34,7 @@ bool safeId(const std::string& id) {
     });
 }
 
-// the old app's lowercase() then String comparison: Unicode lowercasing, UTF-16 code unit order.
+// Unicode lowercasing, then UTF-16 code unit order.
 QString sortKey(const EqProfile& p) { return QString::fromStdString(p.name).toLower(); }
 
 }  // namespace

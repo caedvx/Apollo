@@ -21,7 +21,7 @@ std::optional<int> toInt(const std::string& s) {
     return value;
 }
 
-/// First capture of `re` on any line, like a the old app MULTILINE `^...` find.
+/// First capture of `re` on any line, as a multiline `^...` search would find.
 std::optional<std::string> findOnLine(std::string_view text, const std::regex& re) {
     std::istringstream in{std::string(text)};
     std::string line;

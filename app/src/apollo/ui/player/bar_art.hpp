@@ -17,7 +17,7 @@ class JewelCase;
 
 namespace apollo::ui::player {
 
-/// The player bar's art, 76×54 (Player PlayerBar): a mini jewel case with its disc peeking out to the right,
+/// The player bar's art, 76×54: a mini jewel case with its disc peeking out to the right,
 /// spinning while it plays and easing to a stop when paused. They are Now Playing's case and disc ("np-case",
 /// "np-disc"), so opening it grows them out of the bar and closing it shrinks them back (SharedElements). Fades out
 /// while Now Playing shows them big.

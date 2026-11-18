@@ -10,7 +10,7 @@ namespace apollo::ui {
 struct UiContext;
 
 /// The playing cover, scaled up and heavily blurred under a black dim, filling the item; crossfades (900 ms) when
-/// the cover changes; nothing (black) when there is none. Port of common/Ambient AmbientCover.
+/// the cover changes; nothing (black) when there is none.
 class AmbientCover : public QQuickItem {
     Q_OBJECT
 public:

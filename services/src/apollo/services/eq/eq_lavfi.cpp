@@ -45,7 +45,7 @@ std::string formatDouble(double value) {
     if (value == 0.0) return std::signbit(value) ? "-0.0" : "0.0";
     char buf[64];
     double magnitude = std::fabs(value);
-    // the old app (the old runtime) prints plainly between 1e-3 and 1e7, in E notation outside it, always with a '.'.
+    // Plain between 1e-3 and 1e7, in E notation outside it, always with a '.'.
     if (magnitude >= 1e-3 && magnitude < 1e7) {
         auto [end, ec] = std::to_chars(buf, buf + sizeof buf, value, std::chars_format::fixed);
         std::string s(buf, end);

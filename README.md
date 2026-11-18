@@ -1,6 +1,6 @@
 # Apollo
 
-Apollo is my music player for my Navidrome library, rewritten in C++ with Qt. Licensed AGPL-3.0-or-later.
+Apollo is my music player for my Navidrome library, written in C++ with Qt. Licensed AGPL-3.0-or-later.
 
 ## Build and test
 

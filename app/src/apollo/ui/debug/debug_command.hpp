@@ -26,7 +26,7 @@ struct Move {
     int x = 0;
     int y = 0;
 };
-/// dy is in wheel notches, positive = down (towards the user), as AWT's wheelRotation in the the old app driver.
+/// dy is in wheel notches, positive = down (towards the user).
 struct Wheel {
     int x = 0;
     int y = 0;

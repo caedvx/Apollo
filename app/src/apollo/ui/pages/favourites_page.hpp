@@ -19,7 +19,7 @@ class Tween;
 class VirtualGrid;
 class VirtualView;
 
-/// Everything starred (CollectionPages FavouritesScreen): Songs, Albums and Artists tabs in the glass header.
+/// Everything starred: Songs, Albums and Artists tabs in the glass header.
 /// Songs are glass tiles; one plays the favourite songs from there, and Play all and Shuffle sit beside the tabs on
 /// Songs. Albums are jewel cases that open or play; artists are discs on glass that open.
 class FavouritesPage : public Page {

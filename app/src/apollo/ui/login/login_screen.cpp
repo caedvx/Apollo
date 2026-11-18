@@ -47,7 +47,7 @@ LoginScreen::LoginScreen(UiContext& ui, const QString& serverUrl, const QString&
         passwordText_ = text;
         refreshButton();
     });
-    // the old app submits on the password field's Done; Enter in the other two does the same here (the guard in
+    // Enter submits from any of the three fields (the guard in
     // submit() still needs a password).
     for (TextField* field : fields_) {
         connect(field, &TextField::submitted, this, &LoginScreen::submit);
@@ -113,7 +113,7 @@ void LoginScreen::geometryChange(const QRectF& next, const QRectF& previous) {
 void LoginScreen::itemChange(ItemChange change, const ItemChangeData& data) {
     QQuickItem::itemChange(change, data);
     if (change == ItemParentHasChanged) followParent();
-    // Desktop nicety the old app leaves out: start typing in the first empty field.
+    // Start typing in the first empty field.
     if (change == ItemSceneChange && data.window) {
         const auto empty = std::ranges::find_if(fields_, [this](TextField* f) {
             return (f == url_ ? urlText_ : f == user_ ? userText_ : passwordText_).isEmpty();
@@ -133,7 +133,7 @@ void LoginScreen::followParent() {
     fill();
 }
 
-// Tab and Shift+Tab walk the three fields, as the old UI toolkit's single-line fields do on desktop. The field's own input
+// Tab and Shift+Tab walk the three fields, as single-line fields do on desktop. The field's own input
 // leaves Tab unhandled, so the key reaches us here.
 void LoginScreen::keyPressEvent(QKeyEvent* event) {
     const bool forward = event->key() == Qt::Key_Tab && !(event->modifiers() & Qt::ShiftModifier);

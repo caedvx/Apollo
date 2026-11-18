@@ -48,7 +48,7 @@ TEST_CASE("MusicBrainz rates the release group with digest login", "[brainz]") {
     const FakeRequest& post = seen.back();
     REQUIRE(post.method == "POST");
     REQUIRE(post.path == "/ws/2/rating");
-    REQUIRE(post.param("client") == "the old package-1.0");
+    REQUIRE(post.param("client") == "apollo-1.0");
     INFO(post.body);
     REQUIRE(contains(post.body, R"(<release-group id="rg-9"><user-rating>80</user-rating></release-group>)"));
     REQUIRE(post.headers.at("content-type") == "application/xml; charset=utf-8");
@@ -61,7 +61,7 @@ TEST_CASE("MusicBrainz rates the release group with digest login", "[brainz]") {
     REQUIRE(post.headers.at("user-agent").starts_with("ApolloDesktop/"));
 
     std::string uri = field(auth, "uri");
-    REQUIRE(uri == "/ws/2/rating?client=the old package-1.0");
+    REQUIRE(uri == "/ws/2/rating?client=apollo-1.0");
     std::string cnonce = field(auth, "cnonce");
     REQUIRE(cnonce.size() == 16);
     REQUIRE(field(auth, "response") ==
@@ -90,10 +90,10 @@ TEST_CASE("MusicBrainz passes opaque back and uses the legacy digest without qop
     REQUIRE(contains(auth, R"(opaque="op")"));
     REQUIRE_FALSE(contains(auth, "qop="));
     REQUIRE(field(auth, "response") ==
-            digestResponse("yuru", "secret", "r", "POST", "/ws/2/rating?client=the old package-1.0", "n", "", "", std::nullopt));
+            digestResponse("yuru", "secret", "r", "POST", "/ws/2/rating?client=apollo-1.0", "n", "", "", std::nullopt));
 }
 
-TEST_CASE("MusicBrainz failures carry the the old app messages", "[brainz]") {
+TEST_CASE("MusicBrainz failures carry readable messages", "[brainz]") {
     SECTION("wrong password") {
         FakeHttpServer server([](const FakeRequest& r) {
             if (r.headers.contains("authorization")) return FakeResponse{.status = 401};
@@ -147,7 +147,7 @@ TEST_CASE("ListenBrainz loves and unloves with the token", "[brainz]") {
     REQUIRE(seen[1].body == R"({"recording_mbid":"rec-1","score":0})");
 }
 
-TEST_CASE("ListenBrainz love failures carry the the old app messages", "[brainz]") {
+TEST_CASE("ListenBrainz love failures carry readable messages", "[brainz]") {
     FakeHttpServer server([](const FakeRequest&) { return FakeResponse{.status = 401}; });
     ListenBrainz lb("tok", server.url() + "/1");
     REQUIRE_THROWS_WITH(lb.love("rec-1", true), "ListenBrainz token is wrong");

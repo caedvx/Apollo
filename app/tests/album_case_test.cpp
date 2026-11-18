@@ -152,7 +152,7 @@ TEST_CASE("album case: the booklet spread, the open case on the left and track t
     Rig rig;
     auto page = openPage(rig);
 
-    // Pages: the left 46 % less 28 + 12 px, the case 2.12 : 1 at the top, 8 px under the (here absent) chrome.
+    // The left 46 % less 28 + 12 px, the case 2.12 : 1 at the top, 8 px under the (here absent) chrome.
     const double split = std::round(1280 * 0.46);
     cd::JewelCase* box = page->jewelCase();
     REQUIRE(box);

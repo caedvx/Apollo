@@ -1,6 +1,6 @@
 # C++ notes: shared elements (app/src/apollo/ui/shell/shared_elements.*)
 
-Port of Shared `Modifier.shared` inside AppShell's `SharedTransitionLayout`: an artist's disc flies into their
+Shared-element transitions: an artist's disc flies into their
 page ("disc-<id>"), an album tile's case into the album page ("case-<id>"), the player bar's case and disc into Now
 Playing ("np-case", "np-disc"), and back.
 
@@ -20,16 +20,16 @@ Playing ("np-case", "np-disc"), and back.
 - Virtual calls in constructors: `QQuickItem(parent)` sets the window while the base class is being built, when
   `itemChange` still dispatches to `QQuickItem`'s version. The overlay follows `windowChanged` and also looks at
   `window()` once at the end of its own constructor (the real app builds the shell inside a shown window).
-- Drawing what arrives (the old UI toolkit's `sharedElement` shows only the target): `ItemLayer` (glass/backdrop) renders the
+- Drawing what arrives (only the target is shown): `ItemLayer` (glass/backdrop) renders the
   arriving item's subtree into a texture, live, and the overlay draws it at the moving box; `hideSource` keeps the
   original hidden but laid out. A second, undrawn `ItemLayer` only hides the leaving item. Neither touches the
   items' own `opacity`, which their pages animate for other reasons.
-- Remeasure by scaling: the old UI toolkit lays the target out again at each animated size. Cases and discs keep their shape
+- Scaling instead of re-laying out the target at each animated size: cases and discs keep their shape
   inside any box, so `ItemLayer::place` scales the picture to fit inside the box, centred (the open case's wide box
-  in a tile's box shows a small shut case in its right half, as the old app's would). The texture is rendered at the
+  in a tile's box shows a small shut case in its right half). The texture is rendered at the
   largest size of the flight (`setLargest`), so the GPU-drawn case and disc stay sharp when a small one is drawn big;
   `setBleed` (30 %) leaves room for a lid standing up toward the camera mid-swing.
-- The player bar's art is now a real `cd::JewelCase` + `cd::Disc` (Player uses the same composables), not
+- The player bar's art is now a real `cd::JewelCase` + `cd::Disc`, not
   painted images, so it scales up sharply as it flies into Now Playing.
 - Turning round: the spring runs from end `a` (0) to end `b` (1). Going back mid-flight swaps which end is the
   arriving one and sends the same spring the other way, so it keeps its speed. The arriving end is followed every

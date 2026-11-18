@@ -25,7 +25,7 @@ public:
     double chromeBottom() const { return chromeBottom_; }
     void setChrome(double top, double bottom);
 
-    /// A key the shell didn't use (AppShell PageKeys); true when the page handled it.
+    /// A key the shell didn't use; true when the page handled it.
     virtual bool pageKey(int key);
     /// The page was chosen again while already on screen (its rail item, or "/" and Ctrl+F for Search): put the
     /// keyboard where the page's main input is. Nothing by default.

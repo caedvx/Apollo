@@ -10,7 +10,6 @@
 
 namespace apollo::ui::lyrics {
 
-// Numbers from player/LyricsView.
 /// Lyrics are judged this far ahead of the audio so the highlight lands with the voice, not after it.
 inline constexpr std::int64_t LEAD_MS = 120;
 /// A silence longer than this after a line's last word gets its own "♪" row...
@@ -65,10 +64,10 @@ std::optional<std::int64_t> seekTarget(const Lyrics& lyrics, const Row& row);
 /// The edge fade at `y` in a view `height` tall: 0 at the very top, 1 below TOP_FADE, back to 0 over the last 15 %.
 double fadeMask(double y, double height);
 
-/// The break note's alpha `ms` into its pulse (the old UI toolkit's infiniteRepeatable(tween(900), Reverse)).
+/// The break note's alpha `ms` into its pulse (900 ms each way, repeating).
 double pulse(std::int64_t ms);
 
-/// the old UI toolkit's FlowRow: boxes `widths` wide and `lineHeight` tall placed left to right `space` apart, wrapping before a
+/// A flow layout: boxes `widths` wide and `lineHeight` tall placed left to right `space` apart, wrapping before a
 /// box that would pass `maxWidth`; each row is centred when `centred`.
 std::vector<QRectF> flow(const std::vector<double>& widths, double space, double lineHeight, double maxWidth,
                          bool centred);

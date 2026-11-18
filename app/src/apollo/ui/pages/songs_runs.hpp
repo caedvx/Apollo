@@ -29,7 +29,7 @@ namespace player {
 class RatingStars;
 }
 
-// The Songs page's album runs (SongsPage AlbumRun and RunTrack).
+// The Songs page's album runs.
 
 /// Items of different heights one under another, `gap` apart, only the visible ones built (a VirtualList whose
 /// rows each have their own height). Items are as wide as the content.
@@ -57,7 +57,7 @@ private:
     double gap_ = 0;
 };
 
-/// One song in an album run (SongsPage RunTrack): a row 38 px tall with the track number, the title, five stars
+/// One song in an album run: a row 38 px tall with the track number, the title, five stars
 /// and a heart (each on hover or when set) and the time at the end. The playing song is lit, its title bold and a
 /// mark stands in for its number. clicked() plays it; right click asks for the song menu.
 class RunTrack : public ContextPressable {
@@ -105,7 +105,7 @@ private:
     Text* duration_;
 };
 
-/// One album's songs on one glass card, the way the back of a CD reads (SongsPage AlbumRun): its case, title and
+/// One album's songs on one glass card, the way the back of a CD reads: its case, title and
 /// "artist · year" on the left, the tracks beside it. The case plays the album alone; a track plays the whole list
 /// from itself. Right click on either asks for the album's or the song's menu.
 class AlbumRunCard : public QQuickItem {

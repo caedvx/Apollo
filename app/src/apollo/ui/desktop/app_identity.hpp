@@ -10,11 +10,11 @@ namespace apollo::ui {
 /// the window's icon and name through it, since a Wayland window can't carry its own icon.
 inline const QString DESKTOP_FILE = QStringLiteral("apollo");
 
-/// The Apollo mark (app/icons/apollo.svg, the old app's packaging icon) rendered at the usual icon sizes.
+/// The Apollo mark (app/icons/apollo.svg, also the packaging icon) rendered at the usual icon sizes.
 QIcon appIcon();
 
-/// Gives every window the app icon and ties the app to its desktop entry. Closing the last window quits, as in the
-/// the old app app (onCloseRequest = exitApplication): there is no tray to keep it alive.
+/// Gives every window the app icon and ties the app to its desktop entry. Closing the last window quits: there is
+/// no tray to keep it alive.
 void applyAppIdentity();
 
 }  // namespace apollo::ui

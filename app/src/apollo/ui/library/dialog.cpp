@@ -28,7 +28,7 @@ namespace apollo::ui {
 
 namespace {
 
-// Material 3 AlertDialog: 28 corners, 24 padding, 16 under the title, 24 above the buttons, 8 between them; the
+// Material 3 dialog: 28 corners, 24 padding, 16 under the title, 24 above the buttons, 8 between them; the
 // scrim is the theme's (black) at 32 %.
 constexpr double PANEL_RADIUS = 28;
 constexpr double PAD = 24;
@@ -38,7 +38,7 @@ constexpr double BUTTON_SPACING = 8;
 constexpr double SCRIM_ALPHA = 0.32;
 constexpr double EDGE = 16;
 
-// LibraryWidgets AddToPlaylistDialog: list at most 320 high, rows padded 10 with an 18 px icon and the name
+// Add to playlist: list at most 320 high, rows padded 10 with an 18 px icon and the name
 // 10 after it; 10 between the list and the new-playlist row, 8 between its field and button.
 constexpr double LIST_MAX = 320;
 constexpr double ROW_PAD = 10;

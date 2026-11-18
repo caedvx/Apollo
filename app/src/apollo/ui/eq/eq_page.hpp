@@ -27,7 +27,7 @@ class Segmented;
 class Switch;
 class Text;
 
-/// The Equalizer (EqScreen): the profiles on the left (which one this output uses, a menu per profile, paste or
+/// The Equalizer: the profiles on the left (which one this output uses, a menu per profile, paste or
 /// open an AutoEq export), the edited profile on the right (ears, response graph, preamp, filters). Everything is
 /// read from and written through the session's EqController; the page keeps only what is being edited.
 class EqPage : public Page {

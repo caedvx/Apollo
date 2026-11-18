@@ -1,15 +1,15 @@
 # C++ notes: EQ services (services/src/apollo/services/eq, core/src/apollo/eq/eq_json.cpp)
 
 - Hand-written JSON output (`profileToJson`, eq_json.cpp): nlohmann prints doubles as `1e-05`,
-  the old app as `1.0E-5`, so the the JSON library prettyPrint layout is built with plain string appends and
-  `std::to_chars` (shortest round-trip digits, the same as the old runtime 19+). nlohmann still parses, and
+  the profile files as `1.0E-5`, so the pretty-printed layout is built with plain string appends and
+  `std::to_chars` (shortest round-trip digits). nlohmann still parses, and
   still escapes strings, so there is one JSON stack.
 - `std::filesystem` (eq_store.cpp): `directory_iterator`, `extension()`, `create_directories`,
   and `rename` over the old file for an atomic save (`<id>.json.tmp`, then rename). The
   `std::error_code` overloads are used where a failure just means "skip", the throwing ones where
   the caller must know.
 - `std::ranges::stable_sort` with a lambda comparator; the key is `QString::toLower`, so names sort
-  like the old app's Unicode `lowercase()` (UTF-16 order), not byte order.
+  by their Unicode lowercase form (UTF-16 order), not byte order.
 - `std::ranges::find(profiles_, id, &EqProfile::id)` (eq_controller.cpp): a projection compares
   one member without writing a lambda.
 - `std::erase_if` on a `std::map` (`EqController::remove`) drops every binding to a deleted profile.

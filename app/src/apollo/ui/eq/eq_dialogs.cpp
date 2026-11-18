@@ -19,7 +19,7 @@
 namespace apollo::ui {
 
 namespace {
-// Material 3 AlertDialog: 28 px corners, 24 px padding, 16 under the title, 24 above the buttons, 8 between them,
+// Material 3 dialog: 28 px corners, 24 px padding, 16 under the title, 24 above the buttons, 8 between them,
 // 280..560 px wide, on a scrim of black at 32 %.
 constexpr double RADIUS = 28;
 constexpr double PAD = 24;

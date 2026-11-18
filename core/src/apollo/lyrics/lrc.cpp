@@ -109,7 +109,7 @@ std::optional<std::vector<Word>> parseWords(std::string_view rest) {
     return words;
 }
 
-// Splits on \n, \r\n and \r, keeping a trailing empty line like the old app's lines().
+// Splits on \n, \r\n and \r, keeping a trailing empty line.
 std::vector<std::string_view> splitLines(std::string_view text) {
     std::vector<std::string_view> out;
     std::size_t start = 0;

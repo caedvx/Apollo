@@ -9,7 +9,7 @@ namespace apollo::ui {
 
 class Backdrop;
 
-/// How a piece of glass bends the backdrop, in logical pixels (the old UI toolkit dp).
+/// How a piece of glass bends the backdrop, in logical pixels.
 struct Lens {
     double bevel;
     double depth;

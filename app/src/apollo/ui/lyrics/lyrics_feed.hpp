@@ -18,7 +18,7 @@ class LyricsService;
 
 namespace apollo::ui::lyrics {
 
-/// Where lyrics come from (LyricsView LyricsSource). Both calls block, so they only ever run on a worker.
+/// Where lyrics come from. Both calls block, so they only ever run on a worker.
 class LyricsSource {
 public:
     using OnUpgrade = std::function<void(const Lyrics&)>;
@@ -54,8 +54,8 @@ private:
     services::Executor work_;
 };
 
-/// Loads one song's lyrics at a time on the feed's workers and reports back on the UI thread (the two produceState
-/// blocks of LyricsView): first the lyrics, then any upgrades. Loading another song, or stop(), cancels the jobs
+/// Loads one song's lyrics at a time on the feed's workers and reports back on the UI thread:
+/// first the lyrics, then any upgrades. Loading another song, or stop(), cancels the jobs
 /// still running and ignores anything they still send.
 class LyricsLoader : public QObject {
     Q_OBJECT

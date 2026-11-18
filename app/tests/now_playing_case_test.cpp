@@ -82,7 +82,7 @@ struct Fixture {
 
 }  // namespace
 
-TEST_CASE("the case and disc are sized as the old app's CaseAndDisc", "[now-playing]") {
+TEST_CASE("the case and disc fill the box together, the disc peeking out", "[now-playing]") {
     SECTION("height-bound: 92 % of the box") {
         const auto boxes = player::caseAndDiscLayout(QSizeF(800, 500));
         CHECK(boxes.jewelCase.height() == Approx(460));

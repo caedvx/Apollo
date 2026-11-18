@@ -15,7 +15,7 @@ namespace apollo {
 /// artists.json: each library artist name looked up on MusicBrainz and the candidates found, in file order.
 using ArtistCache = std::vector<std::pair<std::string, std::vector<Candidate>>>;
 
-/// Pretty-printed like the old app (4-space indent, no trailing newline), so the files stay interchangeable.
+/// Pretty-printed with a 4-space indent and no trailing newline.
 std::string artistCacheToJson(const ArtistCache& cache);
 /// nullopt for malformed JSON or an entry missing "mbid" or "score"; unknown keys are ignored.
 std::optional<ArtistCache> artistCacheFromJson(std::string_view text);

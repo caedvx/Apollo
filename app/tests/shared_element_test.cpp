@@ -256,7 +256,7 @@ TEST_CASE("an item layer hides its source and draws it at another box", "[shared
     CHECK(host.childItems().size() == 1);  // the views went with their layers
 }
 
-TEST_CASE("cards, tiles, pages and the player bar tag what the old app shares", "[shared]") {
+TEST_CASE("cards, tiles, pages and the player bar tag their shared elements", "[shared]") {
     Ui ui;
     ArtistCard card(ui.context, &ui.root);
     card.setArtist(Artist{.id = "ar1", .name = "Radiohead"});
@@ -275,7 +275,7 @@ TEST_CASE("cards, tiles, pages and the player bar tag what the old app shares", 
     bar.setSong(&s);
     CHECK(bar.disc()->cover() == "cover-a1");
     CHECK(bar.jewelCase()->cover() == "cover-a1");
-    // Drawn back to front like Player's Box: the disc under the case.
+    // Drawn back to front: the disc under the case.
     CHECK(bar.disc()->position() == QPointF(30, 4));
     CHECK(bar.disc()->size() == QSizeF(46, 46));
     CHECK(bar.jewelCase()->size() == QSizeF(58, 54));

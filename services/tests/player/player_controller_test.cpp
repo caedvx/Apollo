@@ -45,8 +45,8 @@ struct Fixture {
     }();
     RecordingTaste taste;
 
-    // Engines and controllers are made on demand, like the the old app test's lazy properties; members declared later
-    // are destroyed first, so controllers go before the engines they use.
+    // Engines and controllers are made on demand; members declared later are destroyed first,
+    // so controllers go before the engines they use.
     std::vector<std::unique_ptr<MixEngine>> engines;
     std::vector<std::unique_ptr<ContinuousPlay>> continuous;
     std::vector<std::unique_ptr<PlayerController>> controllers;

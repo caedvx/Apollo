@@ -13,15 +13,15 @@ namespace apollo::ui {
 class RoundedRect;
 class Text;
 
-/// The response graph (EqScreen EqGraph): a glass box with a log-frequency grid, the edited ear's curve in white
+/// The response graph: a glass box with a log-frequency grid, the edited ear's curve in white
 /// over the other ear's in faint white, and a round handle per filter that drags its frequency and gain.
-/// the old app draws it 280 px tall; the page sets the size.
+/// 280 px tall by default; the page sets the size.
 class EqGraph : public QQuickItem {
     Q_OBJECT
 
 public:
     static constexpr double HEIGHT = 280;
-    /// the old app computes the curve at 400 log-spaced frequencies.
+    /// The curve is computed at 400 log-spaced frequencies.
     static constexpr int POINTS = 400;
 
     explicit EqGraph(QQuickItem* parent = nullptr);

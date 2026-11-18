@@ -7,7 +7,7 @@
 
 #include "apollo/services/api/player_state.hpp"
 
-// The player bar's pure rules (port of common/Format and the bits of player/Player that are plain logic), kept
+// The player bar's pure rules, kept
 // apart from the items so tests can check them without a window.
 namespace apollo::ui::player {
 

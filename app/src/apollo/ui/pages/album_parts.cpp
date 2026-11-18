@@ -20,7 +20,7 @@ namespace apollo::ui {
 
 namespace {
 
-// Pages TrackTile: 72 px tall, 20 px corners, 14 px in on the left and 10 px on the right; the number is
+// Track tile: 72 px tall, 20 px corners, 14 px in on the left and 10 px on the right; the number is
 // display type at 22 px in a 34 px column; stars 8 px after the time; a 30 px heart.
 constexpr double RADIUS = 20;
 constexpr double PAD_START = 14;
@@ -86,7 +86,7 @@ void ClampedText::geometryChange(const QRectF& next, const QRectF& previous) {
 void ClampedText::layout() {
     const QStringList wrapped = album_tracks::wrap(text_, font_, width(), maxLines_);
     while (lines_.size() < static_cast<size_t>(wrapped.size())) lines_.push_back(new Text(QString(), font_, color_, this));
-    // Each line sits in the middle of its line box, as the old UI toolkit centres a line within lineHeight.
+    // Each line sits in the middle of its line box, centred within its line height.
     const double step = lineHeight();
     for (size_t i = 0; i < lines_.size(); ++i) {
         Text* line = lines_[i];

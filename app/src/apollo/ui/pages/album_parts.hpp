@@ -26,9 +26,9 @@ namespace player {
 class RatingStars;
 }
 
-// The pieces of the Album page's booklet spread (Pages AlbumPage and TrackTile).
+// The pieces of the Album page's booklet spread.
 
-/// Text over up to `maxLines` lines, the last cut short with "…" (the old UI toolkit Text maxLines). Set its width; its
+/// Text over up to `maxLines` lines, the last cut short with "…". Set its width; its
 /// implicit height is the number of lines it needs times the line height.
 class ClampedText : public QQuickItem {
     Q_OBJECT
@@ -58,7 +58,7 @@ private:
     std::vector<Text*> lines_;
 };
 
-/// A track on its album's page (Pages TrackTile): a glass card 72 px tall with 20 px corners, the track number
+/// A track on its album's page: a glass card 72 px tall with 20 px corners, the track number
 /// in big muted figures, the title (two lines at most) over the time (and the artist, when it isn't the album's),
 /// stars beside the time and a heart at the end, each on hover or when set. The playing track is lit, with a bold
 /// title and a mark for its number. clicked() plays it; right click asks for the song menu.

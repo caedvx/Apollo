@@ -17,7 +17,7 @@
 namespace apollo::services {
 namespace {
 
-constexpr const char* CLIENT = "the old package-1.0";
+constexpr const char* CLIENT = "apollo-1.0";
 
 bool isSuccess(int status) { return status >= 200 && status < 300; }
 
@@ -162,7 +162,7 @@ std::optional<std::string> ListenBrainz::validate() {
     if (!isSuccess(reply.status)) return std::nullopt;
     auto json = nlohmann::json::parse(reply.body, nullptr, false);
     if (!json.is_object()) throw ApiError{"ListenBrainz sent an unreadable reply"};
-    // the old app compares the primitive's content to "true", so a string "true" counts too.
+    // A string "true" counts too.
     auto valid = json.find("valid");
     bool ok = valid != json.end() && ((valid->is_boolean() && valid->get<bool>()) ||
                                       (valid->is_string() && valid->get<std::string>() == "true"));

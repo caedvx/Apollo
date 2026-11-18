@@ -14,7 +14,7 @@ class Tween;
 
 namespace apollo::ui::player {
 
-/// A clickable area whose background lights to white 6 % on hover (Controls hoverBackground), 10 px radius.
+/// A clickable area whose background lights to white 6 % on hover, 10 px radius.
 class HoverArea : public Pressable {
     Q_OBJECT
 public:
@@ -25,7 +25,7 @@ private:
     Tween* glow_;
 };
 
-/// The round "Mix this": a white 38 px disc with a black shuffle icon (player/Player MixThisButton, compact).
+/// The round "Mix this": a white 38 px disc with a black shuffle icon (compact).
 class MixOrb : public Pressable {
     Q_OBJECT
 public:
@@ -33,8 +33,7 @@ public:
     explicit MixOrb(QQuickItem* parent = nullptr);
 };
 
-/// Five 14 px stars; hovering previews a rating, clicking the current one again clears it
-/// (common/LibraryWidgets RatingStars).
+/// Five 14 px stars; hovering previews a rating, clicking the current one again clears it.
 class RatingStars : public QQuickItem {
     Q_OBJECT
 public:

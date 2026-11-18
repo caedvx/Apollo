@@ -4,7 +4,7 @@ One file per area, added alongside the code it explains. Each lists the C++ tech
 
 Areas: [models](models.md), [eq](eq.md), [lyrics](lyrics.md), [taste](taste.md), [mix](mix.md), [library](library.md). Shared ASCII text helpers are in the lyrics note.
 
-Services (Qt layer): [foundation](services.md) (executor, cancellation, HTTP, one library per area, composition root), [subsonic](subsonic.md), [config](config.md), [lyrics](services-lyrics.md), [art](art.md), [sync](sync.md), [eq](services-eq.md), [output](output.md), [player](player.md), [mpris](mpris.md).
+Services (Qt layer): [foundation](services.md) (executor, cancellation, HTTP, one library per area, wiring root), [subsonic](subsonic.md), [config](config.md), [lyrics](services-lyrics.md), [art](art.md), [sync](sync.md), [eq](services-eq.md), [output](output.md), [player](player.md), [mpris](mpris.md).
 
 UI (Qt Quick from C++): [controls](ui-controls.md), [navigation](ui-nav.md), [ambient and covers](ui-ambient.md), [player bar](ui-player-bar.md), [login](ui-login.md), [shell](ui-shell.md), [debug driver](ui-debug.md), [library building blocks](ui-library.md), [queue and Now Playing](ui-now-playing.md), [shared elements](ui-shared.md). The glass, scene items and motion foundation are explained in [ui-foundation](ui-foundation.md).
 

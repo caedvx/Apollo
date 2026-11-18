@@ -9,13 +9,13 @@
 - **A frame clock from `QAbstractAnimation`.** `FrameTicker` returns `duration() == -1` (runs until stopped) and
   turns `updateCurrentTime(ms)` into a per-frame `dt`. Qt drives it from the window's vsync, like `Spring`. It runs
   only while something moves: the clock while playing, the disc until its spin has eased to 0.
-- **Matching the old app's rounding.** `roundToLong` is `floor(x + 0.5)`; `std::llround` rounds halves away from zero, so
+- **Rounding halves up.** The clock rounds with `floor(x + 0.5)`; `std::llround` rounds halves away from zero, so
   -1.5 would give -2 instead of -1. The clock writes the floor form out (`playback_clock.cpp`).
 - **Layout by hand in `updatePolish`.** Geometry or state changes call `polish()`; Qt calls `updatePolish()` once
-  before the next frame, which places every child like the the old UI toolkit Row it ports (weights 1 : 1 : 1.3, middle capped
+  before the next frame, which places every child in one row (weights 1 : 1 : 1.3, middle capped
   at 560 px, tools packed to the right). Many changes in one frame cost one layout.
 - **The art is the CD world.** `BarArt` holds a `cd::JewelCase` (58 × 54) over a `cd::Disc` (46 px at 30, 4) with its
-  own `cd::DiscSpin`, as Player uses the same JewelCase and Disc composables. They are tagged "np-case" and
+  own `cd::DiscSpin`. They are tagged "np-case" and
   "np-disc", so they fly into Now Playing and back (ui-shared.md); being drawn by the GPU at any size, they stay sharp
   when the flight draws them large. (Earlier they were painted into `QImage`s, which blurred when scaled up.)
 - **Forward declarations keep the contract header light.** `player_bar.hpp` names `IconButton`, `ThinSlider`,

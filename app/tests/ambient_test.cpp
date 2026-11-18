@@ -34,12 +34,12 @@ public:
 
 }  // namespace
 
-TEST_CASE("blur sigma follows the old UI toolkit's blur(radius)", "[ambient]") {
+TEST_CASE("blur sigma is 0.57735 times the radius plus half a pixel", "[ambient]") {
     REQUIRE(blur::sigmaForRadius(0) == 0);
     REQUIRE(blur::sigmaForRadius(80) == Catch::Approx(46.688));
-    // The shell: 56 dp over a 300 px cover filling 1280x820, so the cover is magnified 1280/300.
+    // The shell: 56 px over a 300 px cover filling 1280x820, so the cover is magnified 1280/300.
     REQUIRE(blur::sourceSigma({1280, 820}, {300, 300}, 56, 1) == Catch::Approx((0.57735 * 56 + 0.5) * 300 / 1280));
-    // At 2x the blur is the same size on screen, give or take Skia's half pixel.
+    // At 2x the blur is the same size on screen, give or take the half pixel added to sigma.
     REQUIRE(blur::sourceSigma({1280, 820}, {300, 300}, 56, 2) == Catch::Approx((0.57735 * 112 + 0.5) / 2 * 300 / 1280));
     REQUIRE(blur::sourceSigma({}, {300, 300}, 56, 1) == 0);
 }

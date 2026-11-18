@@ -6,7 +6,7 @@
 - `std::span<const double>`: `responseDb` takes a view of any contiguous doubles (a vector,
   an array) without copying; `const` means it only reads.
 - `std::regex` (eq_profile.cpp, `parse`): the three AutoEq patterns are `static const` so they
-  compile once. `regex_search` finds a match anywhere (like the old app `find`); `^`/`$` anchor it.
+  compile once. `regex_search` finds a match anywhere; `^`/`$` anchor it.
   `icase` makes it case-insensitive. Raw strings `R"(...)"` avoid doubling backslashes.
 - `constexpr` constants (`NYQUIST_GUARD`, `EqProfile::MAX_FILTERS`...): values fixed at compile
   time, no runtime cost and usable in other constant expressions.

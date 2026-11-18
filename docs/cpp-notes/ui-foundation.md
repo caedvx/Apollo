@@ -13,7 +13,7 @@ builds scene-graph nodes in `updatePaintNode` (called on the render thread while
   matrix) because `QQuickItem::setScale` can't scale x and y differently.
 
 ## Glass (app/src/apollo/ui/glass/)
-- The lens is the the old app SkSL shader translated to GLSL 440 (`shaders/glass.frag`), compiled at build time by
+- The lens is a GLSL 440 shader (`shaders/glass.frag`), compiled at build time by
   `qsb` (`qt_add_shaders ... BATCHABLE`: Qt Quick's batching renderer rewrites vertex shaders and needs the
   batchable variant).
 - `Backdrop` renders an item subtree into a mipmapped texture every frame with Qt's private

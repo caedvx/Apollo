@@ -36,9 +36,8 @@ std::vector<Tagged> find(QQuickItem* root);
 QRectF between(const QRectF& a, const QRectF& b, double progress);
 }  // namespace shared
 
-/// Elements that carry across a screen change (port of Shared Modifier.shared over AppShell's
-/// SharedTransitionLayout): an artist's disc into their page, an album's case into its page, the player bar's case
-/// and disc into Now Playing, and back. One overlay for the whole window, above everything; give it the window's
+/// Elements that carry across a screen change: an artist's disc into their page, an album's case into its page, the
+/// player bar's case and disc into Now Playing, and back. One overlay for the whole window, above everything; give it the window's
 /// size. It takes no input.
 ///
 /// Screens mark their elements with shared::tag. When the shell changes screen it calls carry(from, to): each

@@ -10,12 +10,12 @@
 
 #include "apollo/eq/eq_profile.hpp"
 
-// The Equalizer screen's arithmetic (EqScreen), kept apart from the items so tests need no window.
+// The Equalizer screen's arithmetic, kept apart from the items so tests need no window.
 namespace apollo::ui::eq_math {
 
 /// The graph shows ±15 dB.
 inline constexpr double GAIN_RANGE = 15.0;
-/// the old app's sampleRate fallback when nothing is playing.
+/// The sample rate assumed when nothing is playing.
 inline constexpr int DEFAULT_RATE = 48'000;
 
 /// Log frequency axis: 20 Hz at x = 0, 20 kHz at x = w (three decades).
@@ -33,7 +33,7 @@ std::vector<QPointF> curvePoints(std::span<const double> freqs, std::span<const 
 /// "Output: <this>" from a PulseAudio sink id: after the first ':', without "alsa_output." and from "-00" on.
 QString outputLabel(const std::optional<std::string>& outputId);
 
-/// One decimal, rounded half up as the old app's roundToInt: -7.15 -> "-7.1", 3 -> "3.0".
+/// One decimal, rounded half up: -7.15 -> "-7.1", 3 -> "3.0".
 QString oneDecimal(double value);
 
 /// The name an import gets: the typed one, else the export's first line (40 characters at most).

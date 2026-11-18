@@ -1,6 +1,6 @@
 # C++ notes: Focus lyrics and the Spread layout (app/src/apollo/ui/lyrics/*, player/now_playing.*)
 
-- **Timing as plain functions.** `lyrics_timing.*` holds LyricsView's rules (`rowsOf`, `focusRow`, `sweep`,
+- **Timing as plain functions.** `lyrics_timing.*` holds the view's rules (`rowsOf`, `focusRow`, `sweep`,
   `seekTarget`, `fadeMask`, `pulse`, `flow`) as functions of `Lyrics` and a time, so `lyrics_view_test.cpp` checks
   "which word, how full" without a window. The items only call them.
 - **A per-frame clock, not per-update.** `LyricsView` owns a `PlaybackClock` and a `FrameTicker` (see the player bar
@@ -21,8 +21,8 @@
   Gaussian would need rendering each row to a texture.
 - **Node pointers kept between frames.** `RowText` stores raw pointers into its own subtree. They are only touched in
   `updatePaintNode` (the UI thread waits), and a null `old` node means the tree was dropped, so everything is rebuilt.
-- **Re-flow while animating.** A line growing 20 → 28 px is laid out again every frame at the in-between size, like
-  the old UI toolkit; `LyricRow` reports height changes through a `std::function` and the list re-stacks its rows in one polish.
+- **Re-flow while animating.** A line growing 20 → 28 px is laid out again every frame at the in-between size;
+  `LyricRow` reports height changes through a `std::function` and the list re-stacks its rows in one polish.
 - **Re-aiming glide.** Following the song eases the focus row to a third of the way down with
   `error · (1 - e^(-dt/τ))` each frame, recomputing the error because rows resize while it moves.
 - **Fade-through with a timer.** Expanding fades the case and the lyrics out (`FADE_OUT_FAST`), then a single-shot

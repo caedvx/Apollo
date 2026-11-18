@@ -32,17 +32,17 @@ QFont weighted(QFont font, QFont::Weight weight) {
     return font;
 }
 
-// Cover: rounded 6 dp on Surface3; art crossfades in over 220 ms (FADE_IN_AFTER is the house step nearest it).
+// Covers: rounded 6 px on Surface3; art crossfades in over 220 ms (FADE_IN_AFTER is the house step nearest it).
 constexpr double COVER_RADIUS = 6;
 
-// Library AlbumTile.
+// Album tile.
 constexpr double TILE_TEXT_GAP = 8;
 constexpr double TILE_LIFT = 4;
 constexpr double PLAY_SIZE = 40;
 constexpr double PLAY_ICON = 22;
 constexpr double PLAY_INSET = 10;
 
-// LibraryWidgets SongRow.
+// Song row.
 constexpr double ROW_GAP = 1;
 constexpr double ROW_PAD_X = 12;
 constexpr double ROW_PAD_Y = 9;
@@ -52,12 +52,12 @@ constexpr double THUMB = 40;
 constexpr double THUMB_RADIUS = 2;
 constexpr double THUMB_GAP = 12;
 constexpr double HEART = 30;
-// Library SongRow: the stars sit at the start of an 80 px box before the heart.
+// The stars sit at the start of an 80 px box before the heart.
 constexpr double STARS_BOX = 80;
 constexpr double DURATION_GAP = 10;
 constexpr double PLAYING_ALPHA = 0.08;
 
-// LibraryWidgets SectionTitle and PageTitle.
+// Section and page titles.
 constexpr double SECTION_TOP = 22;
 constexpr double SECTION_BOTTOM = 10;
 constexpr double SECTION_TRAILING_GAP = 8;
@@ -189,7 +189,7 @@ AlbumTile::AlbumTile(UiContext& ui, QQuickItem* parent) : ContextPressable(paren
     detail_ = new Text(QString(), type::detail(), colors::OnBgMuted, this);
 
     liftTween_ = new Tween(0, [this](double v) { lift_->setY(-TILE_LIFT * v); }, this);
-    // The play button fades in quickly and rises from half its height (Library Reveal).
+    // The play button fades in quickly and rises from half its height.
     playShown_ = new Tween(0, [this](double v) {
         play_->setOpacity(v);
         play_->setVisible(v > 0);

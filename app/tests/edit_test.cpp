@@ -225,7 +225,7 @@ void click(QObject* button) { emit static_cast<Pressable*>(button)->clicked(); }
 
 }  // namespace
 
-TEST_CASE("playlist writes call the server and say what happened, as LibraryOps", "[edit]") {
+TEST_CASE("playlist writes call the server and say what happened", "[edit]") {
     Fixture f;
     int changes = 0;
     QObject::connect(&f.library, &LibraryData::changed, [&] { ++changes; });
@@ -435,7 +435,7 @@ TEST_CASE("Add to playlist… from a song or an album menu", "[edit]") {
         return it->action;
     };
     const auto songEntries = menus::forSong(f.env, row.song(), &row);
-    // the old app's order: mix, play next, queue, then the playlist.
+    // Order: mix, play next, queue, then the playlist.
     REQUIRE(songEntries[3].label == QStringLiteral("Add to playlist…"));
     find(songEntries, QStringLiteral("Add to playlist…"))();
     Dialog* dialog = f.dialog();

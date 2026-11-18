@@ -15,10 +15,10 @@
   `setClip(true)` bands, each showing a full-size drop at its own alpha (fill 1 → 0.78, rim 0.55 → 0 by half
   way). A clip on an unrotated item is a GPU scissor, so it costs nothing.
 - **Layout in plain C++.** `TopNav::layout` and `Rail::layout` walk the children with a running `x` / `y`,
-  using the the old UI toolkit numbers from `navMetrics`, then size the item itself (`setSize` + `setImplicitSize`).
+  using the numbers from `navMetrics`, then size the item itself (`setSize` + `setImplicitSize`).
 - **Q_OBJECT on small subclasses.** `NavTab` and `RailButton` add no signals, but `findChildren<NavTab*>` (tests)
   is a `qobject_cast`, which needs each class's own meta-object.
-- **An SVG inside the binary.** The Apollo mark is the the old app vector's path in a string literal, rendered once
+- **An SVG inside the binary.** The Apollo mark is an SVG path in a string literal, rendered once
   with `QSvgRenderer(QByteArray)` (`ApolloMark`); adjacent string literals are joined by the compiler.
 - **Flags before `QGuiApplication`.** Qt removes `-style`/`--style` from `argv` for itself, so `demo_nav.cpp`
   reads its own flags from raw `argv` first.

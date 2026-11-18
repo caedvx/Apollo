@@ -34,7 +34,7 @@ namespace {
 
 QFont font(const char* family, double size, QFont::Weight weight, double letterSpacingEm = 0) {
     QFont f(QString::fromLatin1(family));
-    // the old UI toolkit sp equal logical pixels; Qt sizes text in points, 0.75 pt per pixel at the 96 dpi Qt Quick assumes.
+    // Text sizes are in logical pixels; Qt sizes text in points, 0.75 pt per pixel at the 96 dpi Qt Quick assumes.
     f.setPointSizeF(size * 0.75);
     f.setWeight(weight);
     if (letterSpacingEm != 0) f.setLetterSpacing(QFont::AbsoluteSpacing, letterSpacingEm * size);

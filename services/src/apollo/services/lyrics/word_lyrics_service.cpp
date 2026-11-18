@@ -24,13 +24,13 @@ bool isSafe(char c) {
     return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '.' || c == '-';
 }
 
-// the old app replaces each UTF-16 unit outside [A-Za-z0-9_.-] with '_'. Per UTF-8 sequence that is one '_', or two for a
-// 4-byte sequence (a surrogate pair), so file names match the old app's.
+// Each UTF-16 unit outside [A-Za-z0-9_.-] becomes '_'. Per UTF-8 sequence that is one '_', or two for a
+// 4-byte sequence (a surrogate pair).
 std::string safe(const std::string& id) {
     std::string out;
     for (unsigned char c : id) {
         if (c < 0x80) out += isSafe(static_cast<char>(c)) ? static_cast<char>(c) : '_';
-        else if (c >= 0xC0) out += '_';  // one per code point, as regex replaces it
+        else if (c >= 0xC0) out += '_';  // one per code point
         // Continuation bytes (10xxxxxx) belong to the sequence already replaced.
     }
     return out;

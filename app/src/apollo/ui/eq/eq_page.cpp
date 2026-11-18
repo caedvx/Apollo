@@ -23,7 +23,7 @@
 namespace apollo::ui {
 
 namespace {
-// EqScreen layout, in px.
+// Equalizer page layout, in px.
 constexpr double LEFT_W = 250;
 constexpr double COLUMN_GAP = 28;
 constexpr double BOTTOM = 20;

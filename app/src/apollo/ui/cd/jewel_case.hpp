@@ -24,7 +24,7 @@ class DiscSpin;
 /// "ARTIST  ·  ALBUM" in capitals, as printed along a spine.
 QString spineLabel(const Album& album);
 
-/// One jewel case in real perspective, filling its box with its own camera (port of JewelCaseView + JewelCase3d):
+/// One jewel case in real perspective, filling its box with its own camera:
 /// the booklet (the cover) under a clear lid with hinge ribs, tabs, lip and a glare that slides as the case turns;
 /// spines with the "ARTIST · ALBUM" print; open, the lid swings about the hinge to lie flat on the left, showing the
 /// booklet inside it and the tray with its disc. Faces are lit from the upper left. The case fills its box exactly
@@ -61,7 +61,7 @@ public:
     void lidTo(double target);
     /// Lays the case out for the lid lying open beside the tray, so opening it doesn't resize it.
     void setFitOpen(bool fitOpen);
-    /// Auto prints the spines when the case is turned or laid out open (the old app's default).
+    /// Auto prints the spines when the case is turned or laid out open (the default).
     void setSpine(Spine spine);
     void setTrayDisc(bool shown);
     bool trayDisc() const { return trayDisc_; }
@@ -112,7 +112,7 @@ struct StageCase {
     bool hidden = false;
 };
 
-/// Several cases sharing one camera, the way the Home shelf draws them (CdShelf's drawBehind): every reflection
+/// Several cases sharing one camera, the way the Home shelf draws them: every reflection
 /// in the floor first, then every contact shadow, then the cases, in the order given — pass the farthest first so
 /// the case facing you lands on top. The shelf page owns the layout and motion; this draws.
 ///

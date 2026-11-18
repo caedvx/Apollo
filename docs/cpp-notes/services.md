@@ -14,7 +14,7 @@ Core's interfaces have no stop parameter, so the stop token travels implicitly: 
 ## HttpClient (net/http.hpp)
 Blocking calls for worker threads. Qt's `QNetworkAccessManager` is asynchronous and tied to one thread, so each thread gets its own (`QThreadStorage`), and each call runs a local `QEventLoop` until the reply finishes, a `QTimer` deadline fires, or the stop token stops. Query strings are percent-encoded by hand because `QUrlQuery` leaves `+` alone, which servers read as a space.
 
-## Composition root (runtime/app_services.hpp)
+## Wiring root (runtime/app_services.hpp)
 `AppServices` builds a `Session` of `unique_ptr`s in dependency order; C++ destroys members in reverse declaration order, so the player goes before the taste service it uses, and the `work` executor (declared last) is joined first. Config is read from worker threads (probe, Continuous Play), so it sits behind a `std::mutex` and is handed out as a copy. Results from workers come back with `QMetaObject::invokeMethod(this, lambda, Qt::QueuedConnection)`, which runs the lambda on the UI thread.
 
 ## Tests

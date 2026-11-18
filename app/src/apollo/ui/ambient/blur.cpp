@@ -55,9 +55,9 @@ void pass(const QImage& from, QImage& to, const std::vector<float>& weights, boo
 
 double sigmaForRadius(double radiusPx) { return radiusPx > 0 ? 0.57735 * radiusPx + 0.5 : 0; }
 
-double sourceSigma(QSizeF area, QSize source, double radiusDp, double devicePixelRatio) {
+double sourceSigma(QSizeF area, QSize source, double radius, double devicePixelRatio) {
     if (area.isEmpty() || source.isEmpty() || devicePixelRatio <= 0) return 0;
-    const double sigmaLogical = sigmaForRadius(radiusDp * devicePixelRatio) / devicePixelRatio;
+    const double sigmaLogical = sigmaForRadius(radius * devicePixelRatio) / devicePixelRatio;
     const double crop = std::max(area.width() / source.width(), area.height() / source.height());
     return sigmaLogical / crop;
 }

@@ -94,7 +94,7 @@ struct Fixture {
 
 }  // namespace
 
-TEST_CASE("time left in the queue rounds up to minutes, as the old app's remaining()", "[queue]") {
+TEST_CASE("time left in the queue rounds up to minutes", "[queue]") {
     services::PlayerState s = queueOf(30, 15);
     // Songs 15..29: 15 × 200 s = 3000 s, less the 50 s played = 2950 s → 49.2 min, shown as 50.
     CHECK(queue::remaining(s) == "50 min");

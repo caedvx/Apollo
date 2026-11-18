@@ -26,12 +26,12 @@
   destructor also stops them explicitly before `mpv_` and the device hold go.
 - **`std::shared_ptr<void>` as a type-erased RAII handle.** `OutputHold` can own any object (a D-Bus device
   reservation, a test counter); dropping the pointer runs that object's destructor.
-- **An options struct with defaults.** `PlayerOptions` replaces the old app's named default arguments; tests set only
-  the fields they need.
+- **An options struct with defaults.** `PlayerOptions` stands in for named default arguments, which C++
+  lacks; tests set only the fields they need.
 - **Macro clash.** Qt `#define`s `signals`, which breaks `apollo::signals::...`; `player_controller.cpp` includes
   `apollo/taste/signals.hpp` and binds the two functions before any Qt header.
 - **`QVariant` type checks.** `v.metaType().id() == QMetaType::Double` tells a real number from mpv's
-  "unavailable" (an invalid QVariant), like the old app's `doubleOrNull`.
+  "unavailable" (an invalid QVariant).
 - **Tests on the main thread.** `waitFor` pumps `QCoreApplication::processEvents` until a condition holds or a
   deadline passes (`tests/player/player_test_support.hpp`); tones come from `ffmpeg` into a `QTemporaryDir`.
 - **Locale checked, not set:** `setlocale` is process-wide, so `main()` sets `LC_NUMERIC=C`; `Mpv` throws if not.

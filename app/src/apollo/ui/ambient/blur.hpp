@@ -13,14 +13,14 @@ inline constexpr double MIN_SIGMA = 0.5;
 /// magnified with linear filtering, at a fraction of the work.
 inline constexpr double WORK_SIGMA = 3;
 
-/// The Gaussian sigma (px) that the old UI toolkit Desktop's Modifier.blur(radius) uses: Skia's 0.57735 * radius + 0.5.
+/// The Gaussian sigma (px) for a blur of `radius`, as Skia computes it: 0.57735 * radius + 0.5.
 double sigmaForRadius(double radiusPx);
 
-/// Sigma in source pixels for the old UI toolkit's blur(radiusDp) over an image of `source` size cropped to fill `area`
+/// Sigma in source pixels for a blur of `radius` logical px over an image of `source` size cropped to fill `area`
 /// (logical px): the blur runs in the item's own pixels, after the crop has scaled the image up.
-double sourceSigma(QSizeF area, QSize source, double radiusDp, double devicePixelRatio);
+double sourceSigma(QSizeF area, QSize source, double radius, double devicePixelRatio);
 
-/// A Gaussian blur of `source` with `sigma` in source pixels, edges clamped (the old UI toolkit's default edge treatment).
+/// A Gaussian blur of `source` with `sigma` in source pixels, edges clamped.
 /// Returns a premultiplied image, possibly smaller than `source` (see WORK_SIGMA); draw it at the source's size.
 /// Pure: safe on any thread.
 QImage gaussian(const QImage& source, double sigma);

@@ -12,7 +12,7 @@ QString formatTime(std::int64_t ms) {
 
 QString formatRate(int hz) {
     if (hz % 1000 == 0) return QStringLiteral("%1 kHz").arg(hz / 1000);
-    // the old app's (k * 10).toLong() / 10.0: truncated, not rounded, to one decimal.
+    // Truncated, not rounded, to one decimal.
     const auto tenths = static_cast<long long>(hz / 1000.0 * 10);
     return QStringLiteral("%1.%2 kHz").arg(tenths / 10).arg(tenths % 10);
 }

@@ -47,7 +47,7 @@ Config shared() {
 TEST_CASE("output watcher recognises sink and server events", "[output_watcher]") {
     REQUIRE(output_watcher::isOutputEvent("Event 'change' on server #10"));
     REQUIRE(output_watcher::isOutputEvent("Event 'new' on sink #61"));
-    // A plain substring match, as in the old app, so sink-input events count too.
+    // A plain substring match, so sink-input events count too.
     REQUIRE(output_watcher::isOutputEvent("Event 'change' on sink-input #120"));
     REQUIRE_FALSE(output_watcher::isOutputEvent("Event 'change' on client #5"));
 }

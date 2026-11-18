@@ -3,7 +3,7 @@
 // A rounded slab of glass over the backdrop: flat in the middle, curving over `bevel` at the rim where it bends what
 // lies just beyond its edge inward, splitting red and blue apart as it does. Lit from the top left; the rim facing
 // the light catches it, the far rim faintly. `dim` darkens the middle for legible text and eases off toward the rim
-// so the bent edge stays bright. Port of the SkSL lens in the old app (shared-ui LiquidGlass), same maths.
+// so the bent edge stays bright.
 layout(location = 0) in vec2 vLocal;
 layout(location = 0) out vec4 fragColor;
 

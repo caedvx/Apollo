@@ -23,7 +23,7 @@ void PlaybackClock::report(std::int64_t reportedMs, bool playing) {
 
 void PlaybackClock::advance(std::int64_t dtMs) {
     if (!playing_) return;
-    // the old app's roundToLong rounds halves up (floor(x + 0.5)), unlike llround.
+    // Round halves up (floor(x + 0.5)), unlike llround.
     const auto eased = static_cast<std::int64_t>(std::floor(static_cast<double>(drift_) * CORRECTION + 0.5));
     const std::int64_t step = std::max(eased, -dtMs);
     drift_ -= step;

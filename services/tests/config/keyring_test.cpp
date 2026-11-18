@@ -33,7 +33,7 @@ fs::path fakeTool(const QTemporaryDir& tmp) {
 
 }  // namespace
 
-TEST_CASE("store, lookup and clear pass the the old app attributes", "[keyring]") {
+TEST_CASE("store, lookup and clear pass the service and user attributes", "[keyring]") {
     QTemporaryDir tmp;
     const auto script = fakeTool(tmp);
     const Keyring keyring(script.string());
@@ -42,7 +42,7 @@ TEST_CASE("store, lookup and clear pass the the old app attributes", "[keyring]"
     REQUIRE(keyring.set("Yuru", "pa ss\nword"));
     REQUIRE(keyring.get("Yuru") == "pa ss\nword");
     REQUIRE(keyring.set(Keyring::musicBrainzKey("mb"), "x", "Apollo (MusicBrainz)"));
-    REQUIRE(keyring.clear(std::string{Keyring::LISTENBRAINZ_KEY}));  // exit 3 still counts, as the old app
+    REQUIRE(keyring.clear(std::string{Keyring::LISTENBRAINZ_KEY}));  // exit 3 still counts
 
     REQUIRE(readTextFile(script.parent_path() / "calls") ==
             "lookup service apollo user Yuru\n"

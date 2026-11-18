@@ -29,7 +29,7 @@ std::vector<QPointF> curvePoints(std::span<const double> freqs, std::span<const 
 QString outputLabel(const std::optional<std::string>& outputId) {
     if (!outputId) return QStringLiteral("unknown");
     QString name = QString::fromStdString(*outputId);
-    // the old app's substringAfter/substringBefore keep the whole string when the delimiter is missing.
+    // Keep the whole string when the delimiter is missing.
     if (qsizetype colon = name.indexOf(u':'); colon >= 0) name = name.mid(colon + 1);
     if (name.startsWith(QStringLiteral("alsa_output."))) name = name.mid(12);
     if (qsizetype cut = name.indexOf(QStringLiteral("-00")); cut >= 0) name = name.left(cut);

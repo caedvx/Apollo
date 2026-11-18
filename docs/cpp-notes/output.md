@@ -1,18 +1,17 @@
 # C++ notes: output (services/src/apollo/services/output)
 
-- Namespaces instead of the old app `object`s: `alsa_devices::parse`, `pipewire_check::warnings`,
+- Namespaces instead of classes: `alsa_devices::parse`, `pipewire_check::warnings`,
   `hw_params::probe` are free functions grouped by namespace; there is no state to put in a class.
 - Pure parsers plus thin runners: `parse*`/`warnings`/`sinkCard` take strings and are tested on
   fixed text; `list`, `current`, `read`, `probe` only fetch that text from a command or /proc.
-- `QProcess` (run_command.cpp): `MergedChannels` joins stderr into stdout like the old app's
-  `redirectErrorStream`; a `QElapsedTimer` gives start + finish one 5 s budget, then `kill()`
-  and a bounded wait.
+- `QProcess` (run_command.cpp): `MergedChannels` joins stderr into stdout; a `QElapsedTimer` gives
+  start + finish one 5 s budget, then `kill()` and a bounded wait.
 - `std::regex` with raw strings `R"(...)"`; `static const` compiles each pattern once.
   `sregex_iterator` walks every match (`parseVolume` keeps the lowest), `sregex_token_iterator`
-  with `-1` splits on the pattern (`parseAllowedRates`). the old app's MULTILINE `^` becomes a
+  with `-1` splits on the pattern (`parseAllowedRates`). A multiline `^` becomes a
   line-by-line search (`findOnLine` in hw_params.cpp).
 - `std::from_chars` (`toInt`): parses an int with no exceptions and no locale, and reports
-  leftovers, the same as the old app `toIntOrNull`.
+  leftovers, so `"12x"` is not a number.
 - nlohmann `json::parse(text, nullptr, false)` returns a discarded value instead of throwing on
   bad input, so `sinkCard` checks `is_array()` rather than catching.
 - `std::expected<void, std::string>` (C++23) for `acquire()`: success or the reason, without

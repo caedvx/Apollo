@@ -16,7 +16,7 @@ struct PageEnv;
 class RunList;
 class SongsHeader;
 
-/// Every song in the library (port of SongsPage SongsScreen). Loads the whole library, or one genre's songs, with
+/// Every song in the library. Loads the whole library, or one genre's songs, with
 /// a running count, sorts it by artist, album or year, and lists it album by album: each album is a glass card with
 /// its jewel case (click plays the album) beside its tracks (click plays the whole list from that song). The header
 /// (title, count, sort, Shuffle all, and the genre chips once the server has listed its genres) sits on the shell's

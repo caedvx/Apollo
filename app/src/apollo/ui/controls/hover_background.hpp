@@ -8,7 +8,7 @@ namespace apollo::ui {
 class Pressable;
 class Tween;
 
-/// Port of Controls hoverBackground: a soft rounded fill behind a Pressable's content that fades in while the
+/// A soft rounded fill behind a Pressable's content that fades in while the
 /// pointer is over it. Fills its parent and stays underneath the parent's other children.
 class HoverBackground : public RoundedRect {
     Q_OBJECT

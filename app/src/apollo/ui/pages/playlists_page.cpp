@@ -12,7 +12,7 @@
 namespace apollo::ui {
 
 namespace {
-// CollectionPages PlaylistsScreen: GridCells.Adaptive(196), 14 apart both ways, 16 at the sides,
+// Playlists grid: columns at least 196 wide, 14 apart both ways, 16 at the sides,
 // chromeTop + 4 above and 40 + chromeBottom below.
 constexpr double MIN_CARD = 196;
 constexpr double CARD_GAP = 14;

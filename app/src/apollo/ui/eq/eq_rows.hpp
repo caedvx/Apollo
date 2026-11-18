@@ -16,7 +16,7 @@ class RoundedRect;
 class Switch;
 class Text;
 
-/// A profile in the list (EqScreen ProfileRow): a check when it is in use for this output, glass behind it while
+/// A profile in the list: a check when it is in use for this output, glass behind it while
 /// it is in use or being edited, bold when in use. Right click asks for the profile menu.
 class ProfileRow : public ContextPressable {
     Q_OBJECT
@@ -47,13 +47,13 @@ private:
     Text* label_;
 };
 
-/// One filter as a row of controls (EqScreen FilterRow): its number, an on/off switch, the type (click to cycle),
+/// One filter as a row of controls: its number, an on/off switch, the type (click to cycle),
 /// frequency, gain and Q boxes, and a remove button. Edits come out as the whole changed filter.
 class FilterRow : public Pressable {
     Q_OBJECT
 
 public:
-    /// Column widths and the gap between them (the old app: 26 for the number, then 46, 64, 112, 96, 84, 10 apart).
+    /// Column widths and the gap between them (26 for the number, then 46, 64, 112, 96, 84, 10 apart).
     static constexpr double NUMBER_W = 26;
     static constexpr double SWITCH_W = 46;
     static constexpr double TYPE_W = 64;

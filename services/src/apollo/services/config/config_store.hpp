@@ -13,7 +13,7 @@ namespace apollo::services {
 /// `config.json.bad` (unless one exists), so the next save doesn't lose it.
 Config loadConfig(const std::filesystem::path& dir);
 
-/// Writes every key, pretty-printed like the old app, through config.json.tmp. Throws on I/O failure.
+/// Writes every key, pretty-printed, through config.json.tmp. Throws on I/O failure.
 void saveConfig(const std::filesystem::path& dir, const Config& config);
 
 /// The exact text saveConfig writes.

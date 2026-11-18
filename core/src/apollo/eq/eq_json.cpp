@@ -27,7 +27,7 @@ std::optional<FilterType> typeFromName(std::string_view name) {
     return std::nullopt;
 }
 
-// the old app's Double.toString: shortest round-trip digits, plain between 1e-3 and 1e7, "1.0E-5" outside, always a '.'.
+// Shortest round-trip digits, plain between 1e-3 and 1e7, "1.0E-5" outside, always a '.'.
 std::string number(double value) {
     if (value == 0.0) return std::signbit(value) ? "-0.0" : "0.0";
     char buf[64];
@@ -46,13 +46,13 @@ std::string number(double value) {
     return mantissa + "E" + std::to_string(std::stoi(s.substr(e + 1)));
 }
 
-// Same escapes as the JSON library: quote, backslash and control characters; other UTF-8 passes through.
+// Escapes quote, backslash and control characters; other UTF-8 passes through.
 std::string quoted(const std::string& text) { return Json(text).dump(-1, ' ', false, Json::error_handler_t::replace); }
 
 std::string indent(int level) { return std::string(static_cast<std::size_t>(level) * 4, ' '); }
 
-// the JSON library prettyPrint layout, written by hand because nlohmann prints doubles differently ("1e-05", not "1.0E-5").
-// encodeDefaults = false, so "enabled" appears only when false.
+// Pretty-printed by hand because nlohmann prints doubles differently ("1e-05", not "1.0E-5").
+// Defaults are left out, so "enabled" appears only when false.
 void writeFilter(std::string& out, const EqFilter& f, int level) {
     std::string in = indent(level + 1);
     out += "{\n";
@@ -83,7 +83,7 @@ void writeChannel(std::string& out, const EqChannel& c, int level) {
     out += "\n" + indent(level) + "}";
 }
 
-// A literal too big for a double (1e400) parses as infinity, which the JSON library rejects and number() can't print.
+// A literal too big for a double (1e400) parses as infinity, which is rejected because number() can't print it.
 std::optional<double> numberField(const Json& j, const char* key) {
     auto it = j.find(key);
     if (it == j.end() || !it->is_number()) return std::nullopt;
@@ -141,7 +141,7 @@ std::string profileToJson(const EqProfile& profile) {
     return out;
 }
 
-// Unknown keys are ignored; "right" must be present (it may be null), as the JSON library requires for a field with no default.
+// Unknown keys are ignored; "right" has no default, so it must be present (it may be null).
 std::optional<EqProfile> profileFromJson(std::string_view text) {
     Json j = Json::parse(text.begin(), text.end(), nullptr, false);
     if (!j.is_object()) return std::nullopt;

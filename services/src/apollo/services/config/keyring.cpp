@@ -16,7 +16,7 @@ QStringList withAttrs(QStringList args, const std::string& user) {
     return args;
 }
 
-/// Waits like the old app's waitFor(5 s); a process still running after that is killed and counts as a failure.
+/// Waits up to 5 s; a process still running after that is killed and counts as a failure.
 bool finished(QProcess& process) {
     if (process.waitForFinished(TIMEOUT_MS)) return true;
     process.kill();
@@ -59,7 +59,7 @@ bool Keyring::clear(const std::string& user) const {
     process.start(QString::fromStdString(program_), withAttrs({"clear"}, user));
     if (!process.waitForStarted(TIMEOUT_MS)) return false;
     process.closeWriteChannel();
-    // As the old app: true when it finished in time, whatever its exit code.
+    // True when it finished in time, whatever its exit code.
     return finished(process);
 }
 

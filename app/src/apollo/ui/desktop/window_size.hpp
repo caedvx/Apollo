@@ -12,15 +12,13 @@ class QWindow;
 namespace apollo::ui {
 
 /// Maximized or fullscreen, or tiled to fill the screen by a window manager that never says so (Hyprland):
-/// at least 90 % of the screen's width and 85 % of its height (Main fillsScreen). Sizes in logical pixels.
+/// at least 90 % of the screen's width and 85 % of its height. Sizes in logical pixels.
 bool fillsScreen(Qt::WindowStates states, QSizeF window, QSizeF screen);
 
-/// Width of the Now Playing sidebar: fixed in a floating window, a share of the screen once the window fills it
-/// (WindowSize sidePanelWidth).
+/// Width of the Now Playing sidebar: fixed in a floating window, a share of the screen once the window fills it.
 double sidePanelWidth(bool filled, double windowWidth);
 
-/// Keeps fillsScreen() up to date for one window as it is resized, maximized or moved to another screen
-/// (Main's derivedStateOf around fillsScreen, provided to the UI as LocalWindowFilled).
+/// Keeps fillsScreen() up to date for one window as it is resized, maximized or moved to another screen.
 class WindowFill : public QObject {
     Q_OBJECT
 

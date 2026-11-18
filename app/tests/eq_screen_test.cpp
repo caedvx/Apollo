@@ -173,7 +173,7 @@ TEST_CASE("eq graph maps frequency to a log axis and gain to ±15 dB", "[eq]") {
     CHECK(f.type == FilterType::Peak);
 }
 
-TEST_CASE("eq screen text helpers follow the the old app formatting", "[eq]") {
+TEST_CASE("eq screen text helpers format labels, decimals and import names", "[eq]") {
     using namespace eq_math;
     CHECK(outputLabel(std::nullopt) == "unknown");
     CHECK(outputLabel(std::string("pipewire:alsa_output.usb-FiiO_K7-00.analog-stereo")) == "usb-FiiO_K7");

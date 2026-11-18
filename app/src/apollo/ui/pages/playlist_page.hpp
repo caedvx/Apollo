@@ -22,7 +22,7 @@ namespace cd {
 class JewelCase;
 }
 
-/// One playlist laid out like an album spread (CollectionPages PlaylistPage): the playlist as a jewel case, its
+/// One playlist laid out like an album spread: the playlist as a jewel case, its
 /// name, song count and length with Play, Shuffle, Rename and Delete hold the left; its songs are glass tiles in a grid
 /// on the right. A tile plays the playlist from there; its menu also moves it up or down or takes it out. Edits show
 /// at once and are saved after.
@@ -44,7 +44,7 @@ public:
     PillButton* deleteButton() const { return delete_; }
     QString note() const;
 
-    // The edits (CollectionPages PlaylistPage), public so tests and the debug driver can drive them.
+    // The edits, public so tests and the debug driver can drive them.
     /// Moves the song at `from` to `to`; nothing when `to` is outside the list.
     void move(int from, int to);
     void remove(int index);

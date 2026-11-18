@@ -38,7 +38,7 @@ TEST_CASE("rates are whole kHz or truncated tenths", "[player]") {
     REQUIRE(formatRate(176400) == "176.4 kHz");
 }
 
-TEST_CASE("the audio path badge follows the old app's order of rules", "[player]") {
+TEST_CASE("the audio path badge applies its rules in order", "[player]") {
     services::AudioPath p;
     p.fileRate = 44100;
     p.deviceRate = 44100;
@@ -92,7 +92,7 @@ TEST_CASE("the playback clock runs between reports and eases small corrections",
         // 16 ms of time plus 15 % of the 100 ms drift.
         REQUIRE(clock.position() == 10'016 + 16 + 15);
         for (int i = 0; i < 60; ++i) clock.advance(16);
-        // Rounding leaves the last few ms of drift (15 % of 3 rounds to 0), as in the old app.
+        // Rounding leaves the last few ms of drift (15 % of 3 rounds to 0).
         REQUIRE(std::llabs(clock.position() - (10'116 + 61 * 16)) <= 3);
     }
     SECTION("a report behind never runs the clock backwards") {

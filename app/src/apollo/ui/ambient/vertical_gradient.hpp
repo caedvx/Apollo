@@ -6,7 +6,7 @@
 
 namespace apollo::ui {
 
-/// A top-to-bottom colour gradient filling the item (the old UI toolkit's Brush.verticalGradient): scroll-edge shades under the
+/// A top-to-bottom colour gradient filling the item: scroll-edge shades under the
 /// chrome, and fadeToGround over an ambient cover.
 class VerticalGradient : public QQuickItem {
     Q_OBJECT
@@ -23,7 +23,7 @@ private:
     QGradientStops stops_;
 };
 
-/// Clear from `from` down to the page ground at the bottom (Ambient fadeToGround).
+/// Clear from `from` down to the page ground at the bottom.
 QGradientStops fadeToGround(double from = 0);
 
 }  // namespace apollo::ui

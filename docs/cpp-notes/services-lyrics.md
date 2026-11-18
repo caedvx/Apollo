@@ -15,21 +15,21 @@
   calls throw `filesystem_error` unless given an `error_code&` to fill in. Use the non-throwing form where a
   failure is expected or ignorable.
 - `dump(-1, ' ', false, error_handler_t::replace)` (both writers): nlohmann throws on invalid UTF-8 by default;
-  `replace` writes U+FFFD instead. `ensure_ascii = false` keeps "é" as raw UTF-8, like the old app. Keys come out
-  sorted (`std::map`), unlike the old app's field order; both readers ignore key order.
+  `replace` writes U+FFFD instead. `ensure_ascii = false` keeps "é" as raw UTF-8. Keys come out
+  sorted (`std::map`); readers ignore key order.
 - Cancellation without a stop parameter (word_lyrics_client.cpp, `get`): a stopped job makes `HttpClient` throw
   the same `ApiError` as a network failure. The catch block calls `throwIfStopped()` first, so cancellation
-  escapes (like the old app rethrowing `CancellationException`) and every other failure becomes nullopt.
-- Flow -> blocking call with a callback (word_lyrics_service.hpp, `upgrades`): the old app's `Flow<Lyrics>` becomes a
-  function that calls `onUpgrade` for each value and returns when the flow would complete. The waits go through
+  escapes and every other failure becomes nullopt.
+- A stream of values as a blocking call with a callback (word_lyrics_service.hpp, `upgrades`): a function
+  that calls `onUpgrade` for each value and returns when no more can come. The waits go through
   an injected `Sleep` (default `cancellableSleep`), so tests pass a recorder and run instantly, and a stopped
   job wakes the real sleep with `ApiError("Cancelled")`.
 - `std::function` as a dependency (word_lyrics_client.hpp, `Auth`): the Subsonic auth params are asked for on
   every request, so a fresh salt can be used each time without the client knowing about Subsonic.
 - `constexpr std::array<std::string_view, N>` + `std::ranges::find` (word_lyrics_service.cpp, `TERMINAL`): a
   fixed lookup table built at compile time; for three entries a linear search beats a `std::set`.
-- UTF-8 vs UTF-16 (word_lyrics_service.cpp, `safe`): the old app's regex replaces per UTF-16 unit. Counting lead bytes
-  (one `_` per sequence, two for 4-byte ones, which are surrogate pairs in UTF-16) gives the same file names.
+- UTF-8 vs UTF-16 (word_lyrics_service.cpp, `safe`): file names get one `_` per UTF-16 unit. Counting lead bytes
+  (one `_` per sequence, two for 4-byte ones, which are surrogate pairs in UTF-16) gives that from UTF-8.
 - Member order is construction order (lyrics_service.hpp): `finder_` holds references to `store_` and `http_`,
   so those are declared first; copying is deleted because the references would point into the old object.
 - Thread-local state (exec/cancel.hpp, used here): `currentStop()` reads a `thread_local` token set by the

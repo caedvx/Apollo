@@ -146,7 +146,7 @@ TEST_CASE("a playlist card holds its case at 142 : 125 with the name 12 under it
     card.setPlaylist(f.api.list.playlist);
     card.setSize(QSizeF(228, PlaylistCard::heightFor(228)));
 
-    // CollectionPages: padding 16, the case as wide as the inside, Spacer 12, name, detail.
+    // Padding 16, the case as wide as the inside, a 12 px gap, name, detail.
     cd::JewelCase* box = card.jewelCase();
     CHECK(box->position() == QPointF(16, 16));
     CHECK(box->width() == 196);

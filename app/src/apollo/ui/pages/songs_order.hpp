@@ -8,7 +8,7 @@
 
 namespace apollo::ui {
 
-/// The Songs page's orders (SongsPage SongSort).
+/// The Songs page's orders.
 enum class SongSort { Artist, Album, Year };
 
 /// "Artist", "Album", "Year", in SongSort order.
@@ -28,7 +28,7 @@ struct SongsArrangement {
     std::vector<SongsRun> runs;
 };
 
-/// Sorts the library the way SongsPage does: by `sort`, then an album keeps its songs together, placed where its
+/// Sorts the library by `sort`, then an album keeps its songs together, placed where its
 /// first song fell, even when its songs credit different artists.
 SongsArrangement arrangeSongs(const std::vector<Song>& songs, SongSort sort);
 

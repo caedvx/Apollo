@@ -18,7 +18,7 @@ namespace apollo::ui {
 
 namespace {
 
-// SongsPage numbers.
+// Songs page layout numbers.
 constexpr double CARD_MAX = 1100;  // widest an album's card gets
 constexpr double SIDE = 16;
 constexpr double RUN_GAP = 16;  // between two albums' cards
@@ -110,7 +110,7 @@ SongsPage::SongsPage(PageEnv& env, QQuickItem* parent) : Page(parent), env_(env)
     list_->setDelegate(
         [this](QQuickItem* parent) {
             auto* card = new AlbumRunCard(env_, parent);
-            // The case plays the album alone (SongsPage AlbumRun); a track the whole list from there (RunTrack).
+            // The case plays the album alone; a track the whole list from there.
             connect(card, &AlbumRunCard::playRun, this, [this, card] {
                 const auto first = arranged_.ordered.begin() + card->run().start;
                 env_.player.playQueue(std::vector<Song>(first, first + card->run().size), 0);

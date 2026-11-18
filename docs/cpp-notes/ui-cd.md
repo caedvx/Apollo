@@ -16,7 +16,7 @@
   The quads reach 2 px past their face so the outer edge can fade too.
 - Derivatives (`fwidth`, implicit texture LOD) are only defined in uniform control flow: `px` is computed once at
   the top of `main()`, and every branch is on a uniform.
-- Gradients are interpolated unpremultiplied, as Skia does, so "transparent" (transparent *black*) to white goes
+- Gradients are interpolated unpremultiplied, so "transparent" (transparent *black*) to white goes
   through grey: `stop()` mixes straight colours and `paint()` premultiplies afterwards. No arrays in the shader:
   on OpenGL, Qt may pick the GLSL 1.20 variant `qsb` generates, which has no constant arrays and no `round()`.
 - Text in perspective: a `QSGTextNode` under the face's transform node, itself under a rotation (`QMatrix4x4::rotate`

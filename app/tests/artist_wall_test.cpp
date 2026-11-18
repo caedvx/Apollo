@@ -142,7 +142,7 @@ TEST_CASE("the artist page shows the artist's disc and the albums as cases", "[a
     CHECK_FALSE(page.disc()->spinning());
     CHECK(page.disc()->width() == page.disc()->height());
 
-    // Instant mix keeps the old app's place; Play all follows it.
+    // Instant mix comes first; Play all follows it.
     CHECK(page.mixButton()->x() < page.playAllButton()->x());
     CHECK(page.mixButton()->y() == page.playAllButton()->y());
 
@@ -156,7 +156,7 @@ TEST_CASE("the artist page shows the artist's disc and the albums as cases", "[a
     CHECK(box->height() == Approx(tile->width() * cd::CASE_H / cd::CASE_W));
     CHECK_FALSE(tile->playButton()->isVisible());
 
-    // Plain open, no case flight from here (as the old app).
+    // Plain open, no case flight from here.
     emit tile->clicked();
     REQUIRE(w.opened.size() == 1);
     CHECK(w.opened[0] == Dest{Dest::Kind::Album, "a2"});

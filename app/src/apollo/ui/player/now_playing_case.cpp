@@ -54,7 +54,7 @@ CaseAndDisc::CaseAndDisc(UiContext& ui, bool playing, QQuickItem* parent) : QQui
     case_ = new cd::JewelCase(ui, this);
     case_->setYaw(YAW);
     case_->setVisible(false);
-    // The player bar's case and disc grow into these (Player shared "np-case" / "np-disc").
+    // The player bar's case and disc grow into these (shared "np-case" / "np-disc").
     shared::tag(disc_, QStringLiteral("np-disc"));
     shared::tag(case_, QStringLiteral("np-case"));
 }

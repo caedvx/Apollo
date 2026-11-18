@@ -14,7 +14,7 @@ class Text;
 class TextField;
 
 /// Server, user and password on black; Connect submits, Enter too; shows an error line and a busy state.
-/// Port of login/LoginScreen. Fills its parent.
+/// Fills its parent.
 class LoginScreen : public QQuickItem {
     Q_OBJECT
 public:
@@ -44,7 +44,7 @@ private:
     Text* error_;
     PillButton* button_;
     std::array<TextField*, 3> fields_;
-    // What the fields hold, kept from their edited() signals (the the old app screen's remembered state).
+    // What the fields hold, kept from their edited() signals.
     QString urlText_;
     QString userText_;
     QString passwordText_;

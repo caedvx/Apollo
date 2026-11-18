@@ -16,8 +16,7 @@
 namespace apollo::ui {
 
 namespace {
-// Library Chip: 13 x 6 padding, 1 px OutlineStrong border, detail text in medium weight; SongsPage GenreChips:
-// 8 px apart.
+// Chip: 13 x 6 padding, 1 px OutlineStrong border, detail text in medium weight; 8 px apart.
 constexpr double PAD_X = 13;
 constexpr double PAD_Y = 6;
 constexpr double SPACING = 8;

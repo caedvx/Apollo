@@ -13,10 +13,10 @@
   its own bus name and object path; the destructor unregisters and `disconnectFromBus`es (RAII).
 - `PropertiesChanged` is not automatic for adaptors: `sendPropertiesChanged` builds the signal
   with `QDBusMessage::createSignal` and `<<`. `onStateChanged` keeps the last id/playing/duration
-  and volume so it only fires when they move (the old app's `distinctUntilChanged`).
+  and volume so it only fires when they move.
 - `std::function` injection (`CoverUrl`, raise, quit): the caller decides what a cover URL is and
   what raising means; an empty function is testable with `static_cast<bool>`.
-- Iterating a `QString` (trackPath) walks UTF-16 units, the same units the old app's regex sees, so an
+- Iterating a `QString` (trackPath) walks UTF-16 units, so an
   emoji (two units) gives `__`. An empty id becomes `.../track/_`: a D-Bus path may not end in `/`.
 - One snapshot per call: `player().state()` copies the whole queue, so each entry point takes it
   once and passes `const PlayerState&` to `playbackStatus`/`metadata`.

@@ -12,7 +12,7 @@ struct UiContext;
 class LiquidSelector;
 class Pressable;
 
-/// Home's sort chips (Pages SortChips, Library Chip): outlined pills, the chosen one under a white drop that
+/// Home's sort chips: outlined pills, the chosen one under a white drop that
 /// moves like the current glass style. Wraps onto more lines when narrow. Set its width; it sets its implicit height.
 class HomeChips : public QQuickItem {
     Q_OBJECT

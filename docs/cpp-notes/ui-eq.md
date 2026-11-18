@@ -1,7 +1,7 @@
 # C++ notes: Equalizer screen (app/src/apollo/ui/eq)
 
 - Pure maths first (`eq_math.cpp`): `freqToX`/`gainToY` and friends are free functions in a namespace, so
-  tests check the axes, the the old app rounding (`std::floor(x * 10 + 0.5)` is `roundToInt`) and the clamps
+  tests check the axes, the rounding (`std::floor(x * 10 + 0.5)`, halves up) and the clamps
   without building a single item.
 - Custom scene-graph geometry (`eq_graph.cpp`, `Curves`): one `QSGGeometryNode` with
   `QSGVertexColorMaterial` and `DrawTriangles`. Qt Quick has no thick lines, so each curve is
@@ -10,7 +10,7 @@
   antialiases without multisampling. Vertex colours are premultiplied, as the material expects.
 - Nested classes with private access (`EqGraph::Curves`, `EqGraph::Handle`): declared in the header,
   defined in the .cpp; a nested class may read the enclosing class's private members (`curve_`).
-- Pixels vs logical pixels: the old UI toolkit `Stroke(2.5f)` is in pixels, so the widths are divided by
+- Pixels vs logical pixels: the stroke widths (2.5) are in device pixels, so they are divided by
   `effectiveDevicePixelRatio()`, like the hairline grid.
 - Dragging (`Handle`): `mousePressEvent` accepts the press, so the item gets the moves (an implicit
   grab); positions use `scenePosition()` so moving the handle under the pointer can't feed back.

@@ -22,7 +22,7 @@ public:
     QImage get(const QString&, int) override { return {}; }
 };
 
-// The screen with a real UiContext; fields and button are found by object name, like the old app's testTag.
+// The screen with a real UiContext; fields and button are found by object name.
 struct Rig {
     QQuickWindow window;
     GlassPrefs prefs;

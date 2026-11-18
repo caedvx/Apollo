@@ -72,7 +72,7 @@ double fadeMask(double y, double height) {
 }
 
 double pulse(std::int64_t ms) {
-    // the old UI toolkit's default tween easing, FastOutSlowIn; the way back plays the same curve backwards.
+    // FastOutSlowIn easing; the way back plays the same curve backwards.
     static const QEasingCurve fastOutSlowIn = [] {
         QEasingCurve curve(QEasingCurve::BezierSpline);
         curve.addCubicBezierSegment(QPointF(0.4, 0.0), QPointF(0.2, 1.0), QPointF(1.0, 1.0));

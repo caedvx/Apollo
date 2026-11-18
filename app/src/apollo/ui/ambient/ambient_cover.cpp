@@ -21,7 +21,7 @@ namespace apollo::ui {
 
 namespace {
 
-// Ambient: the server's 300 px cover, cropped to fill, scaled 1.35 (hides the blur's soft edges), crossfading
+// The server's 300 px cover, cropped to fill, scaled 1.35 (hides the blur's soft edges), crossfading
 // over 900 ms on the house curve.
 constexpr int SOURCE_PX = 300;
 constexpr double SCALE = 1.35;

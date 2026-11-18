@@ -27,7 +27,7 @@ class Disc;
 }
 
 /// The letter an artist files under: A to Z, everything else under '#'. A leading "The " doesn't count, as on a
-/// record shop rack (BrowsePages Artist.letter).
+/// record shop rack.
 QChar artistLetter(const QString& name);
 
 /// Where each letter starts in a list sorted for the rack: the first index filed under it.
@@ -36,7 +36,7 @@ std::map<QChar, int> artistLetterStarts(const std::vector<Artist>& artists);
 /// "1 album", "12 albums".
 QString artistAlbumCount(int count);
 
-/// An artist's disc standing on its own piece of glass (BrowsePages DiscCard): a still CD printed with the
+/// An artist's disc standing on its own piece of glass: a still CD printed with the
 /// artist's picture and name, the name and how many albums under it. clicked() opens the artist; right click asks
 /// for the menu.
 class ArtistCard : public ContextPressable {
@@ -92,7 +92,7 @@ private:
     std::vector<std::pair<QChar, Pressable*>> letters_;
 };
 
-/// Every artist in the library as a wall of discs, A to Z with aliases merged (BrowsePages ArtistsScreen). The
+/// Every artist in the library as a wall of discs, A to Z with aliases merged. The
 /// title, the count and an A–Z row to jump with sit in the shell's glass header.
 class ArtistsPage : public Page {
     Q_OBJECT

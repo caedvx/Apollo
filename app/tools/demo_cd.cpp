@@ -62,7 +62,7 @@ std::optional<std::string> readFile(const std::string& path) {
 const char* const NAMES[] = {"Midnight Glass", "Orbit", "Static Velvet", "Hollow Neon", "Paper Silver",
                              "Echoes",         "Summer Atlas", "Ghost Signal", "Ember Tide"};
 
-/// The shelf's unit and stage height for a space, as CdShelf sizes them.
+/// The shelf's unit and stage height for a space, as the shelf sizes them.
 struct Shelf {
     float unit;
     double stageHeight;

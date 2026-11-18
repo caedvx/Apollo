@@ -18,7 +18,7 @@ namespace apollo::ui::lyrics {
 
 class RowText;
 
-/// One row of the lyrics list (LyricsView FocusLines item): a line, the "♪" of a break, or the gap of a blank
+/// One row of the lyrics list: a line, the "♪" of a break, or the gap of a blank
 /// unsynced line. Animates its own size, brightness and blur towards what setFocus asks, and tells the list through
 /// `resized` whenever its height changes. A click seeks (the list connects `clicked`).
 class LyricRow : public Pressable {

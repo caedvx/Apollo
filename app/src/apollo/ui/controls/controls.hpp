@@ -19,7 +19,7 @@ class RoundedRect;
 class Glass;
 class Tween;
 
-// Apollo's own controls (port of shared-ui theme/Controls). No stock controls anywhere. Each takes the
+// Apollo's own controls. No stock controls anywhere. Each takes the
 // UiContext for glass and squish, sizes itself (implicit size) and emits plain signals.
 
 /// Thin 3 px track that thickens to 5 px with a 6 px-radius thumb on hover or drag; click or drag anywhere to set.
@@ -200,7 +200,7 @@ public:
     QString text() const;
     void setText(const QString& text);
     void focusField();
-    /// No box and no padding, text in `font` (the old app's bare BasicTextField, as on Search's header). The placeholder
+    /// No box and no padding, text in `font` (as on Search's header). The placeholder
     /// uses the same font at medium weight.
     void setBare(const QFont& font);
 signals:

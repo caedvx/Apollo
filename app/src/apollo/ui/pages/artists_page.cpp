@@ -23,13 +23,13 @@ namespace apollo::ui {
 
 namespace {
 
-// BrowsePages DiscCard: 22 px glass card, 14 px inside, 12 px between the disc and the name.
+// Disc card: 22 px glass card, 14 px inside, 12 px between the disc and the name.
 constexpr double CARD_RADIUS = 22;
 constexpr double CARD_PAD = 14;
 constexpr double CARD_TEXT_GAP = 12;
 
-// BrowsePages ArtistsScreen: GridCells.Adaptive(176 dp), 12 dp apart, 16 dp at the sides, 4 dp below the
-// header, 40 dp above the player bar.
+// Artists grid: columns at least 176 px wide, 12 px apart, 16 px at the sides, 4 px below the
+// header, 40 px above the player bar.
 constexpr double MIN_CARD = 176;
 constexpr double CARD_GAP = 12;
 constexpr double SIDE = 16;
@@ -238,7 +238,7 @@ ArtistsPage::ArtistsPage(PageEnv& env, QQuickItem* parent) : Page(parent), env_(
     message_ = new Text(QString(), type::detail(), colors::OnBgMuted, this);
     message_->setVisible(false);
 
-    // The first load fades in (Pages Loaded.show).
+    // The first load fades in.
     grid_->setOpacity(0);
     reveal_ = new Tween(0, [this](double v) { grid_->setOpacity(v); }, this);
 
@@ -299,7 +299,7 @@ void ArtistsPage::geometryChange(const QRectF& next, const QRectF& previous) {
 void ArtistsPage::place() {
     grid_->setSize(size());
     grid_->setPadding(chromeTop() + TOP_GAP, BOTTOM_GAP + chromeBottom());
-    // Centred in the room between the chrome, as Pages shows a failure.
+    // Centred in the room between the chrome, as every page shows a failure.
     message_->setWidth(std::min(message_->implicitWidth(), std::max(0.0, width() - metrics::GUTTER * 2)));
     const double room = height() - chromeTop() - chromeBottom();
     message_->setPosition(QPointF(std::round((width() - message_->width()) / 2),

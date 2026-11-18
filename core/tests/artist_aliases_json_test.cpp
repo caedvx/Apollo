@@ -7,7 +7,7 @@ using namespace apollo;
 
 namespace {
 
-// An excerpt of a real artists.json written by the old app, byte for byte.
+// An excerpt of a real artists.json, byte for byte.
 constexpr std::string_view REAL = R"({
     "Led Zeppelin": [
         {
@@ -40,7 +40,7 @@ constexpr std::string_view REAL = R"({
 
 }  // namespace
 
-TEST_CASE("artists.json from the old app reads and writes back byte for byte", "[artist_aliases_json]") {
+TEST_CASE("a real artists.json reads and writes back byte for byte", "[artist_aliases_json]") {
     auto cache = artistCacheFromJson(REAL);
     REQUIRE(cache);
     REQUIRE(cache->size() == 4);

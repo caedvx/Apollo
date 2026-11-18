@@ -21,7 +21,7 @@ class JewelCase;
 
 namespace player {
 
-/// Where the shut case and its disc go in a box of `size`, the pair centred (Player CaseAndDisc).
+/// Where the shut case and its disc go in a box of `size`, the pair centred.
 struct CaseAndDiscBoxes {
     QRectF jewelCase;
     QRectF disc;
@@ -35,8 +35,8 @@ QString caseKey(const Song* song);
 /// The album a song came from, as far as the song knows it: enough to draw its case and print its spine.
 Album albumOf(const Song& song);
 
-/// The shut case turned 14° with its disc slid out from behind it to the right, spinning while it plays (port of
-/// Player CaseAndDisc). Fills its box; with no song only the bare disc shows.
+/// The shut case turned 14° with its disc slid out from behind it to the right, spinning while it plays.
+/// Fills its box; with no song only the bare disc shows.
 ///
 ///     auto* art = new player::CaseAndDisc(ui, state.playing, slot);
 ///     art->setSong(state.current());
@@ -55,7 +55,7 @@ public:
     void setSong(const Song* song);
     void setPlaying(bool playing);
 
-    /// Fades the case and disc as one picture (the old UI toolkit fades a graphicsLayer as one): below 1 they are drawn
+    /// Fades the case and disc as one picture: below 1 they are drawn
     /// through an ItemLayer at this opacity, so the disc never shows through a half-faded case.
     void setFade(double opacity);
     double fade() const { return fade_; }

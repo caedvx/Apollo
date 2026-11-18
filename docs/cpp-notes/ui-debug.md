@@ -9,12 +9,12 @@
   more `std::function<int()>` steps in a `std::deque`; a step returns how long to wait, and
   `QTimer::singleShot` runs the next one. `sleep`, the 40 ms between press and release and burst spacing never
   block the event loop, so animations keep running while a batch waits.
-- Polling with a `QTimer` (50 ms, as the old app): read `<dir>/cmd`, delete it, run the batch, write `<dir>/done`.
+- Polling with a `QTimer` (50 ms): read `<dir>/cmd`, delete it, run the batch, write `<dir>/done`.
   A stale `done` is removed when a batch starts, so a script can simply wait for it. Write `cmd.tmp` and
   rename it to `cmd` so the driver never reads half a file.
 - Synthetic input with public API only: `QMouseEvent`/`QWheelEvent`/`QKeyEvent` handed to the `QQuickWindow`
   with `QCoreApplication::sendEvent`; the window's delivery agent routes them to items (hover comes from a
-  button-less `MouseMove`). Wheel `DY` counts notches towards the user as positive, like AWT; Qt's
+  button-less `MouseMove`). Wheel `DY` counts notches towards the user as positive; Qt's
   `angleDelta` is the other way round, so it is `-DY * 120`.
 - Headless gotchas (found in GPU captures, now covered by tests):
   - The capture window is never the focus window, so it has no `activeFocusItem()` and drops keys. The driver

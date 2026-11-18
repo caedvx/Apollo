@@ -5,7 +5,7 @@
 
 namespace apollo::ui {
 
-/// What a key press asks the shell to do (AppShell onKeyEvent).
+/// What a key press asks the shell to do.
 enum class Shortcut {
     None,        // not a shell key: the page may use it
     Unhandled,   // a Ctrl combination the shell doesn't know: nobody gets it

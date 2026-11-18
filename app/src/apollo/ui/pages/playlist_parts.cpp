@@ -26,11 +26,11 @@ namespace {
 
 double lineHeight(const QFont& font) { return std::ceil(QFontMetricsF(font).height()); }
 
-// CollectionPages GlassHeader: Row(padding(horizontal = 14, vertical = 14)), title display at 30 sp.
+// Glass header: 14 px padding all round, title display at 30 px.
 constexpr double HEADER_PAD = 14;
 constexpr double HEADER_TITLE_SIZE = 30;
 
-// CollectionPages PlaylistsScreen card: glassCard(22) with 16 padding, the case as wide as the card's inside at
+// Playlist card: glass with 22 px corners and 16 padding, the case as wide as the card's inside at
 // CASE_W : CASE_H, 12 between the case and the name.
 constexpr double CARD_RADIUS = 22;
 constexpr double CARD_PAD = 16;
@@ -76,7 +76,7 @@ void CollectionHeader::geometryChange(const QRectF& next, const QRectF& previous
 }
 
 void CollectionHeader::layout() {
-    // The controls take what they need from the right; the title column gets the rest (Modifier.weight(1f)).
+    // The controls take what they need from the right; the title column gets the rest.
     double controlsW = 0;
     double controlsH = 0;
     for (const Trailing& t : trailing_) {

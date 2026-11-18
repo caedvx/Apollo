@@ -9,7 +9,7 @@
 namespace apollo::ui::player {
 
 /// Playback position advanced every frame from the last reported one, so anything drawn off it moves smoothly
-/// between the player's updates (port of player/PlaybackClock). A report close to the running clock is eased in
+/// between the player's updates. A report close to the running clock is eased in
 /// over a few frames and never runs the clock backwards; anything further off is a seek or a song change and is
 /// taken as is. Plain logic: the caller feeds it reports and frame times.
 class PlaybackClock {
@@ -17,7 +17,7 @@ public:
     static constexpr std::int64_t SEEK_SNAP_MS = 250;
     static constexpr double CORRECTION = 0.15;
 
-    /// A state update. Repeating the same position and play state changes nothing, as in the old UI toolkit's keyed effect.
+    /// A state update. Repeating the same position and play state changes nothing.
     void report(std::int64_t reportedMs, bool playing);
     /// One frame `dtMs` after the last; does nothing while paused.
     void advance(std::int64_t dtMs);

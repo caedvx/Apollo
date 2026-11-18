@@ -29,7 +29,7 @@ namespace apollo::ui {
 
 namespace {
 
-// BrowsePages SearchScreen numbers.
+// Search page layout numbers.
 constexpr double BAR_PAD_X = 18;
 constexpr double BAR_PAD_Y = 14;
 constexpr double BAR_ICON = 24;
@@ -47,14 +47,13 @@ constexpr double STRIP_TILE = 168;  // artists and albums in a sideways row, eac
 constexpr double ARTIST_GAP = 12;
 constexpr double ALBUM_GAP = 20;
 constexpr double SONG_GAP = 10;
-// A the old UI toolkit lazy row clips only along its scroll direction; across it, it leaves room for shadows and lifts
-// (the old UI toolkit's MaxSupportedElevation).
+// A strip clips only along its scroll direction; across it, it leaves room for shadows and lifts.
 constexpr double STRIP_BLEED = 30;
 constexpr SpringSpec STRIP_GLIDE{1.0, 260};  // as ScrollView's wheel glide
 
 QString qs(const std::string& text) { return QString::fromStdString(text); }
 
-/// Song tiles in as many columns as fit `width` (the old app's chunked rows of TILE_MIN), row by row from `top`.
+/// Song tiles in as many columns as fit `width` (each at least MIN_WIDTH), row by row from `top`.
 /// Returns the y just below the last row.
 double placeSongs(const std::vector<SongTile*>& tiles, double top, double width) {
     if (tiles.empty()) return top;
@@ -71,7 +70,7 @@ double placeSongs(const std::vector<SongTile*>& tiles, double top, double width)
 
 }  // namespace
 
-/// One line of fixed-width tiles that scrolls sideways (BrowsePages's LazyRow): a touchpad's sideways swipe or
+/// One line of fixed-width tiles that scrolls sideways: a touchpad's sideways swipe or
 /// Shift with the wheel moves it; a plain wheel goes on to the page. It clips left and right only, reaching
 /// STRIP_BLEED above and below the tiles so a lifted case or a card's shadow isn't cut.
 class SearchStrip : public QQuickItem {
@@ -344,7 +343,7 @@ void SearchPage::buildResults() {
             showMarks(env_, tile);
             followMarks(env_, tile);
             tile->setObjectName(QStringLiteral("song:") + qs(song.id));
-            // The found songs become the queue, starting at this one (BrowsePages playQueue(r.songs, i)).
+            // The found songs become the queue, starting at this one.
             connect(tile, &Pressable::clicked, this, [this, i] {
                 if (result_ && i < result_->songs.size()) env_.player.playQueue(result_->songs, static_cast<int>(i));
             });

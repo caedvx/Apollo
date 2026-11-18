@@ -27,7 +27,7 @@ namespace apollo::ui {
 
 namespace {
 
-// SongsPage AlbumRun: glassCard(28) with 20 padding; a 184 px column holding a 184 × 164 case, the album title
+// Album run: glass with 28 px corners and 20 padding; a 184 px column holding a 184 × 164 case, the album title
 // (section type, two lines at most) 12 below it and "artist · year" (two lines at most); 24 between the column and
 // the tracks, which sit 2 apart.
 constexpr double CARD_RADIUS = 28;
@@ -39,7 +39,7 @@ constexpr int TEXT_LINES = 2;
 constexpr double COLUMN_GAP = 24;
 constexpr double TRACK_GAP = 2;
 
-// SongsPage RunTrack: 10 px in at both sides, 12 px corners; a 30 px number column, the title with 12 px after it,
+// Run track: 10 px in at both sides, 12 px corners; a 30 px number column, the title with 12 px after it,
 // an 88 px box for the stars, 34 px for the 30 px heart and 48 px for the time, set flush right.
 constexpr double TRACK_PAD = 10;
 constexpr double TRACK_RADIUS = 12;
@@ -72,7 +72,7 @@ QString runDetail(const Song& first) {
     return parts.join(QStringLiteral(" · "));
 }
 
-/// Height of a the old UI toolkit Text of up to `maxLines`: even an empty one takes a line.
+/// Height of text of up to `maxLines`: even an empty one takes a line.
 double textHeight(const QString& text, const QFont& font, int maxLines) {
     const auto lines = album_tracks::wrap(text, font, COLUMN_W, maxLines).size();
     return static_cast<double>(std::max<qsizetype>(1, lines)) * lineHeight(font);
@@ -309,7 +309,7 @@ void AlbumRunCard::geometryChange(const QRectF& next, const QRectF& previous) {
 void AlbumRunCard::layout() {
     glass_->setSize(size());
     caseButton_->setPosition(QPointF(CARD_PAD, CARD_PAD));
-    // The title and detail each take at least a line, as a the old UI toolkit Text does even when empty.
+    // The title and detail each take at least a line, even when empty.
     const double titleY = CARD_PAD + CASE_H + TITLE_GAP;
     title_->setPosition(QPointF(CARD_PAD, titleY));
     detail_->setPosition(QPointF(CARD_PAD, titleY + std::max(title_->implicitHeight(), lineHeight(type::section()))));

@@ -15,7 +15,7 @@ namespace cd {
 class JewelCase;
 }
 
-/// An album in the Artist page's grid as a jewel case (Library AlbumTile): the case facing you, no spines; on
+/// An album in the Artist page's grid as a jewel case: the case facing you, no spines; on
 /// hover it rises 4 px, turns up to 7° toward the pointer and shows a round play button in its corner. The title
 /// and "artist · year" sit under it. clicked() opens the album, playClicked() plays it.
 class AlbumCaseTile : public ContextPressable {

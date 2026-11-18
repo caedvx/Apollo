@@ -19,7 +19,7 @@ namespace {
 QString qs(const std::string& s) { return QString::fromStdString(s); }
 
 QString trackPath(const std::string& id) {
-    // One '_' per UTF-16 unit that is not [A-Za-z0-9_], as the the old app regex does (an emoji gives "__").
+    // One '_' per UTF-16 unit that is not [A-Za-z0-9_] (an emoji gives "__").
     QString path = QStringLiteral("/com/caedvx/apollo/track/");
     if (id.empty()) return path + u'_';  // a path may not end in '/'
     for (QChar c : QString::fromStdString(id)) {

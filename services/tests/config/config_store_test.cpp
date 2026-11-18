@@ -77,7 +77,7 @@ TEST_CASE("good or empty config leaves no .bad copy", "[config]") {
     REQUIRE_FALSE(fs::exists(dir / "config.json.bad"));
 }
 
-TEST_CASE("saved file matches the old app's layout", "[config]") {
+TEST_CASE("saved file has every key in a fixed, pretty-printed layout", "[config]") {
     Config config;
     config.eqDefaultProfileId = "p2";
     config.eqBindings = {{"sink", "p1"}};
@@ -110,7 +110,7 @@ TEST_CASE("saved file matches the old app's layout", "[config]") {
     REQUIRE(defaults.find(R"("eqBindings": {},)") != std::string::npos);
 }
 
-TEST_CASE("a the old app-written file loads, unknown keys ignored", "[config]") {
+TEST_CASE("a hand-written file loads, unknown keys ignored", "[config]") {
     QTemporaryDir tmp;
     const auto dir = tempPath(tmp);
     write(dir / "config.json", R"({

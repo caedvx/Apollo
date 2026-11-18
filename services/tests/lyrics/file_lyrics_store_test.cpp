@@ -109,7 +109,7 @@ TEST_CASE("round trip keeps lyrics, final and misses", "[lyrics][store]") {
     REQUIRE_FALSE(b->final);
     REQUIRE(std::holds_alternative<LyricsStore::NotFound>(*store.get("c")));
 
-    // the old app-readable: the wrapped shape, and the exact miss marker.
+    // On disk: the wrapped shape, and the exact miss marker.
     auto json = nlohmann::json::parse(*readTextFile(dir / "a.json"));
     REQUIRE(json.at("final") == true);
     REQUIRE(json.at("lyrics").at("synced") == true);

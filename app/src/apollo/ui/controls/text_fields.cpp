@@ -45,7 +45,7 @@ NumberBox::NumberBox(UiContext&, const QString& unit, QQuickItem* parent) : QQui
     background_->setBorder(colors::Outline, 1);
     background_->setRadius(NUMBER_RADIUS);
     QFont font = type::num();
-    font.setPointSizeF(12 * 0.75);  // the old app: num at 12 sp
+    font.setPointSizeF(12 * 0.75);  // num at 12 px
     input_ = makeInput(this, font);
     unit_ = new Text(unit, type::num(), colors::Faint, this);
     connect(input_, &QQuickTextInput::textEdited, this, [this] {
@@ -88,7 +88,7 @@ TextField::TextField(UiContext&, const QString& placeholder, bool password, QQui
     input_ = makeInput(this, type::body());
     if (password) {
         input_->setEchoMode(QQuickTextInput::Password);
-        // the old UI toolkit's PasswordVisualTransformation masks with a bullet (U+2022); Qt's default, a black circle
+        // Mask with a bullet (U+2022); Qt's default, a black circle
         // (U+25CF), draws about twice as big.
         input_->setPasswordCharacter(QString(QChar(0x2022)));
     }

@@ -43,7 +43,7 @@ class LyricsFeed;
 class LyricsView;
 }  // namespace lyrics
 
-/// The Now Playing screen (port of player/Player NowPlaying): the playing cover glowing behind everything, a back
+/// The Now Playing screen: the playing cover glowing behind everything, a back
 /// button, the shut case with its disc spinning beside it, and the title, artist · album, heart and stars, seek bar, volume, transport, Mix this and the
 /// audio-path badge, on one glass card (Card) or straight on the art (Spread). On the right the side panel shows Up
 /// next (on a glass panel in Card, as glass tiles in Spread) or the Focus lyrics; expanded, the lyrics spread over the whole window while the rest fades away. Its glass
@@ -124,8 +124,7 @@ private:
     QQuickItem* column_;
     IconButton* back_;
     QQuickItem* artSlot_;
-    // A new album fades and slides the new case in from the right while the old one leaves to the left (the old app's
-    // AnimatedContent keyed on the album).
+    // A new album fades and slides the new case in from the right while the old one leaves to the left.
     player::CaseAndDisc* case_ = nullptr;
     QPointer<player::CaseAndDisc> leaving_;
     QString caseKey_;

@@ -16,7 +16,7 @@ namespace cd {
 
 class CoverSource;
 
-/// A disc's rotation in degrees, always moving forward (port of Disc rememberDiscSpin). It spins at one turn
+/// A disc's rotation in degrees, always moving forward. It spins at one turn
 /// per 2.2 s while playing, eases to a stop over 900 ms (expo-out) when paused and spins back up on play. An idle
 /// spin asks for no frames. One spin can drive several discs (the album page's tray and its lifting copy).
 class DiscSpin : public QObject {
@@ -50,7 +50,7 @@ private:
     double angle_ = 0;
 };
 
-/// A printed CD seen from above, filling the largest centred square (port of Disc): silver, the cover on the
+/// A printed CD seen from above, filling the largest centred square: silver, the cover on the
 /// label turning with the disc, the print ("ALBUM", bold, under the hub) turning with it, a clear hub ring and a
 /// sheen that stays fixed to the light. The hole in the middle is see-through.
 ///
@@ -74,7 +74,7 @@ public:
     /// Turns with `shared` instead of its own spin; nullptr goes back to its own.
     void setSpin(DiscSpin* shared);
     DiscSpin* spin() const { return spin_; }
-    /// Disc's stateDescription: turning ("spinning") or not ("still").
+    /// Its accessible state: turning ("spinning") or not ("still").
     bool spinning() const;
     double angle() const;
 

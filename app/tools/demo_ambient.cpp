@@ -131,7 +131,7 @@ int main(int argc, char** argv) {
     showSharp(cover);
     auto* heading = new Text("Ambient cover", type::display(), colors::OnBg, pages);
     heading->setPosition(QPointF(metrics::GUTTER + 330, 120));
-    auto* detail = new Text(QStringLiteral("dim %1 · blur %2 dp · scale 1.35").arg(dim).arg(blur), type::num(), colors::OnBgMuted, pages);
+    auto* detail = new Text(QStringLiteral("dim %1 · blur %2 px · scale 1.35").arg(dim).arg(blur), type::num(), colors::OnBgMuted, pages);
     detail->setPosition(QPointF(metrics::GUTTER + 330, 158));
 
     auto* card = new Glass(ambientBackdrop, prefs, GlassKind::Card, 14, pages);
@@ -140,7 +140,7 @@ int main(int argc, char** argv) {
     auto* cardText = new Text("Glass on the page reads the art alone", type::body(), colors::OnBg, card);
     cardText->setPosition(QPointF(20, 20));
 
-    // The shell's top scroll-edge shade (AppShell).
+    // The shell's top scroll-edge shade.
     auto* edge = new VerticalGradient({{0, QColor::fromRgbF(0, 0, 0, 0.78f)}, {0.7, QColor::fromRgbF(0, 0, 0, 0.45f)}, {1, Qt::transparent}}, chrome);
     edge->setSize(QSizeF(full.width(), 80));
 

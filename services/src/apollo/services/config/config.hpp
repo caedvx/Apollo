@@ -9,7 +9,7 @@ namespace apollo::services {
 
 enum class OutputMode { Shared, Exclusive };
 
-/// Desktop settings, stored as config.json with exactly the old app's keys (see config_store.hpp).
+/// Desktop settings, stored as config.json with a fixed set of keys (see config_store.hpp).
 struct Config {
     std::string serverUrl = "http://localhost:4533";
     std::string user = "Yuru";

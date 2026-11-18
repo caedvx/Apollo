@@ -1,8 +1,8 @@
 #version 440
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Every painted part of the CD world (JewelCase3d, Disc): one face of the case, the disc, the floor's
+// Every painted part of the CD world: one face of the case, the disc, the floor's
 // reflection and shadow. `kind` picks the part; each is drawn in its own space, `size` pixels wide and tall, with
-// `unit` pixels per millimetre. Layers are stacked bottom-up with "over", exactly as the the old app canvas draws them,
+// `unit` pixels per millimetre. Layers are stacked bottom-up with "over", back to front,
 // and every edge is box-filtered against the pixel's footprint (fwidth), so thin ribs and seams stay smooth when
 // the face is tilted and squeezed.
 layout(location = 0) in vec2 vLocal;
@@ -47,7 +47,7 @@ float span(float x, float a, float b, float w) {
 float rect(vec2 p, vec2 origin, vec2 extent) {
     return span(p.x, origin.x, origin.x + extent.x, px.x) * span(p.y, origin.y, origin.y + extent.y, px.y);
 }
-/// A stroke of width `sw` centred on a rectangle's edge (the old UI toolkit's Stroke style).
+/// A stroke of width `sw` centred on a rectangle's edge.
 float frame(vec2 p, vec2 origin, vec2 extent, float sw) {
     float outer = rect(p, origin - 0.5 * sw, extent + sw);
     vec2 inner = extent - sw;
@@ -295,7 +295,7 @@ void main() {
         vec2 q = vec2(p.x - params.x, (p.y - params.y) / 0.09);
         col = premul(black(params.w * (1.0 - clamp(length(q) / params.z, 0.0, 1.0))));
     }
-    // On the shelf, cases fade out over the stage's left and right edges (CdShelf); x is in item pixels.
+    // On the shelf, cases fade out over the stage's left and right edges; x is in item pixels.
     if (stageFade.y > 0.0) {
         vec3 h = vec3(p, 1.0);
         float x = dot(fadeX.xyz, h) / dot(fadeW.xyz, h);

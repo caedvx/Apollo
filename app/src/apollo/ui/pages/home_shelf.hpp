@@ -20,7 +20,7 @@ class RatingStars;
 }
 class Text;
 
-/// The shelf's sizes and motion (CdShelf), kept apart from the item so the tests can check them.
+/// The shelf's sizes and motion, kept apart from the item so the tests can check them.
 namespace home_shelf {
 
 /// Cases drawn either side of the one facing you.
@@ -37,7 +37,7 @@ inline constexpr double EDGE_FADE = 64;
 inline constexpr SpringSpec GLIDE{1.0, 340};
 /// A touchpad's small scrolls follow the fingers, then settle on the nearest case this long after the last one.
 inline constexpr int WHEEL_SETTLE_MS = 120;
-/// How far a press must move sideways before it is a drag rather than a click (the old UI toolkit's touch slop).
+/// How far a press must move sideways before it is a drag rather than a click (a touch slop).
 inline constexpr double TOUCH_SLOP = 18;
 /// Drag speed is judged on the pointer's last 100 ms; a pointer that stood still for 40 ms has stopped.
 inline constexpr qint64 VELOCITY_HORIZON_MS = 100;
@@ -55,7 +55,7 @@ Layout layout(QSizeF box);
 
 /// How wide the stage's edge fades are for a stage `width` wide.
 double edgeFor(double width);
-/// the old app's roundToInt: halves round up, also below zero (-1.5 → -1).
+/// Rounds halves up, also below zero (-1.5 → -1).
 int roundHalfUp(double v);
 /// The album facing you at shelf position `position`.
 int centreOf(double position, int count);
@@ -69,12 +69,12 @@ struct Sample {
 };
 /// The pointer's speed at release (pixels per second), fitted to the samples of the last 100 ms.
 double velocity(const std::vector<Sample>& samples, qint64 releaseMs);
-/// Where a drag released at `velocity` lands, from the shelf's current target (the old app's fling).
+/// Where a drag released at `velocity` lands, from the shelf's current target.
 double flingTarget(double target, double velocity, double dragUnit);
 
 }  // namespace home_shelf
 
-/// Albums as jewel cases on a shelf (port of CdShelf CdShelf): one faces you, the rest turn their spines in on
+/// Albums as jewel cases on a shelf: one faces you, the rest turn their spines in on
 /// either side, mirrored in the floor and fading out at the stage's sides. Wheel notches step a case each and pile
 /// into one glide when spun fast; touchpads and drags follow the fingers and settle on the nearest case. Clicking a
 /// side case brings it round; clicking the facing one (or Enter) flies it to its album page. Under the stage, the
@@ -85,7 +85,7 @@ class HomeShelf : public QQuickItem {
 public:
     explicit HomeShelf(PageEnv& env, QQuickItem* parent = nullptr);
 
-    /// New albums keep the shelf's place (clamped to the list), as the old app's shelf keeps its position.
+    /// New albums keep the shelf's place (clamped to the list).
     void setAlbums(std::vector<Album> albums);
     const std::vector<Album>& albums() const { return albums_; }
     /// Puts the shelf at `index` at once.
@@ -98,13 +98,13 @@ public:
     /// Glides to shelf position `t` (clamped); `step` moves whole cases from where it is heading.
     void goTo(double t);
     void step(int n);
-    /// A wheel or touchpad scroll in the old UI toolkit's units: notches, positive towards the next album.
+    /// A wheel or touchpad scroll in notches, positive towards the next album.
     void scroll(double delta);
     /// A click at `local` (shelf coordinates): the facing case opens, a side case comes round.
     void click(QPointF local);
     /// The facing case flies to its album page, which opens.
     void openCentre();
-    /// Left, Right and Enter (AppShell PageKeys); true when handled.
+    /// Left, Right and Enter; true when handled.
     bool key(int key);
 
     /// The album whose case is under `local` (shelf coordinates), nearest the middle first, or -1.

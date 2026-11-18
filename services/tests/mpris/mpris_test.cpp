@@ -205,7 +205,7 @@ TEST_CASE("track ids map per UTF-16 unit and are never empty", "[mpris]") {
     Mpris mpris(player, uniqueSuffix());
     REQUIRE(mpris.registered());
 
-    // U+1F3B5 is one code point but two UTF-16 units, so it becomes "__" like the the old app regex.
+    // U+1F3B5 is one code point but two UTF-16 units, so it becomes "__".
     REQUIRE(trackIdFor(player, "a\U0001F3B5b") == "/com/caedvx/apollo/track/a__b");
     REQUIRE(trackIdFor(player, "") == "/com/caedvx/apollo/track/_");
 }

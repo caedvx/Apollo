@@ -20,8 +20,8 @@ namespace apollo::ui {
 
 namespace {
 
-// Library AlbumTile: the case rises 4 dp and turns (pointer − ½) × 14° while hovered; a 40 dp play button with a
-// 22 dp icon sits 10 dp in from the case's bottom right; the title is 8 dp below the case.
+// The case rises 4 px and turns (pointer − ½) × 14° while hovered; a 40 px play button with a
+// 22 px icon sits 10 px in from the case's bottom right; the title is 8 px below the case.
 constexpr double LIFT = 4;
 constexpr double TILT = 14;
 constexpr double PLAY_SIZE = 40;
@@ -57,7 +57,7 @@ AlbumCaseTile::AlbumCaseTile(UiContext& ui, QQuickItem* parent) : ContextPressab
 
     liftTween_ = new Tween(0, [this](double v) { lift_->setY(-LIFT * v); }, this);
     tilt_ = new Tween(0, [this](double v) { case_->setYaw(v); }, this);
-    // The play button fades in quickly and rises from half its height (Library Reveal).
+    // The play button fades in quickly and rises from half its height.
     playShown_ = new Tween(0, [this](double v) {
         play_->setOpacity(v);
         play_->setVisible(v > 0);
@@ -73,7 +73,7 @@ AlbumCaseTile::AlbumCaseTile(UiContext& ui, QQuickItem* parent) : ContextPressab
 void AlbumCaseTile::setAlbum(const Album& album) {
     album_ = album;
     case_->setAlbum(album);
-    // The case flies into the album page and back (Library AlbumTile, shared "case-<id>").
+    // The case flies into the album page and back (shared "case-<id>").
     shared::tag(case_, QStringLiteral("case-%1").arg(QString::fromStdString(album.id)));
     title_->setText(QString::fromStdString(album.name));
     QStringList parts;

@@ -5,7 +5,7 @@
 
 namespace apollo::ui {
 
-/// How Now Playing lays out (Player NowPlayingLayout): the controls on a glass card beside a glass side panel, or
+/// How Now Playing lays out: the controls on a glass card beside a glass side panel, or
 /// open, the words and controls straight on the art with no panel glass.
 enum class NowPlayingLayout { Card, Spread };
 

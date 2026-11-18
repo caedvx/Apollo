@@ -25,7 +25,7 @@ namespace apollo::ui {
 
 namespace {
 
-// BrowsePages ArtistPage. The left column takes 36% of the width, 28 px in from the left and 12 px short of the
+// The artist page. The left column takes 36% of the width, 28 px in from the left and 12 px short of the
 // grid; the disc is 86% of the column, the name 40 px on a 44 px line 24 px below it, then the summary 4 px
 // below and the buttons 16 px under that. Everything starts 24 px below the chrome.
 constexpr double SIDE_SHARE = 0.36;
@@ -37,13 +37,13 @@ constexpr double NAME_LINE = 44;
 constexpr double NAME_TOP = 24;
 constexpr double SUMMARY_TOP = 4;
 constexpr double BUTTONS_TOP = 16;
-constexpr double BUTTON_GAP = 10;  // Play all is ours (the old app has only Instant mix)
+constexpr double BUTTON_GAP = 10;  // between Instant mix and Play all
 constexpr double TOP_GAP = 24;
 constexpr double BOTTOM_GAP = 40;
 /// The disc shrinks to keep the buttons above the player bar, but not below this.
 constexpr double MIN_PICTURE = 120;
 
-// The grid: GridCells.Adaptive(172 dp), 20 dp across, 24 dp down, 8 dp after the column and 28 dp at the right.
+// The grid: columns at least 172 px wide, 20 px across, 24 px down, 8 px after the column and 28 px at the right.
 constexpr double MIN_TILE = 172;
 constexpr double COLUMN_GAP = 20;
 constexpr double ROW_GAP = 24;
@@ -144,7 +144,7 @@ ArtistPage::ArtistPage(PageEnv& env, const QString& artistId, QQuickItem* parent
     disc_->setSpins(false);
     name_ = new Text(QString(), nameFont(), colors::OnBg, side_);
     summary_ = new Text(QString(), type::body(), colors::OnTintMuted, side_);
-    // the old app's one button, Instant mix, keeps its place and its white; Play all follows it in outline.
+    // Instant mix comes first, in white; Play all follows it in outline.
     mix_ = new PillButton(env_.ui, QStringLiteral("Instant mix"), true, QStringLiteral("shuffle"), side_);
     playAll_ = new PillButton(env_.ui, QStringLiteral("Play all"), false, QStringLiteral("play_arrow"), side_);
     connect(playAll_, &Pressable::clicked, this, &ArtistPage::playAll);
@@ -153,7 +153,7 @@ ArtistPage::ArtistPage(PageEnv& env, const QString& artistId, QQuickItem* parent
     message_ = new Text(QString(), type::detail(), colors::OnBgMuted, this);
     message_->setVisible(false);
 
-    // Nothing shows while loading; the first answer fades in (Pages Loaded.show).
+    // Nothing shows while loading; the first answer fades in.
     side_->setOpacity(0);
     grid_->setOpacity(0);
     reveal_ = new Tween(0, [this](double v) {
@@ -182,7 +182,7 @@ void ArtistPage::show(const ArtistWithAlbums& artist) {
 
     disc_->setCover(qs(artist.artist.coverArt));
     disc_->setPrint(QString::fromStdString(artist.artist.name));
-    // The disc the artist's card was showing flies in to become this one (BrowsePages shared "disc-<id>").
+    // The disc the artist's card was showing flies in to become this one (shared "disc-<id>").
     shared::tag(disc_, QStringLiteral("disc-%1").arg(QString::fromStdString(artist.artist.id)));
     name_->setText(QString::fromStdString(artist.artist.name));
     summary_->setText(artistSummary(artist.albums));
@@ -190,7 +190,7 @@ void ArtistPage::show(const ArtistWithAlbums& artist) {
     grid_->setCount(static_cast<int>(artist.albums.size()));
     place();
 
-    // The newest album's art (or the artist's picture) glows behind the app (BrowsePages BackdropFrom).
+    // The newest album's art (or the artist's picture) glows behind the app.
     if (env_.shell) {
         QString backdrop = artist.albums.empty() ? QString() : qs(artist.albums.front().coverArt);
         if (backdrop.isEmpty()) backdrop = qs(artist.artist.coverArt);
@@ -249,7 +249,7 @@ void ArtistPage::place() {
     side_->setSize(QSizeF(inner, below + side));
     disc_->setSize(QSizeF(side, side));
     double y = side + NAME_TOP;
-    // The 40 px name sits on its 44 px line, as the old UI toolkit's lineHeight centres it.
+    // The 40 px name sits on its 44 px line, centred within it.
     name_->setPosition(QPointF(0, y + std::round((NAME_LINE - name_->implicitHeight()) / 2)));
     name_->setWidth(inner);
     y += NAME_LINE + SUMMARY_TOP;

@@ -9,7 +9,7 @@ class Spring;
 class Tween;
 class ScrollBar;
 
-/// A vertical scroll container (port of Scrolling smoothWheel + ScrollIndicator). Put children in content();
+/// A vertical scroll container with a smooth wheel and a scroll indicator. Put children in content();
 /// it moves up as the view scrolls. Clips to its own bounds.
 ///
 /// Coordinates: content y = 0 shows `paddingTop` below the view's top (room for the top bar and the page's glass
@@ -19,7 +19,7 @@ class ScrollView : public QQuickItem {
     Q_OBJECT
 
 public:
-    /// One mouse-wheel notch (Scrolling: 96 dp).
+    /// One mouse-wheel notch (96 px).
     static constexpr double WHEEL_STEP = 96;
 
     explicit ScrollView(QQuickItem* parent = nullptr);

@@ -18,7 +18,7 @@ class ScrollView;
 class SearchBar;
 class Text;
 
-/// Search the library (port of BrowsePages SearchScreen). The query field sits on the shell's glass header and
+/// Search the library. The query field sits on the shell's glass header and
 /// has the keyboard as soon as the page appears; typing waits until the keys pause (220 ms), then asks search3 and
 /// shows them in the CD world: artists as discs on glass cards and albums as jewel cases, each in a line that
 /// scrolls sideways, then the songs as a grid of glass tiles. An artist opens its page, an album its page, a song
@@ -27,7 +27,7 @@ class SearchPage : public Page {
     Q_OBJECT
 
 public:
-    /// How long typing must pause before a search (BrowsePages delay(220)).
+    /// How long typing must pause before a search.
     static constexpr int DEBOUNCE_MS = 220;
 
     SearchPage(PageEnv& env, QQuickItem* parent = nullptr);

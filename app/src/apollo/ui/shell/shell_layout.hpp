@@ -14,7 +14,7 @@ enum class ShellLayout { TopBar, Islands };
 /// Config's shell string; anything unknown is TopBar.
 ShellLayout parseShellLayout(const std::string& name);
 
-/// AppShell's sizes, in logical pixels.
+/// The shell's sizes, in logical pixels.
 namespace shell_metrics {
 inline constexpr double GAP = 12;
 inline constexpr double QUEUE_WIDTH = 340;

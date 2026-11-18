@@ -6,7 +6,7 @@
 
 namespace apollo::ui {
 
-/// the old UI toolkit-style spring parameters: damping ratio (1 = no overshoot) and stiffness (unit mass).
+/// Spring parameters: damping ratio (1 = no overshoot) and stiffness (unit mass).
 struct SpringSpec {
     double dampingRatio;
     double stiffness;
@@ -23,7 +23,7 @@ SpringSpec trail(bool liquid, bool frosted);
 }  // namespace springs
 
 /// A number that springs toward its target, keeping its velocity when retargeted. Runs on Qt's animation clock
-/// (vsync), calling `apply` every frame until it settles. APOLLO_SLOWMO slows it like the old UI toolkit's slowMotion.
+/// (vsync), calling `apply` every frame until it settles. APOLLO_SLOWMO slows it down.
 class Spring : public QAbstractAnimation {
     Q_OBJECT
 

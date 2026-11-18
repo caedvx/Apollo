@@ -52,7 +52,7 @@ struct Aligner {
 
 FakeResponse ok(std::string body) { return FakeResponse{.status = 200, .body = std::move(body)}; }
 
-// Records the delays instead of waiting, like the the old app tests' virtual time.
+// Records the delays instead of waiting.
 struct FakeClock {
     std::vector<std::chrono::milliseconds> slept;
     WordLyricsService::Sleep sleep() {
@@ -103,7 +103,7 @@ TEST_CASE("gives up after three minutes", "[lyrics][words]") {
     Aligner aligner([](int) { return ok(queued); });
     auto svc = service(aligner, pathOf(tmp), clock);
     REQUIRE(collect(svc, "s1").empty());
-    // Polls at 0, 5 s, ... 180 s, as the old app's `waited <= giveUpMs` loop.
+    // Polls at 0, 5 s, ... 180 s: waiting stops once it passes the give-up time.
     REQUIRE(aligner.gets == 37);
 }
 
@@ -156,7 +156,7 @@ TEST_CASE("newer non-ready record drops copy", "[lyrics][words]") {
     REQUIRE(collect(svc, "s1").empty());
 }
 
-TEST_CASE("reads the old app's offline copy", "[lyrics][words]") {
+TEST_CASE("reads an existing offline copy", "[lyrics][words]") {
     QTemporaryDir tmp;
     fs::copy_file(dataFile("word-copy.json"), pathOf(tmp) / "w1.json");
     FakeClock clock;
@@ -169,7 +169,7 @@ TEST_CASE("reads the old app's offline copy", "[lyrics][words]") {
     REQUIRE(copy->lines[1].words->empty());
 }
 
-TEST_CASE("odd song ids get the old app's safe file names", "[lyrics][words]") {
+TEST_CASE("odd song ids get safe file names", "[lyrics][words]") {
     QTemporaryDir tmp;
     FakeClock clock;
     Aligner aligner([](int) { return ok(ready("a/b é😀", 1, "x")); });

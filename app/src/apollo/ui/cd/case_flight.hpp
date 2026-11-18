@@ -35,7 +35,7 @@ QRectF lerp(const QRectF& a, const QRectF& b, double t);
 QRectF at(const QRectF& from, const QRectF& to, double progress);
 }  // namespace flight
 
-/// A case flying between its shelf slot and the album page's open case (port of CaseFlight). One overlay for
+/// A case flying between its shelf slot and the album page's open case. One overlay for
 /// the whole window, above the pages: give it the window's size; it takes no input. The shelf and the page each
 /// hide their own copy while it is in the air (hidesOnShelf / hidesOnPage, re-checked on changed()).
 ///
@@ -74,7 +74,7 @@ public:
     double progress() const;
     double lid() const { return lid_; }
     JewelCase* flyingCase() const { return case_; }
-    /// "p:0.42 lid:0.10", as the the old app overlay describes itself to tests.
+    /// "p:0.42 lid:0.10", how the overlay describes itself to tests.
     QString describe() const;
 
 signals:

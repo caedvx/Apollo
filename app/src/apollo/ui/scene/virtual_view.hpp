@@ -33,8 +33,8 @@ struct Grid {
     double stride = 0;
 };
 
-/// As many columns of at least `minTileWidth` as fit across `width`, stretched to fill it (the old UI toolkit's
-/// GridCells.Adaptive); `heightFor` turns the tile width into its height.
+/// As many columns of at least `minTileWidth` as fit across `width`, stretched to fill it;
+/// `heightFor` turns the tile width into its height.
 Grid grid(double width, double minTileWidth, double columnGap, double rowGap, const std::function<double(double)>& heightFor);
 
 }  // namespace virtual_layout

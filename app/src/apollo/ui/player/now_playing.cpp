@@ -33,7 +33,7 @@ namespace apollo::ui {
 
 namespace {
 
-// Sizes from player/Player NowPlaying and its parts, in logical pixels.
+// Now Playing sizes, in logical pixels.
 constexpr double AMBIENT_DIM = 0.6;
 constexpr double AMBIENT_BLUR = 110;
 constexpr double PANEL_INSET = 16;
@@ -108,7 +108,7 @@ QFont tabFont() {
     return f;
 }
 
-/// Splits `text` into what fits on a first line `width` wide and the rest (the old UI toolkit's maxLines = 2; the second line
+/// Splits `text` into what fits on a first line `width` wide and the rest (two lines at most; the second line
 /// elides itself).
 std::pair<QString, QString> twoLines(const QString& text, const QFont& font, double width) {
     QTextLayout layout(text, font);
@@ -300,7 +300,7 @@ void NowPlaying::setLyrics(bool show) {
 
 void NowPlaying::setLyricsFeed(lyrics::LyricsFeed* feed) { lyricsView_->setFeed(feed); }
 
-// Player NowPlaying's LaunchedEffect(expanded): the leaving things fade out fast, then the lyrics change width and
+// Opening or closing the panel: the leaving things fade out fast, then the lyrics change width and
 // size while unseen and fade back in. The panel's spread moves on its own over MOVE.
 void NowPlaying::setLyricsExpanded(bool expanded) {
     if (expanded == expanded_) return;
@@ -402,7 +402,7 @@ void NowPlaying::showCase(const Song* song) {
         case_->setPlaying(state_.playing);
         return;
     }
-    // Shown for the first time, or while nobody is looking: no transition, as the old UI toolkit composes it afresh.
+    // Shown for the first time, or while nobody is looking: no transition.
     const bool animate = case_ && isVisible();
     caseKey_ = key;
     delete leaving_.data();
@@ -527,7 +527,7 @@ double NowPlaying::layoutCard(double x0, double width, double bottom) {
     placeText(detail_, x, y, inner);
     y += detail_->implicitHeight() + SEEK_ABOVE;
 
-    // Seek bar: elapsed, slider, total (Player SeekBar).
+    // Seek bar: elapsed, slider, total.
     const double seekMid = y + SLIDER_H / 2;
     placeText(elapsed_, x, seekMid - elapsed_->implicitHeight() / 2);
     place(seek_, x + TIME_W, y, std::max(0.0, inner - 2 * TIME_W), SLIDER_H);
@@ -551,7 +551,7 @@ double NowPlaying::layoutCard(double x0, double width, double bottom) {
     return card.top();
 }
 
-// Player's open layout: title, artist · album and seek bar, then the transport, volume and Mix this in one row and
+// The open layout: title, artist · album and seek bar, then the transport, volume and Mix this in one row and
 // the badge under it, straight on the art.
 double NowPlaying::layoutSpread(double x0, double width, double bottom) {
     card_->setVisible(false);
@@ -613,7 +613,7 @@ void NowPlaying::layoutPanel(const QRectF& panel, double narrowWidth, double win
         tab->setPosition(QPointF(std::round(tx), TABS_TOP));
         tx += tab->width() + TAB_GAP;
     }
-    // The white pill slides between the tabs (the old app's LiquidSelector, without the liquid).
+    // The white pill slides between the tabs.
     const double t = tabSlide_->value();
     const QRectF a(tabs_[0]->position(), tabs_[0]->size());
     const QRectF b(tabs_[1]->position(), tabs_[1]->size());

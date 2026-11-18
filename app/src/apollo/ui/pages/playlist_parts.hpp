@@ -22,9 +22,9 @@ class Page;
 class Text;
 class Tween;
 
-// Pieces shared by the Playlists, Playlist and Favourites pages (CollectionPages).
+// Pieces shared by the Playlists, Playlist and Favourites pages.
 
-/// The row inside a page's glass header (CollectionPages GlassHeader content): a big title over a muted detail on
+/// The row inside a page's glass header: a big title over a muted detail on
 /// the left, controls on the right, 14 px padding all round. Its implicit height follows the content; the shell sets
 /// its width.
 class CollectionHeader : public QQuickItem {
@@ -61,8 +61,8 @@ bool placeHeader(PageEnv& env, Page* page, CollectionHeader* header);
 /// Room the page's own header takes (0 when the shell holds it).
 double ownHeaderHeight(const CollectionHeader* header, bool own);
 
-/// The one-line message a page shows while it has nothing else: an error ("Couldn't load this: …", Pages
-/// Loaded.show) or an empty list. Centred in its parent's area below `top`.
+/// The one-line message a page shows while it has nothing else: an error ("Couldn't load this: …")
+/// or an empty list. Centred in its parent's area below `top`.
 class PageNote : public QQuickItem {
     Q_OBJECT
 
@@ -80,17 +80,17 @@ private:
     double bottom_ = 0;
 };
 
-/// Fades a page's content in when it first arrives instead of popping in one frame (Pages Loaded.show: MOVE).
+/// Fades a page's content in when it first arrives instead of popping in one frame.
 void fadeIn(QQuickItem* content, Tween*& tween);
 
-/// "12 songs · 48:31" (CollectionPages: count and the summed length).
+/// "12 songs · 48:31": the count and the summed length.
 QString songsAndLength(int count, int seconds);
 
-/// A playlist dressed as a CD (CollectionPages Playlist.asCase): its cover in a case, its owner where an album's
+/// A playlist dressed as a CD: its cover in a case, its owner where an album's
 /// artist would be, like a burned mix.
 Album playlistCase(const Playlist& playlist);
 
-/// A playlist in the Playlists grid (CollectionPages PlaylistsScreen): a glass card (22 px corners) holding the
+/// A playlist in the Playlists grid: a glass card (22 px corners) holding the
 /// playlist as a jewel case facing you, its name and "N songs · length" under it. clicked() opens it; right click
 /// asks for the playlist menu.
 class PlaylistCard : public ContextPressable {

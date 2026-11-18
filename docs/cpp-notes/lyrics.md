@@ -8,18 +8,18 @@
   and never appears inside a multi-byte sequence, so byte-wise splitting is safe (lrc.cpp `matchTag`).
 - `std::from_chars` (lrc.cpp, `digits`): number parsing that never throws and never allocates.
   The digit count is capped by the grammar first, so overflow cannot happen.
-- Hand-written matcher instead of `std::regex` (lrc.cpp, `matchTag`): the the old app patterns are
+- Hand-written matcher instead of `std::regex` (lrc.cpp, `matchTag`): the tag patterns are
   simple and deterministic, and a loop is faster and easier to step through in a debugger.
 - `std::ranges::stable_sort` with a projection (lrc.cpp, end of `parse`): `&LyricLine::startMs`
-  sorts by that member. Stable keeps equal stamps in file order, like the old app's `sortedBy`;
+  sorts by that member. Stable keeps equal stamps in file order;
   plain `sort` makes no such promise.
 - nlohmann ADL hooks (lyrics.cpp bottom): `to_json`/`from_json` free functions in the same
   namespace as the type are found by argument-dependent lookup, so `json j = lyrics;` and
   `j.get<Lyrics>()` just work. `json_fwd.hpp` in the header keeps the full json include out.
 - `std::optional` for "missing" (`LyricLine::startMs`, `words`): `from_json` treats an absent key
-  and `null` the same, and `to_json` omits `words` but writes `"startMs": null`, matching the old app.
-- `std::variant` (lyrics_finder.hpp, `LyricsStore::Entry`): a closed "one of these types" that
-  replaces the old app's sealed interface. Read it with `std::get_if<Found>(&entry)`, which gives a
+  and `null` the same, and `to_json` omits `words` but writes `"startMs": null`.
+- `std::variant` (lyrics_finder.hpp, `LyricsStore::Entry`): a closed "one of these types".
+  Read it with `std::get_if<Found>(&entry)`, which gives a
   pointer or nullptr (lyrics_finder.cpp, `cached`); `std::visit` is the alternative when every
   case needs handling. Needs no inheritance and no heap.
 - Injecting time (lyrics_finder.hpp, `sleep` constructor argument): the finder calls a

@@ -20,7 +20,7 @@ namespace cd {
 class Disc;
 }
 
-/// "12 albums · 1998–2021" under the artist's name (BrowsePages ArtistPage): the count, then the span of years
+/// "12 albums · 1998–2021" under the artist's name: the count, then the span of years
 /// (one year when they are all the same, nothing when none is known).
 QString artistSummary(const std::vector<Album>& albums);
 
@@ -29,7 +29,7 @@ QString artistSummary(const std::vector<Album>& albums);
 /// load are left out; if nothing loads, says so. Nothing happens if `context` is gone by then.
 void playArtistAlbums(PageEnv& env, const std::vector<Album>& albums, QObject* context);
 
-/// One artist (BrowsePages ArtistPage): the artist's disc, the name, the album count and years, Instant mix and
+/// One artist: the artist's disc, the name, the album count and years, Instant mix and
 /// Play all down the left; the discography as a grid of jewel cases on the right, newest first. The page's art goes
 /// behind the app while it is open.
 class ArtistPage : public Page {

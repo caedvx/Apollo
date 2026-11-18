@@ -25,7 +25,7 @@ class RoundedRect;
 class Text;
 class Tween;
 
-// The pieces library pages are made of (port of LibraryWidgets, Library and Cover).
+// The pieces library pages are made of.
 
 /// A cover from the CoverLoader in a rounded box (6 px by default) on a Surface3 placeholder. Asks for a size to
 /// suit its own size and the screen, fades the art in when it arrives later, and swaps in a sharper copy if it grows.
@@ -36,7 +36,7 @@ public:
     explicit CoverImage(CoverLoader& covers, QQuickItem* parent = nullptr);
 
     /// Empty shows just the placeholder. With the album (and artist) known, a cover drawn large is described to the
-    /// loader so it can look for better art (Cover album/artist).
+    /// loader so it can look for better art.
     void setCover(const QString& coverArt, const QString& album = {}, const QString& artist = {});
     const QString& cover() const { return cover_; }
 
@@ -59,7 +59,7 @@ private:
     Tween* reveal_;
 };
 
-/// A Pressable that also reports right clicks (MixMenu WithContextMenu) instead of treating them as clicks.
+/// A Pressable that also reports right clicks instead of treating them as clicks.
 class ContextPressable : public Pressable {
     Q_OBJECT
 
@@ -111,7 +111,7 @@ private:
     Tween* playShown_;
 };
 
-/// A song as a row of a list (Library SongRow): number (or a playing mark), optional cover thumb, title over the
+/// A song as a row of a list: number (or a playing mark), optional cover thumb, title over the
 /// artist (and album), five rating stars and a heart (each on hover, or when set), and the duration in Geist Mono.
 /// clicked() plays it.
 class SongRow : public ContextPressable {
@@ -131,7 +131,7 @@ public:
     bool starred() const { return starred_; }
     void setRating(int rating);
     int rating() const { return rating_; }
-    /// Rows without stars (the playlist and favourites tiles in the old app have none). On by default.
+    /// Rows without stars (the playlist and favourites tiles have none). On by default.
     void setRatable(bool ratable);
 
     /// Row height including the 1 px gap above and below, for VirtualList::setRowHeight.
@@ -168,7 +168,7 @@ private:
     Text* duration_;
 };
 
-/// A section heading with optional muted trailing text (LibraryWidgets SectionTitle). Sizes itself.
+/// A section heading with optional muted trailing text. Sizes itself.
 class SectionTitle : public QQuickItem {
     Q_OBJECT
 
@@ -184,7 +184,7 @@ private:
     Text* trailing_;
 };
 
-/// A page's title row (LibraryWidgets PageTitle): big title, muted subtitle, and action buttons on the right,
+/// A page's title row: big title, muted subtitle, and action buttons on the right,
 /// bottom-aligned. Set its width; its implicit height follows the content.
 class PageHeader : public QQuickItem {
     Q_OBJECT
@@ -210,7 +210,7 @@ private:
     QQuickItem* actions_;
 };
 
-/// "3:07" (Format formatTime).
+/// "3:07".
 QString formatDuration(int seconds);
 
 }  // namespace apollo::ui

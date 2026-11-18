@@ -16,7 +16,7 @@ class PillButton;
 class Tween;
 class VirtualGrid;
 
-/// Every playlist as a jewel case on a glass card in a grid (CollectionPages PlaylistsScreen), under a glass header
+/// Every playlist as a jewel case on a glass card in a grid, under a glass header
 /// saying how many.
 /// A card opens its playlist; right click plays, shuffles or queues it. "New playlist" in the header makes an empty one.
 class PlaylistsPage : public Page {

@@ -18,9 +18,9 @@ class PageHeader;
 class Text;
 class Tween;
 
-/// The Home page (port of CdShelf HomeScreen): "Home" with the album count and the sort chips over the CD
+/// The Home page: "Home" with the album count and the sort chips over the CD
 /// shelf, with the facing album's art behind the app. Remembers its sort and the album facing you when you come
-/// back (for the life of the session's library), as the the old app shell's HomeShelfState does.
+/// back (for the life of the session's library).
 class HomePage : public Page {
     Q_OBJECT
 

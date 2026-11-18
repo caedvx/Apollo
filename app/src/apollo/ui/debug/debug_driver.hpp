@@ -17,9 +17,9 @@ class QQuickWindow;
 namespace apollo::ui {
 
 /// Development aid, started only when APOLLO_DEBUG_DIR is set: a script writes commands into <dir>/cmd, one per
-/// line, and the driver runs them against the real window, then creates <dir>/done. Commands (as the the old app
-/// DebugDriver): `snap NAME` (GPU grab to <dir>/NAME.png), `burst NAME COUNT MS`, `click X Y`, `move X Y`,
-/// `wheel X Y DY`, `key NAME [ctrl] [shift]`, `type TEXT`, `sleep MS`.
+/// line, and the driver runs them against the real window, then creates <dir>/done. Commands: `snap NAME` (GPU
+/// grab to <dir>/NAME.png), `burst NAME COUNT MS`, `click X Y`, `move X Y`, `wheel X Y DY`,
+/// `key NAME [ctrl] [shift]`, `type TEXT`, `sleep MS`.
 class DebugDriver : public QObject {
     Q_OBJECT
 public:

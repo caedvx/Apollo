@@ -26,14 +26,13 @@ class BrainzSync;
 namespace apollo::ui {
 
 /// One tile per identity: aliases fold into their primary, album counts summed, starred if any member is, shown
-/// under the merged name and sorted by it ignoring a leading "the " (Pages mergeAliases).
+/// under the merged name and sorted by it ignoring a leading "the ".
 std::vector<Artist> mergeAliases(const std::vector<Artist>& artists, const ArtistAliases& aliases);
 
-/// The library as the pages see it (port of the loaders in Pages, SongsPage, BrowsePages and
-/// CollectionPages). Every request runs on the executor and answers on the UI thread through `done`, or `failed`
-/// with a message; both are dropped if `context` has been destroyed by then (pass the page). Results are kept in
-/// memory: asking again answers from memory, before the call returns, until invalidate(). Identical requests in
-/// flight share one server round trip. Lives on the UI thread.
+/// The library as the pages see it. Every request runs on the executor and answers on the UI thread through `done`,
+/// or `failed` with a message; both are dropped if `context` has been destroyed by then (pass the page). Results are
+/// kept in memory: asking again answers from memory, before the call returns, until invalidate(). Identical requests
+/// in flight share one server round trip. Lives on the UI thread.
 class LibraryData : public QObject {
     Q_OBJECT
 
@@ -42,11 +41,11 @@ public:
     using Done = std::function<void(const T& value)>;
     using Failed = std::function<void(const QString& message)>;
 
-    /// Albums and songs come in pages this big (Pages, SongsPage).
+    /// Albums and songs come in pages this big.
     static constexpr int PAGE = 500;
 
     /// `api` and `work` must outlive this. `retryDelay` is the first pause before a failed page is asked for again
-    /// (SongsPage retrying: 3 tries, 800 ms then 1600 ms).
+    /// (3 tries, 800 ms then 1600 ms).
     LibraryData(SubsonicApi& api, services::Executor& work,
                 std::chrono::milliseconds retryDelay = std::chrono::milliseconds{800}, QObject* parent = nullptr);
     ~LibraryData() override;
@@ -60,15 +59,15 @@ public:
     void album(const QString& id, QObject* context, Done<AlbumWithSongs> done, Failed failed = {});
     /// One entry per identity (mergeAliases), A to Z.
     void artists(QObject* context, Done<std::vector<Artist>> done, Failed failed = {});
-    /// The artist and the albums of every alias, newest first, under the merged name (BrowsePages ArtistPage).
+    /// The artist and the albums of every alias, newest first, under the merged name.
     void artist(const QString& id, QObject* context, Done<ArtistWithAlbums> done, Failed failed = {});
     /// Every song (searchSongs("") page by page, duplicates dropped); songsProgress() reports pages as they land.
     void songs(QObject* context, Done<std::vector<Song>> done, Failed failed = {});
     /// Every song of one genre (getSongsByGenre page by page, duplicates dropped), reported like songs().
     void genreSongs(const QString& genre, QObject* context, Done<std::vector<Song>> done, Failed failed = {});
-    /// The server's genres, most songs first (SongsPage GenreChips). One try: a failure just means no chips.
+    /// The server's genres, most songs first. One try: a failure just means no chips.
     void genres(QObject* context, Done<std::vector<Genre>> done, Failed failed = {});
-    /// search3 with BrowsePages's counts (12 artists, 20 albums, 40 songs), artists merged by alias. Not cached.
+    /// search3 with the search page's counts (12 artists, 20 albums, 40 songs), artists merged by alias. Not cached.
     void search(const QString& query, QObject* context, Done<SearchResult> done, Failed failed = {});
     void playlists(QObject* context, Done<std::vector<Playlist>> done, Failed failed = {});
     void playlist(const QString& id, QObject* context, Done<PlaylistWithSongs> done, Failed failed = {});
@@ -82,17 +81,17 @@ public:
     void setAliases(ArtistAliases aliases);
     const ArtistAliases& aliases() const { return aliases_; }
 
-    // Favourites (LibraryOps). Writes run one at a time in the order made; what was set this session wins over
+    // Favourites. Writes run one at a time in the order made; what was set this session wins over
     // the flag in a list loaded earlier, so a heart doesn't flip back when its row is rebuilt.
     bool isStarred(const std::string& id, bool loaded) const;
     void setStarred(const StarTargets& targets, bool on);
 
-    // Ratings, 0 to 5 (LibraryOps ratingOf, rateSong, rateAlbum); 0 clears. Same rules as favourites.
+    // Ratings, 0 to 5; 0 clears. Same rules as favourites.
     int ratingOf(const std::string& id, std::optional<int> loaded) const;
     void rateSong(const std::string& id, int rating);
     void rateAlbum(const std::string& id, int rating);
 
-    // Playlist edits (LibraryOps), queued with the other writes so index-based edits land on the right rows.
+    // Playlist edits, queued with the other writes so index-based edits land on the right rows.
     // Each forgets the cached playlists once the server has it, so open pages reload; a failure becomes a notice.
     void createPlaylist(const QString& name, std::vector<std::string> songIds);
     void addToPlaylist(const Playlist& playlist, std::vector<std::string> songIds);
@@ -103,7 +102,7 @@ public:
     /// `then` runs on the UI thread once the server has deleted it, unless `context` has gone by then.
     void deletePlaylist(const Playlist& playlist, QObject* context = nullptr, std::function<void()> then = {});
 
-    /// Where ratings and favourite songs are mirrored (MusicBrainz, ListenBrainz: ExternalSync). Asked at each
+    /// Where ratings and favourite songs are mirrored (MusicBrainz, ListenBrainz). Asked at each
     /// write, as the settings may swap the sync; a null answer (or no source) mirrors nothing.
     using SyncSource = std::function<std::shared_ptr<services::BrainzSync>()>;
     void setExternalSync(SyncSource source) { sync_ = std::move(source); }

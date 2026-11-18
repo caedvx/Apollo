@@ -33,14 +33,14 @@ inline constexpr int SCENE = 420;
 inline constexpr int FADE_OUT_FAST = 90;
 inline constexpr int FADE_IN_AFTER = 240;
 inline constexpr int FADE_IN_DELAY = 70;
-/// Rail switches drift the new page this far vertically (AppShell slideInVertically { ±48 }).
+/// Rail switches drift the new page this far vertically.
 inline constexpr double PAGE_DRIFT_PX = 48;
 QEasingCurve expoOut();
 /// Development only: APOLLO_SLOWMO stretches every duration so motion can be filmed frame by frame.
 int ms(int duration);
 }  // namespace motion
 
-/// Geist for reading, Geist Mono for numbers; sizes in logical pixels (the old UI toolkit sp at density 1).
+/// Geist for reading, Geist Mono for numbers; sizes in logical pixels.
 namespace type {
 /// Registers the bundled fonts; call once after the QGuiApplication exists.
 void loadFonts();
@@ -58,7 +58,7 @@ namespace metrics {
 inline constexpr double RAIL = 72;
 inline constexpr double QUEUE = 340;
 inline constexpr double QUEUE_DOCK_FROM = 1180;
-inline constexpr double PLAYER_BAR = 72;  // AppShell ISLAND_HEIGHT; DESIGN.md's 84 is outdated
+inline constexpr double PLAYER_BAR = 72;  // DESIGN.md's 84 is outdated
 inline constexpr double BADGE_FROM = 1000;
 inline constexpr double GUTTER = 28;
 inline constexpr double PANEL_RADIUS = 12;

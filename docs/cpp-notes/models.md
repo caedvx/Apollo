@@ -3,10 +3,10 @@
 - Aggregates: models are plain `struct`s with no constructors. Fields get default member
   initialisers (`bool starred = false;`) so a partly filled struct is still valid.
   See `core/src/apollo/model/models.hpp`, `Song`.
-- `std::optional<T>` replaces the old app's `T?`: either holds a value or is empty, no null
+- `std::optional<T>` for a value that may be missing: either holds a value or is empty, no null
   pointers. See `Song::artist`.
 - Defaulted comparison: `bool operator==(const Song&) const = default;` makes the compiler
-  compare every member in order, the equivalent of a the old app data class. Needs every member
+  compare every member in order. Needs every member
   type to be comparable too.
 - Pure virtual interface: `SubsonicApi` declares methods `= 0` so it cannot be instantiated;
   implementations (the real client, the test fake) override them. See

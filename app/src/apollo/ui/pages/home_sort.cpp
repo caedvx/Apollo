@@ -38,7 +38,7 @@ QString apiType(HomeSort sort) {
 
 namespace {
 
-// the old app's lowercase().removePrefix("the "), ASCII only.
+// Lowercased, a leading "the " dropped, ASCII only.
 std::string artistKey(const Album& album, const std::unordered_map<std::string, std::string>& names) {
     std::string name = album.artist.value_or("");
     if (album.artistId) {

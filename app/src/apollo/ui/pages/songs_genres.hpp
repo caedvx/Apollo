@@ -11,7 +11,7 @@ namespace apollo::ui {
 
 class Pressable;
 
-/// The Songs header's genre filter (SongsPage GenreChips, Library Chip): "All", then a pill per genre with its
+/// The Songs header's genre filter: "All", then a pill per genre with its
 /// song count, 8 px apart in one row that scrolls sideways when it is wider than the header. The chosen pill is
 /// filled white. An empty genre name means All. Set its width; its height is the pills'.
 class GenreChips : public QQuickItem {

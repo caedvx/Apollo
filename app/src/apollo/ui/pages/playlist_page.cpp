@@ -28,8 +28,8 @@ namespace apollo::ui {
 
 namespace {
 
-// CollectionPages PlaylistPage: the left column takes 0.36 of the width with 28 before and 12 after it and starts
-// chromeTop + 8 down; the case fills the column's width at CASE_W : CASE_H; the name is display 34 sp on 38 sp lines,
+// Playlist page: the left column takes 0.36 of the width with 28 before and 12 after it and starts
+// chromeTop + 8 down; the case fills the column's width at CASE_W : CASE_H; the name is display 34 px on 38 px lines,
 // three at most, 22 below the case; the facts 6 below that, 16 above the buttons, which sit 10 apart. The song tiles
 // (at least 300 wide, 10 apart both ways) start 4 past the column and stop 16 before the edge, 40 + chromeBottom
 // from the end.
@@ -156,7 +156,7 @@ void PlaylistPage::show(const PlaylistWithSongs& playlist) {
 
 void PlaylistPage::showSongs() {
     const std::vector<Song>& songs = playlist_->songs;
-    // The facts come from the songs themselves, as the old app does, not from the playlist's own totals.
+    // The facts come from the songs themselves, not from the playlist's own totals.
     const int seconds = std::accumulate(songs.begin(), songs.end(), 0,
                                         [](int sum, const Song& s) { return sum + s.durationSec.value_or(0); });
     facts_->setText(songsAndLength(static_cast<int>(songs.size()), seconds));
@@ -198,7 +198,7 @@ void PlaylistPage::rename(const QString& name) {
 
 void PlaylistPage::confirmDelete() {
     if (!playlist_) return;
-    // the old app deletes at once; a playlist is gone for good, so here it asks first.
+    // A playlist is gone for good, so deleting asks first.
     const Playlist playlist = playlist_->playlist;
     Dialog* dialog = Dialog::open(env_.ui, delete_, QStringLiteral("Delete %1?").arg(QString::fromStdString(playlist.name)), 360);
     if (!dialog) return;

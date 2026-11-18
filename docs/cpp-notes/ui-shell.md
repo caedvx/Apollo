@@ -19,8 +19,8 @@
   create them in order.
 - Self-deleting transient items (`PageSlot`): the leaving page fades out and calls `deleteLater()` from
   its own tween callback; deleting directly would free the tween while it is still running.
-- Child mouse filtering (`childMouseEventFilter`): sees presses meant for any child first, the way the old UI toolkit's
-  `PointerEventPass.Initial` does, so the mouse Back button works over buttons too.
+- Child mouse filtering (`childMouseEventFilter`): sees presses meant for any child first,
+  so the mouse Back button works over buttons too.
 - Focus recovery (`itemChange(ItemSceneChange)`): watches the window's active focus item; when a focused
   control disappears the shell takes focus back, otherwise shortcuts would stop.
 - Owning a non-QObject-parented item (`claimHeader`): `setParentItem` only sets the visual parent; the shell

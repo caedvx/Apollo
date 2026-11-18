@@ -17,7 +17,7 @@ class Text;
 class TextField;
 class Tween;
 
-/// A small modal over the whole window, like the Material AlertDialog the old app uses: a dim scrim, a Surface2 panel
+/// A small modal over the whole window, styled as a Material dialog: a dim scrim, a Surface2 panel
 /// with a title, content and buttons on the right. A click on the scrim or Escape dismisses it. Deletes itself once
 /// closed.
 class EqDialog : public QQuickItem {

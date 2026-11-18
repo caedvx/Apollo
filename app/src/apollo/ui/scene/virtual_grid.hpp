@@ -7,7 +7,7 @@
 
 namespace apollo::ui {
 
-/// Tiles in rows filling the width (Library AlbumGrid: GridCells.Adaptive(168 dp), gaps 20 across and 26 down),
+/// Tiles in rows filling the width (e.g. the album grid: columns at least 168 px wide, gaps 20 across and 26 down),
 /// only the visible rows built. Tile height follows the tile width through `setTileHeight`.
 ///
 ///     auto* grid = new VirtualGrid(page);

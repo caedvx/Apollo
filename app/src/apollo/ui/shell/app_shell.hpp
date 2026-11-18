@@ -45,7 +45,7 @@ namespace lyrics {
 class LyricsFeed;
 }
 
-/// The whole logged-in window (port of AppShell): the ambient cover glowing on black, the page for the current
+/// The whole logged-in window: the ambient cover glowing on black, the page for the current
 /// destination over it, and the floating glass chrome on top (top nav or side rail, the page's glass header, the
 /// queue drawer, notices, the player bar). Owns the navigation stack, the Now Playing / lyrics modes and the
 /// keyboard shortcuts. Fills its parent.
@@ -67,7 +67,7 @@ public:
     /// Who builds the pages; the page on screen is rebuilt. Defaults to placeholderPages().
     void setPageFactory(PageFactory factory);
 
-    // Navigation (AppShell open/root/back). Every change fades through to the new page.
+    // Navigation (open/root/back). Every change fades through to the new page.
     const PageStack& stack() const { return stack_; }
     /// Opens a page on top of the current one (album, artist, playlist).
     void open(const Dest& dest);
@@ -89,10 +89,10 @@ public:
     /// The window fills the screen (WindowFill): Now Playing's side panel takes a share of it.
     void setWindowFilled(bool filled);
 
-    /// The case flying between the Home shelf and an album page (AppShell's CaseFlight), over the pages and
+    /// The case flying between the Home shelf and an album page (CaseFlight), over the pages and
     /// under the chrome. A rail switch cancels it; going back from an album to Home flies the case home.
     cd::CaseFlight* flight() const { return flight_; }
-    /// What carries across when opening a page, going back, and opening or closing Now Playing (Shared):
+    /// What carries across when opening a page, going back, and opening or closing Now Playing:
     /// artist discs, album cases, the player bar's case and disc. Above everything, chrome included.
     SharedElements* shared() const { return shared_; }
 
@@ -109,12 +109,12 @@ public:
     double chromeTop() const;
     bool compact() const { return isCompact(width()); }
 
-    /// A page hands its header to the shell, which draws it on dense glass below the top bar (PageChrome): drawn
+    /// A page hands its header to the shell, which draws it on dense glass below the top bar: drawn
     /// inside the page it would have to bend itself. The shell owns `content` from here on and deletes it when it is
     /// replaced or released. Only the latest owner can release; an owner's destruction releases it.
     void claimHeader(QObject* owner, QQuickItem* content);
     void releaseHeader(QObject* owner);
-    /// Puts a page's own album art behind the app while it is shown, instead of the playing song's (Backdrop).
+    /// Puts a page's own album art behind the app while it is shown, instead of the playing song's.
     void claimBackdrop(QObject* owner, const QString& coverArt);
     void releaseBackdrop(QObject* owner);
 

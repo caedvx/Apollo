@@ -29,7 +29,7 @@ namespace player {
 class RatingStars;
 }
 
-/// One album as an opened jewel case and its booklet spread (port of Pages AlbumPage). The left of the page holds
+/// One album as an opened jewel case and its booklet spread. The left of the page holds
 /// the case lying open with its disc in the tray (turning while this album plays), the title, the artist (a link)
 /// with year, song count and length, and Play / Shuffle / Instant mix, a heart and the album's stars; the right is
 /// the tracklist as glass tiles in as many columns as fit, a "Disc N" heading per disc on multi-disc albums and the

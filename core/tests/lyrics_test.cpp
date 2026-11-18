@@ -43,7 +43,7 @@ TEST_CASE("old_json_without_words_still_decodes") {
     CHECK_FALSE(l.hasWords());
 }
 
-TEST_CASE("json_round_trip_matches_legacy_shape") {
+TEST_CASE("json_round_trip_matches_stored_shape") {
     Lyrics l{false, {LyricLine{std::nullopt, "x", std::nullopt}}};
     nlohmann::json j = l;
     CHECK(j.dump() == R"({"lines":[{"startMs":null,"text":"x"}],"synced":false})");

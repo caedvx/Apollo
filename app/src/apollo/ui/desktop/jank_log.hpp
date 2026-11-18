@@ -10,7 +10,7 @@ class QQuickWindow;
 namespace apollo::ui {
 
 /// Development only (APOLLO_JANK): logs every frame that took long enough to be seen as a stutter, as
-/// "JANK <ms>ms" on stderr (Main). Like the the old app loop it asks for a frame after every frame, so an idle
+/// "JANK <ms>ms" on stderr. It asks for a frame after every frame, so an idle
 /// window keeps drawing and a gap always means the app was busy, not that nothing changed.
 class JankLog : public QObject {
     Q_OBJECT

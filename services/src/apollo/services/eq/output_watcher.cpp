@@ -126,7 +126,7 @@ void OutputWatcher::startSubscriber() {
         p->deleteLater();
         if (!closed_) QTimer::singleShot(options_.retry, this, &OutputWatcher::startSubscriber);
     });
-    // A subscriber that can't start at all (no pactl) is given up on, as in the old app.
+    // A subscriber that can't start at all (no pactl) is given up on.
     connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError error) {
         if (error != QProcess::FailedToStart) return;
         if (subscriber_ == p) subscriber_ = nullptr;

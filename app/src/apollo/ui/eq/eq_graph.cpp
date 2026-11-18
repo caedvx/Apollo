@@ -21,7 +21,7 @@ namespace {
 constexpr double RADIUS = 12;
 constexpr double HANDLE = 16;
 constexpr double HANDLE_BORDER = 2;
-/// the old UI toolkit Stroke widths are in pixels, not dp: the other ear 1.5 px, the edited ear 2.5 px.
+/// Stroke widths in pixels: the other ear 1.5 px, the edited ear 2.5 px.
 constexpr double OTHER_STROKE_PX = 1.5;
 constexpr double CURVE_STROKE_PX = 2.5;
 
@@ -231,7 +231,7 @@ EqGraph::EqGraph(QQuickItem* parent) : QQuickItem(parent), freqs_(biquad::logFre
         const QString label = (gain > 0 ? QStringLiteral("+") : QString()) + QString::number(static_cast<int>(gain)) + QStringLiteral(" dB");
         labels_.push_back(new Text(label, type::num(), colors::Faint, this));
     }
-    // the old UI toolkit draws the border over the content, handles included.
+    // The border is drawn over the content, handles included.
     border_ = new RoundedRect(this);
     border_->setRadius(RADIUS);
     border_->setBorder(colors::Outline, 1);

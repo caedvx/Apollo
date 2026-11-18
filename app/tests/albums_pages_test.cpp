@@ -221,7 +221,7 @@ TEST_CASE("album page: the playing song's tile is lit and follows the player", "
     CHECK(page.playingIndex() == -1);
 }
 
-TEST_CASE("album page: a failed load says so, in the old app's words", "[albums]") {
+TEST_CASE("album page: a failed load says so, with the server's reason", "[albums]") {
     Rig rig;
     AlbumPage page(rig.env, QStringLiteral("bad"), &rig.root);
     REQUIRE(waitFor([&] { return page.state() == AlbumPage::State::Failed; }));

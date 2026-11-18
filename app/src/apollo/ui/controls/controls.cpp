@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Port of shared-ui theme/Controls. TextField and NumberBox (the editable ones) are in text_fields.cpp.
+// TextField and NumberBox (the editable ones) are in text_fields.cpp.
 #include "apollo/ui/controls/controls.hpp"
 
 #include <QMouseEvent>
@@ -347,7 +347,7 @@ bool Switch::checked() const { return checked_; }
 
 void Switch::apply() {
     track_->setColor(mix(colors::Glass, colors::OnBg, on_));
-    // the old UI toolkit swaps the border colour at once; only fill, knob colour and position animate.
+    // The border colour swaps at once; only fill, knob colour and position animate.
     track_->setBorder(checked_ ? colors::OnBg : colors::OutlineStrong, 1);
     knob_->setColor(mix(colors::OnBgMuted, colors::Bg, on_));
     knob_->setPosition(QPointF(knobX_, KNOB_TOP));

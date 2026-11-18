@@ -37,7 +37,7 @@ Paint paintFor(FaceKind kind) {
 
 const Face& shutFront() { return shutFaces().back(); }
 
-/// The spine's print: the detail face at 3.6 mm, spaced 0.08 em, white at 0.78 (JewelCaseView spineText).
+/// The spine's print: the detail face at 3.6 mm, spaced 0.08 em, white at 0.78.
 QFont spineFont(float unit) {
     QFont font = type::detail();
     const double px = 3.6 * unit;
@@ -135,7 +135,7 @@ CaseDrawing::Slot& CaseDrawing::slot(QQuickWindow* window, const Face& face, boo
 }
 
 void CaseDrawing::syncPrint(Slot& s, const Face& face, const QString& spine, float unit) {
-    // Spine print only where it can be read (rememberCaseArt: none below 1 px per mm).
+    // Spine print only where it can be read (none below 1 px per mm).
     const QString label = unit < 1 ? QString() : spine;
     if (label != s.printed || unit != s.printedUnit) {
         s.printed = label;

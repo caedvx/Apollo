@@ -9,7 +9,7 @@ using namespace apollo;
 
 namespace {
 
-// Exactly what the old app writes (the JSON library prettyPrint, encodeDefaults = false, no trailing newline).
+// The exact stored format (4-space pretty print, defaults left out, no trailing newline).
 const std::string BOTH_EARS = R"({
     "id": "b113693c-b542-4416-9e5a-00eb7c6538f3",
     "name": "Wan'er SG2 Lion",
@@ -62,7 +62,7 @@ const std::string PER_EAR = R"({
 
 }  // namespace
 
-TEST_CASE("eq json round trips the the old app format byte for byte", "[eq_json]") {
+TEST_CASE("eq json round trips the stored format byte for byte", "[eq_json]") {
     for (const std::string& text : {BOTH_EARS, PER_EAR}) {
         auto p = profileFromJson(text);
         REQUIRE(p);
@@ -99,7 +99,7 @@ TEST_CASE("eq json ignores unknown keys and accepts integer numbers", "[eq_json]
     REQUIRE(p->left.filters[0].fc == 1000.0);
 }
 
-TEST_CASE("eq json rejects what the JSON library rejects", "[eq_json]") {
+TEST_CASE("eq json rejects malformed or incomplete profiles", "[eq_json]") {
     REQUIRE_FALSE(profileFromJson(""));
     REQUIRE_FALSE(profileFromJson("not json"));
     REQUIRE_FALSE(profileFromJson("[]"));
@@ -119,7 +119,7 @@ TEST_CASE("eq json rejects numbers too big for a double", "[eq_json]") {
         R"({"id":"a","name":"n","left":{"preampDb":0,"filters":[{"type":"PEAK","fc":-1e400,"gainDb":1,"q":1}]},"right":null})"));
 }
 
-TEST_CASE("eq json escapes names like the JSON library", "[eq_json]") {
+TEST_CASE("eq json escapes quotes, backslashes and control characters in names", "[eq_json]") {
     EqProfile p{"id", "a\\b\n\t\x01", EqChannel{1.5, {}}, std::nullopt};
     std::string text = profileToJson(p);
     REQUIRE(text.contains(R"("name": "a\\b\n\t\u0001",)"));

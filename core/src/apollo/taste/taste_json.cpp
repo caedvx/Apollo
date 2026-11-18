@@ -11,7 +11,7 @@ using Json = nlohmann::ordered_json;
 // Invalid UTF-8 in an id is replaced rather than thrown on, so saving never fails.
 std::string dumpJson(const Json& j) { return j.dump(-1, ' ', false, Json::error_handler_t::replace); }
 
-// Mirrors the old app encodeDefaults = false: default values are left out.
+// Default values are left out.
 Json entryToJson(const TasteEntry& e) {
     Json j = Json::object();
     if (e.skip != 0.0) j["s"] = e.skip;
@@ -28,7 +28,7 @@ Json entriesToJson(const TasteState::Entries& entries) {
     return j;
 }
 
-// A bad type or a missing "t" fails the whole document, as in the old app.
+// A bad type or a missing "t" fails the whole document.
 std::optional<TasteEntry> entryFromJson(const Json& j) {
     if (!j.is_object()) return std::nullopt;
     TasteEntry e;

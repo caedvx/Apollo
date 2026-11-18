@@ -127,7 +127,7 @@ TEST_CASE("banned_toggle_and_reset") {
     CHECK(s.reset("a").entries().empty());
 }
 
-TEST_CASE("taste_json_matches_legacy_bytes") {
+TEST_CASE("taste_json_matches_stored_bytes") {
     const std::string text =
         R"({"entries":{"6zwp":{"p":1.0,"t":1793887711521,"a":"0DGq"},"0ExS":{"s":1.0,"t":1793832066647,"b":true}},)"
         R"("members":["0ExS"],"membersAtMs":1793832066647})";

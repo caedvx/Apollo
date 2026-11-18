@@ -11,7 +11,7 @@
 namespace apollo::ui::player {
 
 namespace {
-// Player: the disc 46 px across at (30, 4), the case 58 × 54 over it.
+// The disc 46 px across at (30, 4), the case 58 × 54 over it.
 constexpr double DISC = 46;
 const QPointF DISC_AT(30, 4);
 const QSizeF CASE_BOX(58, 54);

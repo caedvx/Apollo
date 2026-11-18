@@ -17,7 +17,7 @@ class RailButton;
 class RoundedRect;
 
 /// The destinations along the top as a glass pill with a liquid selection drop (shell "TopBar"); labels hide when
-/// compact. Port of AppShell TopNav + common/LiquidSelector. Sizes itself; the shell centres it.
+/// compact. Sizes itself; the shell centres it.
 class TopNav : public QQuickItem {
     Q_OBJECT
 public:
@@ -39,7 +39,6 @@ private:
 };
 
 /// The destinations as a column of icons in a glass capsule for the side shell ("Islands"); Settings at the foot.
-/// Port of AppShell Rail/RailButton + LiquidSelector.
 class Rail : public QQuickItem {
     Q_OBJECT
 public:

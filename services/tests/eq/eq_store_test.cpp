@@ -54,7 +54,7 @@ TEST_CASE("eq store save list rename duplicate delete", "[eq_store]") {
     REQUIRE(listed[0].id == copy.id);
 }
 
-TEST_CASE("eq store writes <id>.json in the the old app format and leaves no tmp file", "[eq_store]") {
+TEST_CASE("eq store writes <id>.json in the stored format and leaves no tmp file", "[eq_store]") {
     QTemporaryDir tmp;
     EqStore store(pathOf(tmp) / "eq");
     EqProfile a = profile("A");

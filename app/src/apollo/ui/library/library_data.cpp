@@ -20,7 +20,7 @@ std::string sortName(std::string name) {
     return name;
 }
 
-/// Calls `load` up to three times, pausing `delay` then twice that between tries (SongsPage retrying). Runs on a
+/// Calls `load` up to three times, pausing `delay` then twice that between tries. Runs on a
 /// worker; a stopped job gives up at once.
 template <class F>
 auto retrying(std::chrono::milliseconds delay, F load) {
@@ -267,7 +267,7 @@ void LibraryData::setStarred(const StarTargets& targets, bool on) {
         if (on) api.star(targets);
         else api.unstar(targets);
     });
-    // Only songs are loved on ListenBrainz (LibraryOps starSong).
+    // Only songs are loved on ListenBrainz.
     for (const std::string& id : targets.songIds) {
         mirror([id, on](services::BrainzSync& sync, SubsonicApi& api) { sync.songStarred(api.getSong(id), on); });
     }

@@ -28,7 +28,7 @@ QSGNode* VerticalGradient::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
         delete old;
         return nullptr;
     }
-    // the old UI toolkit holds the first and last colours beyond the ends, so make sure there are stops at 0 and 1.
+    // The gradient holds the first and last colours beyond the ends, so make sure there are stops at 0 and 1.
     QGradientStops stops = stops_;
     std::ranges::sort(stops, {}, &QGradientStop::first);
     if (stops.front().first > 0) stops.prepend({0, stops.front().second});

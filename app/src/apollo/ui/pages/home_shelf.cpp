@@ -106,7 +106,7 @@ HomeShelf::HomeShelf(PageEnv& env, QQuickItem* parent) : QQuickItem(parent), env
     play_ = new PillButton(env_.ui, QStringLiteral("Play"), true, QStringLiteral("play_arrow"), caption_);
     heart_ = new IconButton(env_.ui, QStringLiteral("favorite_border"), QStringLiteral("Add to favourites"), caption_,
                             HEART_SIZE, HEART_SIZE * 0.55);
-    // Favourite and rate the album facing you without opening it (CdShelf).
+    // Favourite and rate the album facing you without opening it.
     stars_ = new player::RatingStars(caption_);
     connect(play_, &Pressable::clicked, this, [this] {
         if (centre_ >= 0) ui::playAlbum(env_, albums_[static_cast<size_t>(centre_)].id);
@@ -389,7 +389,7 @@ void HomeShelf::wheelEvent(QWheelEvent* event) {
         event->ignore();
         return;
     }
-    // the old UI toolkit counts notches towards the user (and to the right) as positive; Qt's angleDelta is the other way.
+    // The shelf counts notches towards the user (and to the right) as positive; Qt's angleDelta is the other way.
     const double dx = -event->angleDelta().x() / 120.0;
     const double dy = -event->angleDelta().y() / 120.0;
     const double delta = std::abs(dx) > std::abs(dy) ? dx : dy;

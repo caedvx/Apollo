@@ -10,7 +10,7 @@
   lambdas `static_cast` the `QQuickItem*` back to its `SongRow` or `AlbumTile`.
 - `std::exchange(flag, false)`: reads a flag and clears it in one step (`rebindAll_`).
 - Smooth wheel (`ScrollView`): every notch moves a `Spring`'s target; the spring keeps its velocity when
-  retargeted, so quick notches add up into one glide (Scrolling). The content moves by whole pixels.
+  retargeted, so quick notches add up into one glide. The content moves by whole pixels.
 - `friend class ScrollBar`: the scrollbar lives in the .cpp only, but may call the view's private `setOffset`.
 - Type erasure with `std::any` (`LibraryData`): one cache and one waiting list hold every kind of result;
   `request<T>` is a member template that puts a `T` in and `std::any_cast<const T&>` takes it out again

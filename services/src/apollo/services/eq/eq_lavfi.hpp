@@ -27,7 +27,7 @@ bool isActive(const std::optional<EqProfile>& profile);
 /// nullopt when there is nothing to apply (no profile, or every filter off and no preamp).
 std::optional<std::string> build(const std::optional<EqProfile>& profile, int sampleRate, bool autoPreamp);
 std::vector<FilterCommand> commands(const EqProfile& profile, int sampleRate, bool autoPreamp);
-/// A double the way the old app prints it: "1.0", "-4.0", "0.123", "1.0E-5".
+/// A double printed as "1.0", "-4.0", "0.123", "1.0E-5".
 std::string formatDouble(double value);
 
 }  // namespace eq_lavfi

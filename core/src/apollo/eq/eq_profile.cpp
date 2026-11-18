@@ -67,7 +67,7 @@ std::vector<std::string> splitLines(std::string_view text) {
     return lines;
 }
 
-// strtod never throws: overflow gives infinity and underflow gives 0, like the old app's toDouble().
+// strtod never throws: overflow gives infinity and underflow gives 0.
 double toDouble(const std::string& s) { return std::strtod(s.c_str(), nullptr); }
 
 }  // namespace

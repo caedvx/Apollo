@@ -19,7 +19,7 @@ namespace apollo::ui::lyrics {
 
 namespace {
 
-// LyricsView: the list starts TOP_FADE + 8 down and can scroll its last line to the middle; lines keep at least
+// The list starts TOP_FADE + 8 down and can scroll its last line to the middle; lines keep at least
 // 20 px from the sides; the note sits 24 px in.
 constexpr double TOP_PAD = TOP_FADE + 8;
 constexpr double MIN_SIDE = 20;
@@ -32,7 +32,7 @@ QString qs(const std::string& s) { return QString::fromStdString(s); }
 
 }  // namespace
 
-/// The list's scroll view, telling the lyrics when the listener turns the wheel (the old app's watchUserScroll).
+/// The list's scroll view, telling the lyrics when the listener turns the wheel.
 class LyricsScroll : public ScrollView {
 public:
     LyricsScroll(std::function<void()> onUser, QQuickItem* parent) : ScrollView(parent), onUser_(std::move(onUser)) {}
@@ -113,7 +113,7 @@ void LyricsView::onState() {
     const std::string id = song ? song->id : std::string();
     clock_.report(state_.positionMs, state_.playing);
     if (id != songId_) {
-        // A new song starts a new list (the old app keys FocusLines by song id).
+        // A new song starts a new list.
         songId_ = id;
         showLyrics(std::nullopt);
         setNote(QString());
@@ -253,7 +253,7 @@ void LyricsView::updateSweep() {
     item->setFills(std::move(fills));
 }
 
-// the old app's LaunchedEffect(focus, following, scale): glide the focus to a third of the way down, or put it there at
+// On a new focus, follow state or scale: glide the focus to a third of the way down, or put it there at
 // once when the scale changed (everything reflowed) or motion is reduced.
 void LyricsView::startGlide() {
     if (!following_ || focus_ < 0 || focus_ >= static_cast<int>(items_.size())) return;
@@ -277,7 +277,7 @@ void LyricsView::startGlide() {
     runTicker();
 }
 
-// Re-aims every frame, because the rows resize while it moves (LyricsView glideTo).
+// Re-aims every frame, because the rows resize while it moves.
 void LyricsView::glide(std::int64_t dtMs) {
     if (!gliding_) return;
     if (!following_ || focus_ < 0 || focus_ >= static_cast<int>(items_.size())) {

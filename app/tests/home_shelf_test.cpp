@@ -154,7 +154,7 @@ TEST_CASE("home shelf: sized like CdShelf, the case under 460 px, stage and capt
     CHECK(cd::edgeFade(-5, 1000, 0) == 1);
 }
 
-TEST_CASE("home shelf: eight cases either side, farthest first; rounding as the old app's", "[home]") {
+TEST_CASE("home shelf: eight cases either side, farthest first; halves round up", "[home]") {
     CHECK(home_shelf::roundHalfUp(2.5) == 3);
     CHECK(home_shelf::roundHalfUp(-1.5) == -1);
     CHECK(home_shelf::centreOf(3.4, 10) == 3);

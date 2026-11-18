@@ -16,7 +16,7 @@ class CoverLoader : public QObject {
 public:
     using QObject::QObject;
 
-    /// Covers asked for at least this big may come from better art than the server's (Cover: size >= 500).
+    /// Covers asked for at least this big may come from better art than the server's.
     static constexpr int HI_RES_FROM_PX = 500;
 
     /// `sizePx` is the largest side wanted, in device pixels; implementations may return a bigger image.

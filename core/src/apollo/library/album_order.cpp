@@ -11,7 +11,7 @@
 namespace apollo::album_order {
 namespace {
 
-// ASCII-only lowercase: an approximation of the old app's Unicode-aware lowercase().
+// ASCII-only lowercase: an approximation of Unicode-aware lowercasing.
 std::string sortName(const std::string& name) {
     std::string s = ascii::lowerAscii(std::string(ascii::trim(name)));
     if (s.starts_with("the ")) s.erase(0, 4);

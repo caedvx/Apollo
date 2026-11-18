@@ -39,7 +39,7 @@ SongsArrangement arrangeSongs(const std::vector<Song>& songs, SongSort sort) {
     auto before = [&](int a, int b) {
         const SortKey& x = keys[static_cast<size_t>(a)];
         const SortKey& y = keys[static_cast<size_t>(b)];
-        // std::tie compares field by field, like the old app's compareBy(...).thenBy(...).
+        // std::tie compares field by field.
         switch (sort) {
             case SongSort::Artist: return std::tie(x.artist, x.album, x.disc, x.track) < std::tie(y.artist, y.album, y.disc, y.track);
             case SongSort::Album: return std::tie(x.album, x.disc, x.track) < std::tie(y.album, y.disc, y.track);
@@ -48,7 +48,7 @@ SongsArrangement arrangeSongs(const std::vector<Song>& songs, SongSort sort) {
         }
         return false;
     };
-    // Stable, as the old app's sortedWith: equal songs keep the server's order.
+    // Stable: equal songs keep the server's order.
     std::stable_sort(order.begin(), order.end(), before);
 
     // Group by album (a song without one is its own group), groups in the order their first song appeared.
@@ -73,7 +73,7 @@ SongsArrangement arrangeSongs(const std::vector<Song>& songs, SongSort sort) {
         for (int i : group) out.ordered.push_back(songs[static_cast<size_t>(i)]);
     }
 
-    // Runs of neighbours with the same album id (as the old app compares them: two songs without one share a run).
+    // Runs of neighbours with the same album id (two songs without one share a run).
     const int count = static_cast<int>(out.ordered.size());
     int start = 0;
     for (int i = 1; i <= count; ++i) {

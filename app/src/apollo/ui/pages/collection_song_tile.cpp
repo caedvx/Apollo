@@ -21,7 +21,7 @@ namespace apollo::ui {
 
 namespace {
 
-// CollectionPages SongTile: 22 px corners, 12 px in at both sides, a 52 px cover with 8 px corners, 12 px between
+// Song tile: 22 px corners, 12 px in at both sides, a 52 px cover with 8 px corners, 12 px between
 // it and the text, the "N · time" line 2 px below the others, a 30 px heart.
 constexpr double RADIUS = 22;
 constexpr double PAD_X = 12;
@@ -122,7 +122,7 @@ void SongTile::layout() {
     const double mid = height() / 2;
     cover_->setPosition(QPointF(PAD_X, std::round(mid - COVER / 2)));
 
-    // A Row: the heart takes room only while it shows; the text column gets the rest (Modifier.weight(1f)).
+    // In a row: the heart takes room only while it shows; the text column gets the rest.
     double right = width() - PAD_X;
     if (heart_->isVisible()) {
         right -= HEART;

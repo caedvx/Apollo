@@ -14,7 +14,7 @@ class Executor;
 namespace apollo::ui {
 
 /// Picks a text file through the XDG desktop portal (org.freedesktop.portal.FileChooser over D-Bus), the way
-/// sandboxed and Wayland apps open files without a widget toolkit; the old app used AWT's FileDialog. The file is
+/// sandboxed and Wayland apps open files without a widget toolkit. The file is
 /// read on a worker thread. Without a portal (no D-Bus, no FileChooser backend) it says `unavailable` and the page
 /// falls back to pasting.
 class FilePortal : public QObject {

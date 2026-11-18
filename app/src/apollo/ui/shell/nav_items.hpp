@@ -16,7 +16,7 @@ class Text;
 /// The destinations in nav order: the rail items, then Settings.
 const std::vector<RailItem>& navItems();
 
-/// Sizes from AppShell, in logical pixels.
+/// Navigation sizes, in logical pixels.
 namespace navMetrics {
 inline constexpr double TOP_HEIGHT = 52;
 inline constexpr double TOP_PAD = 6;
@@ -36,7 +36,7 @@ inline constexpr double RAIL_ICON = 22;
 inline constexpr double RAIL_DIVIDER_PAD = 4;
 }  // namespace navMetrics
 
-/// One top-bar tab: icon plus an optional label, muted unless selected. No hover fill or squish (as in the old app).
+/// One top-bar tab: icon plus an optional label, muted unless selected. No hover fill or squish.
 class NavTab : public Pressable {
     Q_OBJECT
 

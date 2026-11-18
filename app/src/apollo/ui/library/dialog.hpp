@@ -21,7 +21,7 @@ class Text;
 class TextField;
 class Tween;
 
-/// A small modal panel in the middle of the window, as the old app's AlertDialog: the window dimmed behind it, a title,
+/// A small modal panel in the middle of the window: the window dimmed behind it, a title,
 /// the content, then the buttons at the bottom right. A click outside the panel or Escape closes it; so does a
 /// button, after it has done its thing. Deletes itself once closed.
 class Dialog : public QQuickItem {
@@ -67,12 +67,12 @@ private:
     bool closing_ = false;
 };
 
-/// Asks for a name (Collections NameDialog): a field holding `initial`, Cancel and `action`. `done` gets the
+/// Asks for a name: a field holding `initial`, Cancel and `action`. `done` gets the
 /// trimmed name; a blank one does nothing. Enter confirms.
 Dialog* openNameDialog(UiContext& ui, QQuickItem* anchor, const QString& title, const QString& action,
                        const QString& initial, std::function<void(const QString& name)> done);
 
-/// Adds songs to a playlist (LibraryWidgets AddToPlaylistDialog): every playlist with its song count, one click
+/// Adds songs to a playlist: every playlist with its song count, one click
 /// adds to it; or a new playlist made with them. Writes go through `env.library`.
 Dialog* openAddToPlaylist(PageEnv& env, QQuickItem* anchor, std::vector<std::string> songIds);
 

@@ -23,11 +23,11 @@ class RoundedRect;
 class Text;
 class VirtualList;
 
-// The queue's pure rules (port of player/Player remaining() and the QueuePanel header), kept apart from the items
+// The queue's pure rules, kept apart from the items
 // so tests can check them without a window.
 namespace queue {
 
-/// Queue position of the first upcoming song: the one after the current (as in the old app, after position 0 when nothing
+/// Queue position of the first upcoming song: the one after the current (after position 0 when nothing
 /// is current). Songs already played stay in the queue but are not shown.
 int firstUpcoming(const services::PlayerState& state);
 /// How many songs come after the current one.
@@ -39,7 +39,7 @@ QString subtitle(const services::PlayerState& state);
 
 }  // namespace queue
 
-/// One upcoming song (Player QueueRow): 40 px cover, title over artist, duration in Geist Mono, a soft hover.
+/// One upcoming song: 40 px cover, title over artist, duration in Geist Mono, a soft hover.
 /// clicked() jumps to it; a right click offers "Instant mix". As a tile it sits on its own piece of glass.
 class QueueRow : public ContextPressable {
     Q_OBJECT
@@ -76,7 +76,7 @@ private:
     Text* duration_;
 };
 
-/// What plays next (port of player/Player QueuePanel): "Up next" with the songs left and time left, the current
+/// What plays next: "Up next" with the songs left and time left, the current
 /// song on a lit card (optional: Now Playing has it on screen already), then the upcoming songs as a virtual list.
 /// Follows PlayerActions::stateChanged and scrolls back to the top whenever the current song changes. Fills the size
 /// it is given; draws no background (the queue drawer and Now Playing put it on glass), except as tiles: each upcoming
@@ -90,7 +90,7 @@ public:
     /// Scrolls the list back to the song right after the current one (when the drawer opens).
     void scrollToCurrent(bool animated);
     VirtualList* list() const { return list_; }
-    /// the old app's `tiles`: the upcoming songs as glass tiles.
+    /// The upcoming songs as glass tiles.
     void setTiles(bool tiles);
     bool tiles() const { return tiles_; }
 

@@ -22,7 +22,7 @@ namespace apollo::ui {
 
 namespace {
 
-// Sizes from player/Player QueuePanel and QueueRow, in logical pixels.
+// Queue panel and row sizes, in logical pixels.
 constexpr double HEADER_X = 20;
 constexpr double HEADER_TOP = 22;
 constexpr double HEADER_BOTTOM = 12;
@@ -62,7 +62,7 @@ void placeText(Text* text, double x, double y, double width) {
     text->setSize(QSizeF(std::max(0.0, width), text->implicitHeight()));
 }
 
-/// Rows with a gap between them (LazyColumn's spacedBy), none after the last.
+/// Rows with a gap between them (evenly spaced), none after the last.
 class QueueList : public VirtualList {
 public:
     using VirtualList::VirtualList;
@@ -103,7 +103,7 @@ QString remaining(const services::PlayerState& state) {
     for (std::size_t i = static_cast<std::size_t>(std::max(state.index, 0)); i < state.queue.size(); ++i) {
         seconds += state.queue[i].durationSec.value_or(0);
     }
-    // the old app's Int division truncates towards zero, as C++'s does.
+    // Integer division truncates towards zero.
     seconds -= state.positionMs / 1000;
     const long long minutes = (std::max(seconds, 0LL) + 59) / 60;
     if (minutes >= 60) return QStringLiteral("%1 h %2 min").arg(minutes / 60).arg(minutes % 60);
@@ -189,13 +189,13 @@ QueuePanel::QueuePanel(UiContext& ui, services::PlayerActions& player, bool show
     cardCover_->setRadius(CARD_COVER_RADIUS);
     cardCover_->setPosition(QPointF(CARD_PAD, CARD_PAD));
     cardCover_->setSize(QSizeF(CARD_COVER, CARD_COVER));
-    // the old app spins a 14 px disc here; the equalizer mark the song lists use stands in for it.
+    // The playing mark: the equalizer icon the song lists use.
     cardMark_ = new Icon(QStringLiteral("equalizer"), colors::OnTintMuted, MARK, card_);
     cardLabel_ = new Text(QStringLiteral("Now playing"), type::label(), colors::OnTintMuted, card_);
     cardTitle_ = new Text(QString(), weighted(type::body(), QFont::DemiBold), colors::OnBg, card_);
     cardArtist_ = new Text(QString(), type::detail(), colors::OnTintMuted, card_);
 
-    // the old UI toolkit wraps the hint over two lines; Text is one line, so it is split where it reads naturally.
+    // The hint takes two lines; Text is one line, so it is split where it reads naturally.
     empty_[0] = new Text(QStringLiteral("Nothing queued. Start a mix from any"), type::detail(), colors::OnBgMuted, this);
     empty_[1] = new Text(QStringLiteral("song, album or artist."), type::detail(), colors::OnBgMuted, this);
 
@@ -258,8 +258,8 @@ void QueuePanel::onState() {
     for (Text* line : empty_) line->setVisible(upcoming == 0);
     list_->setVisible(upcoming > 0);
     list_->setCount(upcoming);
-    // A new current song brings the list back to the top, where the songs after it are (the old app animates this only
-    // when scrolled away; scrollTo does nothing when already there).
+    // A new current song brings the list back to the top, where the songs after it are
+    // (scrollTo does nothing when already there).
     if (moved) scrollToCurrent(true);
     polish();
 }

@@ -1,7 +1,7 @@
 # C++ notes: playlist editing, ratings, dialogs (app/src/apollo/ui/library, pages/playlist*)
 
 - One write queue: `LibraryData::write(failure, job, then)` posts every server write to a one-thread `Executor`, so
-  writes land in the order made (index-based playlist removals hit the right rows, as the old app's `Channel` does). The
+  writes land in the order made (index-based playlist removals hit the right rows). The
   job runs on that thread; the answer is posted back to `QCoreApplication::instance()` and dropped if the
   `QPointer<LibraryData>` has gone null. Failures become `notice("Couldn't add to Road trip: reason")`.
 - Optimistic edits: the page changes its own copy first (`std::vector::erase` / `insert` for remove and move), then
@@ -17,7 +17,7 @@
   `std::function<void(std::function<void(std::vector<std::string>)>)>`; the braced `{id}` builds the vector.
 - `Dialog` is a window-wide item like `ContextMenu`: it eats every click and key so nothing behind reacts, closes on
   a click outside its panel or Escape, fades out and `deleteLater()`s itself. Content goes in `body()`; buttons are
-  laid out right-aligned in the order added (Material's dismiss-then-confirm).
+  laid out right-aligned in the order added (dismiss, then confirm).
 - A callback that may outlive its page captures `QPointer<PlaylistPage>` and checks it (rename from a dialog the
   page didn't own); `deletePlaylist(playlist, context, then)` skips `then` if `context` has gone.
 - Default member arguments keep old callers compiling: `menus::forSong(env, song, anchor = nullptr)` opens the dialog
@@ -25,8 +25,8 @@
 - Virtual hooks with an empty default (`CoverLoader::describe`, `Page::focusPrimary`): only the classes that care
   override them, and callers never need a cast. Unnamed parameters (`const QString& /*album*/`) avoid
   unused-parameter warnings under `-Werror`.
-- Hi-res covers are looked up only for covers drawn at 500 device px or more (Cover), so a grid of small tiles
+- Hi-res covers are looked up only for covers drawn at 500 device px or more, so a grid of small tiles
   doesn't send hundreds of lookups; `ServerCoverLoader` also remembers what it was told in a `QSet`.
-- Password dots: `QQuickTextInput::setPasswordCharacter(QChar(0x2022))`, the old UI toolkit's bullet; Qt's default is U+25CF.
-- the old app deletes a playlist at once; here Delete asks first in a dialog ("Delete Road trip?"), the one deliberate
-  difference. Playlist and favourite rows keep a heart but no stars, as the old app's song tiles.
+- Password dots: `QQuickTextInput::setPasswordCharacter(QChar(0x2022))`, a bullet; Qt's default is U+25CF.
+- A playlist is gone for good, so Delete asks first in a dialog ("Delete Road trip?"). Playlist and favourite
+  rows keep a heart but no stars.

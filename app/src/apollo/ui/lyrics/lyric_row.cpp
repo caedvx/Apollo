@@ -23,7 +23,7 @@ namespace apollo::ui::lyrics {
 
 namespace {
 
-// Row padding (LyricsView: vertical 8, horizontal 4), the corner of its hover and the height of a blank line.
+// Row padding (vertical 8, horizontal 4), the corner of its hover and the height of a blank line.
 constexpr double PAD_X = 4;
 constexpr double PAD_Y = 8;
 constexpr double HOVER_RADIUS = 8;

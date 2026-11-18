@@ -25,7 +25,7 @@ namespace apollo::ui {
 
 namespace {
 
-// Sizes from player/Player, in logical pixels.
+// Player bar sizes, in logical pixels.
 constexpr double PADDING = 16;
 constexpr double ROW_PAD = 6;           // inside the hover area round art and text
 constexpr double ART_GAP = 12;
@@ -56,7 +56,7 @@ QFont titleFont() {
 
 QString qs(const std::string& s) { return QString::fromStdString(s); }
 
-/// Splits `text` into the part that fits on a first line of `width` and the rest (the old UI toolkit's maxLines = 2; the
+/// Splits `text` into the part that fits on a first line of `width` and the rest (two lines at most; the
 /// second line elides itself).
 std::pair<QString, QString> twoLines(const QString& text, const QFont& font, double width) {
     QTextLayout layout(text, font);
@@ -194,7 +194,7 @@ void PlayerBar::onState() {
     songId_ = id;
 
     title_->setText(song ? qs(song->title) : QStringLiteral("Nothing playing"));
-    // As in the old app, a song without an artist falls back to the empty-bar hint too.
+    // A song without an artist falls back to the empty-bar hint too.
     artist_->setText(song && song->artist ? qs(*song->artist) : QStringLiteral("Pick an album or start a mix"));
     nowPlaying_->setEnabled(song != nullptr);
     emptyArt_->setVisible(song == nullptr);
@@ -272,7 +272,7 @@ void PlayerBar::geometryChange(const QRectF& next, const QRectF& previous) {
 }
 
 void PlayerBar::updatePolish() {
-    // A the old UI toolkit Row of three weighted parts inside 16 px padding; the middle stops growing at 560 px and the tools
+    // A row of three weighted parts inside 16 px padding; the middle stops growing at 560 px and the tools
     // follow straight after it.
     const double inner = std::max(0.0, width() - 2 * PADDING);
     const double share = inner / (LEFT_WEIGHT + MIDDLE_WEIGHT + RIGHT_WEIGHT);
@@ -306,7 +306,7 @@ void PlayerBar::layoutLeft(double x, double width, double centreY) {
     artist_->setPosition(QPointF(textX, std::round(textTop + title_->implicitHeight())));
     artist_->setSize(QSizeF(textW, artist_->implicitHeight()));
 
-    // Heart and stars take what the title leaves. As in a the old UI toolkit Row the heart narrows when short of room (its icon
+    // Heart and stars take what the title leaves. As in a weighted row the heart narrows when short of room (its icon
     // stays centred); it goes once its icon no longer fits. The stars show only when all five fit.
     if (song) {
         const double end = x + width;

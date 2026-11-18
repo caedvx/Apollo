@@ -15,7 +15,7 @@ class IconButton;
 class RoundedRect;
 class Text;
 
-/// A song as a tile of its own (CollectionPages SongTile): a piece of glass 76 px tall with 22 px corners holding
+/// A song as a tile of its own: a piece of glass 76 px tall with 22 px corners holding
 /// the cover, the title, "artist · album" and "N · 3:07", with a heart at the end on hover or when starred. The
 /// playing song's tile is lit, its title bold and a mark stands before its time. clicked() plays it; right click asks
 /// for the song menu.
@@ -24,7 +24,7 @@ class SongTile : public ContextPressable {
 
 public:
     static constexpr double HEIGHT = 76;
-    /// Narrowest a tile gets in a grid (CollectionPages TILE_MIN).
+    /// Narrowest a tile gets in a grid.
     static constexpr double MIN_WIDTH = 300;
 
     explicit SongTile(UiContext& ui, QQuickItem* parent = nullptr);

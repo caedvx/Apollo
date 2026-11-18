@@ -8,8 +8,8 @@
 namespace apollo::services {
 
 /// Password storage through libsecret's `secret-tool`; every call fails soft when no keyring is available.
-/// Entries carry the attributes `service=apollo user=<user>`, shared with the old app. Calls block for up to
-/// 5 s each, so run them on an Executor.
+/// Entries carry the attributes `service=apollo user=<user>`. Calls block for up to 5 s each, so run them on
+/// an Executor.
 class Keyring {
 public:
     /// Keyring entries for the rating-sync services, kept apart from the Navidrome login.

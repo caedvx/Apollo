@@ -15,9 +15,9 @@
 namespace apollo::ui {
 
 namespace {
-// Scrolling: a critically damped spring, so retargeting mid-glide keeps its velocity.
+// A critically damped spring, so retargeting mid-glide keeps its velocity.
 constexpr SpringSpec GLIDE{1.0, 260};
-// Scrolling.old-runtime ScrollbarStyle.
+// Scrollbar style.
 constexpr double BAR_THICKNESS = 6;
 constexpr double BAR_MARGIN = 3;
 constexpr double BAR_INSET_Y = 6;
@@ -193,7 +193,7 @@ void ScrollView::wheelEvent(QWheelEvent* event) {
         // A touchpad reports how far the fingers moved: follow them directly.
         scrollTo(offset_ - pixels.y());
     } else {
-        // Wheel notches come as whole steps (120 units); smaller fractions get half weight (Scrolling).
+        // Wheel notches come as whole steps (120 units); smaller fractions get half weight.
         const double notches = event->angleDelta().y() / 120.0;
         if (notches == 0) {
             event->ignore();
