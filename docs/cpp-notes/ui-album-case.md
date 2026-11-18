@@ -14,7 +14,8 @@
 - The flight hand-off (Pages `caseBounds` / `hideCase`): every layout reports `case_->sceneBox()` with
   `CaseFlight::setTarget` while the flight is opening this album; `attachPage` gives the flight the page's case and
   `DiscSpin` once the case exists. `followFlight()` runs on `CaseFlight::changed`: hidden while `hidesOnPage()`,
-  then `lidTo(1)`, which picks the lid up wherever the landing flight left it.
+  then `lidTo(1)`, which picks the lid up wherever the landing flight left it. The case is also tagged "case-<id>"
+  for tiles elsewhere (ui-shared.md); Home tags nothing, so the shelf's CaseFlight and the shared flight never meet.
 - One `DiscSpin` drives the tray disc; it plays only while *this* album's song is playing (Pages `spinning`).
   `showPlaying()` sets it before its "same song as before?" early return, so pause/play still reaches it.
 - The lift after a play is one `Tween` from 0 to 1 (MOVE): while 0 < t < 1 the tray shows no disc and a separate

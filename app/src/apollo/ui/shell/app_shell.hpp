@@ -33,6 +33,7 @@ class Pressable;
 class QueuePanel;
 class Rail;
 class RoundedRect;
+class SharedElements;
 class Text;
 class TopNav;
 class Tween;
@@ -91,6 +92,9 @@ public:
     /// The case flying between the Home shelf and an album page (AppShell's CaseFlight), over the pages and
     /// under the chrome. A rail switch cancels it; going back from an album to Home flies the case home.
     cd::CaseFlight* flight() const { return flight_; }
+    /// What carries across when opening a page, going back, and opening or closing Now Playing (Shared):
+    /// artist discs, album cases, the player bar's case and disc. Above everything, chrome included.
+    SharedElements* shared() const { return shared_; }
 
     bool queueOpen() const { return queueOpen_; }
     void setQueueOpen(bool open);
@@ -175,6 +179,7 @@ private:
     Text* noticeText_;
     Glass* barGlass_;
     PlayerBar* playerBar_;
+    SharedElements* shared_;
 
     Tween* libraryFade_;
     Tween* nowPlayingFade_;
@@ -185,6 +190,8 @@ private:
 
     PageStack stack_;
     bool nowPlaying_ = false;
+    /// Now Playing as last applied: whether its case and disc have already been carried over.
+    bool nowPlayingShown_ = false;
     bool showLyrics_ = false;
     bool lyricsExpanded_ = false;
     bool queueOpen_ = false;

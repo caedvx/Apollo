@@ -47,7 +47,6 @@ constexpr double TOOL = 36;
 constexpr double LEFT_WEIGHT = 1;
 constexpr double MIDDLE_WEIGHT = 1;
 constexpr double RIGHT_WEIGHT = 1.3;
-constexpr int COVER_PX = 600;
 
 QFont titleFont() {
     QFont f = type::body();
@@ -98,7 +97,7 @@ PlayerBar::PlayerBar(UiContext& ui, services::PlayerActions& player, QQuickItem*
     emptyArt_ = new RoundedRect(nowPlaying_);
     emptyArt_->setColor(colors::Surface3);
     emptyArt_->setRadius(7);
-    art_ = new player::BarArt(nowPlaying_);
+    art_ = new player::BarArt(ui, nowPlaying_);
     title_ = new Text(QString(), titleFont(), colors::OnBg, nowPlaying_);
     artist_ = new Text(QString(), type::detail(), colors::OnBgMuted, nowPlaying_);
     heart_ = new IconButton(ui, QStringLiteral("favorite_border"), QStringLiteral("Add to favourites"), this, HEART,
@@ -167,9 +166,6 @@ PlayerBar::PlayerBar(UiContext& ui, services::PlayerActions& player, QQuickItem*
     connect(mix_, &Pressable::clicked, &player_, [this] { player_.mixFromCurrent(); });
 
     connect(&player_, &services::PlayerActions::stateChanged, this, &PlayerBar::onState);
-    connect(&ui_.covers, &CoverLoader::loaded, this, [this](const QString& id) {
-        if (coverArt_ && qs(*coverArt_) == id) showCover();
-    });
     onState();
 }
 
@@ -205,12 +201,11 @@ void PlayerBar::onState() {
     art_->setVisible(song != nullptr);
     art_->setPlaying(song && state_.playing);
     if (newSong) {
-        coverArt_ = song ? song->coverArt : std::nullopt;
         // Its album is known here, so a better cover can be looked for while it plays (Now Playing shows it large).
         if (song && song->coverArt && song->album) {
             ui_.covers.describe(qs(*song->coverArt), qs(*song->album), song->artist ? qs(*song->artist) : QString());
         }
-        showCover();
+        art_->setSong(song);
     }
 
     heart_->setVisible(song != nullptr);
@@ -269,10 +264,6 @@ void PlayerBar::showPosition() {
     const QString time = player::formatTime(shown);
     if (time != elapsed_->text()) elapsed_->setText(time);
     seek_->setValue(dragging_.value_or(player::seekFraction(position, duration)));
-}
-
-void PlayerBar::showCover() {
-    art_->setCover(coverArt_ ? ui_.covers.get(qs(*coverArt_), COVER_PX) : QImage());
 }
 
 void PlayerBar::geometryChange(const QRectF& next, const QRectF& previous) {

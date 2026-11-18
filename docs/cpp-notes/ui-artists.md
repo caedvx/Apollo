@@ -32,4 +32,5 @@
   retargets only when the target changes, so resting the pointer costs nothing. At rest the yaw is 0, so the
   case is a still frame. The tile's height is the case's (width · 125 / 142) plus the two text lines.
 - Play all is ours (the old app has only Instant mix): Instant mix keeps the old app's white pill first, Play all follows in
-  outline. A case opens the album with a plain `env.open`, without a case flight, as the old app does there.
+  outline. A case opens the album with a plain `env.open`, without a case flight; the shared "case-<id>" tag carries
+  it into the album page instead, as the card's "disc-<id>" carries the disc into the Artist page (ui-shared.md).

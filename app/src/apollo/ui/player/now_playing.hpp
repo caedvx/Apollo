@@ -77,6 +77,8 @@ public:
     player::CaseAndDisc* caseAndDisc() const { return case_; }
     /// The one sliding out after an album change, until it is gone.
     player::CaseAndDisc* leavingCase() const;
+    /// The shell is fading this whole screen in or out: the case and disc fade as one picture meanwhile.
+    void setFading(bool fading);
 
 signals:
     /// The back button: return to the library.
@@ -128,6 +130,7 @@ private:
     QPointer<player::CaseAndDisc> leaving_;
     QString caseKey_;
     Tween* caseIn_;
+    bool fading_ = false;
 
     Glass* card_;
     /// The title and controls: on the card in Card, on the art in Spread.

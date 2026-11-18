@@ -21,6 +21,7 @@
 #include "apollo/ui/scene/text.hpp"
 #include "apollo/ui/ambient/vertical_gradient.hpp"
 #include "apollo/ui/shell/nav.hpp"
+#include "apollo/ui/shell/shared_elements.hpp"
 #include "apollo/ui/shell/shortcuts.hpp"
 #include "apollo/ui/theme/glass_prefs.hpp"
 #include "apollo/ui/theme/theme.hpp"
@@ -130,6 +131,8 @@ AppShell::AppShell(GlassPrefs& glass, CoverLoader& covers, services::PlayerActio
     barGlass_ = new Glass(*chromeBackdrop_, glass, GlassKind::Panel, BAR_RADIUS, chrome_);
     barGlass_->setZ(6);
     playerBar_ = new PlayerBar(*ui_, player, barGlass_);
+    // Created last, so flying elements draw over the chrome too.
+    shared_ = new SharedElements(glass, this);
 
     auto relayout = [this](double) { polish(); };
     libraryFade_ = new Tween(1, [this](double v) {
@@ -138,7 +141,9 @@ AppShell::AppShell(GlassPrefs& glass, CoverLoader& covers, services::PlayerActio
     }, this);
     nowPlayingFade_ = new Tween(0, [this](double v) {
         nowPlayingLayer_->setOpacity(v);
-        nowPlayingLayer_->setVisible(v > 0);
+        // Shown (if still transparent) from the moment it is asked for, so its case and disc can be found to fly to.
+        nowPlayingLayer_->setVisible(v > 0 || nowPlaying_);
+        nowPlayingView_->setFading(v > 0 && v < 1);
     }, this);
     barAway_ = new Tween(0, relayout, this);
     queueShown_ = new Tween(0, relayout, this);
@@ -243,6 +248,7 @@ void AppShell::root(const Dest& dest) {
     const bool again = current_ && current_->dest == dest && current_->page;
     stack_.reset(dest);
     flight_->cancel();
+    shared_->cancel();
     showCurrent();
     if (again && current_ && current_->dest == dest && current_->page) current_->page->focusPrimary();
 }
@@ -263,6 +269,7 @@ void AppShell::showCurrent() {
     if (auto* nav = qobject_cast<TopNav*>(nav_)) nav->setSelected(stack_.root().kind);
     if (auto* rail = qobject_cast<Rail*>(nav_)) rail->setSelected(stack_.root().kind);
     if (current_ && current_->dest == dest) return;
+    PageSlot* leaving = current_;
     if (current_) current_->leave();
 
     auto* slot = new PageSlot(dest, [this] { polish(); }, library_);
@@ -285,6 +292,9 @@ void AppShell::showCurrent() {
     slot->drift->to(0);
     fadeThrough(slot->fade, true);
     current_ = slot;
+    // Things carry across only when opening a page or going back; rail switches slide whole screens.
+    const NavMove move = stack_.lastMove();
+    if (leaving && (move == NavMove::Forward || move == NavMove::Back)) shared_->carry(leaving, slot);
     polish();
     emit pageChanged(dest);
 }
@@ -320,6 +330,13 @@ void AppShell::setQueueOpen(bool open) {
 
 // Applies nowPlaying / showLyrics / lyricsExpanded: crossfades pages and Now Playing, sends the bar away.
 void AppShell::applyModes() {
+    if (nowPlaying_ != nowPlayingShown_) {
+        nowPlayingShown_ = nowPlaying_;
+        if (nowPlaying_) nowPlayingLayer_->setVisible(true);
+        // The bar's case and disc grow into Now Playing's and shrink back into the bar.
+        if (nowPlaying_) shared_->carry(playerBar_, nowPlayingView_);
+        else shared_->carry(nowPlayingView_, playerBar_);
+    }
     fadeThrough(libraryFade_, !nowPlaying_);
     fadeThrough(nowPlayingFade_, nowPlaying_);
     flight_->setShown(!nowPlaying_);
@@ -413,7 +430,7 @@ void AppShell::updatePolish() {
 
     for (QQuickItem* layer : {scene_, ambientLayer_, chrome_, static_cast<QQuickItem*>(ground_),
                               static_cast<QQuickItem*>(ambient_), library_, static_cast<QQuickItem*>(flight_),
-                              nowPlayingLayer_}) {
+                              nowPlayingLayer_, static_cast<QQuickItem*>(shared_)}) {
         layer->setPosition(QPointF(0, 0));
         layer->setSize(size);
     }

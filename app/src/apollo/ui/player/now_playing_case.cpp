@@ -6,6 +6,8 @@
 
 #include "apollo/ui/cd/disc.hpp"
 #include "apollo/ui/cd/jewel_case.hpp"
+#include "apollo/ui/glass/backdrop.hpp"
+#include "apollo/ui/shell/shared_elements.hpp"
 
 namespace apollo::ui::player {
 
@@ -17,16 +19,17 @@ constexpr double DISC_OF_HEIGHT = 0.96;
 constexpr double DISC_SHOWING = 0.55;
 constexpr double HEIGHT_OF_BOX = 0.92;
 constexpr double MAX_HEIGHT = 520;
+// The turned case reaches a little past its box.
+constexpr double LAYER_BLEED = 0.1;
 
 QString qs(const std::optional<std::string>& s) { return s ? QString::fromStdString(*s) : QString(); }
 
-/// The album a song came from, as far as the song knows it: enough to print a spine.
+}  // namespace
+
 Album albumOf(const Song& song) {
     return Album{.id = song.albumId.value_or(song.id), .name = song.album.value_or(song.title), .artist = song.artist,
                  .artistId = song.artistId, .coverArt = song.coverArt};
 }
-
-}  // namespace
 
 CaseAndDiscBoxes caseAndDiscLayout(QSizeF size) {
     const double h = std::max(0.0, std::min({size.height() * HEIGHT_OF_BOX,
@@ -51,7 +54,12 @@ CaseAndDisc::CaseAndDisc(UiContext& ui, bool playing, QQuickItem* parent) : QQui
     case_ = new cd::JewelCase(ui, this);
     case_->setYaw(YAW);
     case_->setVisible(false);
+    // The player bar's case and disc grow into these (Player shared "np-case" / "np-disc").
+    shared::tag(disc_, QStringLiteral("np-disc"));
+    shared::tag(case_, QStringLiteral("np-case"));
 }
+
+CaseAndDisc::~CaseAndDisc() = default;
 
 void CaseAndDisc::setSong(const Song* song) {
     disc_->setCover(song ? qs(song->coverArt) : QString());
@@ -65,9 +73,37 @@ void CaseAndDisc::setSong(const Song* song) {
 
 void CaseAndDisc::setPlaying(bool playing) { spin_->setPlaying(playing); }
 
+void CaseAndDisc::setFade(double opacity) {
+    fade_ = opacity;
+    updateLayer();
+}
+
+void CaseAndDisc::setOneLayer(bool on) {
+    oneLayer_ = on;
+    updateLayer();
+}
+
+void CaseAndDisc::updateLayer() {
+    const bool wanted = (oneLayer_ || fade_ < 1) && parentItem();
+    if (!wanted) {
+        layer_.reset();
+        return;
+    }
+    if (!layer_) {
+        // Drawn by a sibling: a layer can't sit inside what it draws.
+        layer_ = std::make_unique<ItemLayer>(this, parentItem());
+        layer_->setBleed(LAYER_BLEED);
+    }
+    layer_->view()->setZ(z());
+    layer_->view()->setOpacity(fade_);
+    layer_->place(QRectF(position(), size()));
+}
+
 void CaseAndDisc::geometryChange(const QRectF& next, const QRectF& previous) {
     QQuickItem::geometryChange(next, previous);
     if (next.size() != previous.size()) layout();
+    // The picture follows the pair as it slides.
+    if (layer_) layer_->place(next);
 }
 
 void CaseAndDisc::layout() {

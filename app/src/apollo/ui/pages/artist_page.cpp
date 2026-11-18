@@ -18,6 +18,7 @@
 #include "apollo/ui/scene/virtual_grid.hpp"
 #include "apollo/ui/shell/app_shell.hpp"
 #include "apollo/ui/shell/page_env.hpp"
+#include "apollo/ui/shell/shared_elements.hpp"
 #include "apollo/ui/theme/theme.hpp"
 
 namespace apollo::ui {
@@ -181,6 +182,8 @@ void ArtistPage::show(const ArtistWithAlbums& artist) {
 
     disc_->setCover(qs(artist.artist.coverArt));
     disc_->setPrint(QString::fromStdString(artist.artist.name));
+    // The disc the artist's card was showing flies in to become this one (BrowsePages shared "disc-<id>").
+    shared::tag(disc_, QStringLiteral("disc-%1").arg(QString::fromStdString(artist.artist.id)));
     name_->setText(QString::fromStdString(artist.artist.name));
     summary_->setText(artistSummary(artist.albums));
     playAll_->setVisible(!artist.albums.empty());

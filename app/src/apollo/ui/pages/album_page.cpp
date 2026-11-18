@@ -24,6 +24,7 @@
 #include "apollo/ui/scene/virtual_view.hpp"
 #include "apollo/ui/shell/app_shell.hpp"
 #include "apollo/ui/shell/page_env.hpp"
+#include "apollo/ui/shell/shared_elements.hpp"
 #include "apollo/ui/theme/theme.hpp"
 
 namespace apollo::ui {
@@ -173,6 +174,9 @@ void AlbumPage::buildSpread() {
     case_->setFitOpen(true);
     case_->setTrayDisc(true);
     case_->setDiscSpin(spin_);
+    // An album tile's case flies in to become this one (Pages shared "case-<id>"); the Home shelf uses the
+    // CaseFlight instead and tags nothing, so the two never meet.
+    shared::tag(case_, QStringLiteral("case-%1").arg(albumId_));
     liftDisc_ = new cd::Disc(env_.ui, body_);
     liftDisc_->setVisible(false);
     if (env_.flight) env_.flight->attachPage(albumId_, case_, spin_);

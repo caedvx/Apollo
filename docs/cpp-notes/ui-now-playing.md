@@ -33,5 +33,8 @@
 - **Keyed swaps (AnimatedContent by hand).** `caseKey` is the album id (or song id). Same key: the case just takes the
   new song. New key: the old item becomes `leaving_` with its own two `Tween`s (fade over QUICK, slide over MOVE) and
   `deleteLater()`s itself at the end; the new one fades and slides in. `QPointer` makes "already gone" a null check.
+- **Fading a group as one.** Qt Quick multiplies opacity into every node, so a half-faded `CaseAndDisc` showed its
+  disc through its case. `setFade`/`setOneLayer` draw the pair through an `ItemLayer` (a sibling: a layer can't sit
+  inside what it draws) while it fades: the album swap, Now Playing coming or going, the column fading for lyrics.
 - **Gaps in a virtual list.** Tiles are 8 px apart: `QueueList` overrides the three `VirtualView` hooks with a stride
   of row height + gap, and no gap after the last row. Each row creates its `Glass` only the first time it's a tile.

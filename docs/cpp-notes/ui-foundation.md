@@ -19,6 +19,9 @@ builds scene-graph nodes in `updatePaintNode` (called on the render thread while
 - `Backdrop` renders an item subtree into a mipmapped texture every frame with Qt's private
   `QQuickShaderEffectSource` (the one private class; rebuild Apollo whenever Qt updates). `GlassNode`'s
   `preprocess()` asks the texture to update before the frame, like Qt's own ShaderEffect.
+- `ItemLayer` (same file, same private class, owner's call) draws a subtree as one picture with `hideSource`: shared
+  elements fly it (ui-shared.md), Now Playing fades its case and disc as one (ui-now-playing.md). It renders from the
+  item's root node, below its own opacity and transform, so a fading page around it doesn't fade the picture.
 - Frost samples the mip chain (`textureLod`): each level averages twice as wide, standing in for a Gaussian.
 - OpenGL stores rendered textures bottom-up; the shader flips when `QRhi::isYUpInFramebuffer()` says so.
 

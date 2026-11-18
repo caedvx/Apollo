@@ -9,6 +9,7 @@
 #include "apollo/ui/anim/tween.hpp"
 #include "apollo/ui/cd/case_geometry.hpp"
 #include "apollo/ui/cd/jewel_case.hpp"
+#include "apollo/ui/shell/shared_elements.hpp"
 #include "apollo/ui/context.hpp"
 #include "apollo/ui/scene/icon.hpp"
 #include "apollo/ui/scene/rounded_rect.hpp"
@@ -72,6 +73,8 @@ AlbumCaseTile::AlbumCaseTile(UiContext& ui, QQuickItem* parent) : ContextPressab
 void AlbumCaseTile::setAlbum(const Album& album) {
     album_ = album;
     case_->setAlbum(album);
+    // The case flies into the album page and back (Library AlbumTile, shared "case-<id>").
+    shared::tag(case_, QStringLiteral("case-%1").arg(QString::fromStdString(album.id)));
     title_->setText(QString::fromStdString(album.name));
     QStringList parts;
     if (album.artist) parts << QString::fromStdString(*album.artist);

@@ -11,6 +11,8 @@
 #include "apollo/services/api/player_actions.hpp"
 #include "apollo/ui/ambient/ambient_cover.hpp"
 #include "apollo/ui/anim/tween.hpp"
+#include "apollo/ui/cd/disc.hpp"
+#include "apollo/ui/cd/jewel_case.hpp"
 #include "apollo/ui/controls/controls.hpp"
 #include "apollo/ui/desktop/window_size.hpp"
 #include "apollo/ui/glass/backdrop.hpp"
@@ -23,6 +25,7 @@
 #include "apollo/ui/player/queue_panel.hpp"
 #include "apollo/ui/scene/rounded_rect.hpp"
 #include "apollo/ui/scene/text.hpp"
+#include "apollo/ui/shell/shared_elements.hpp"
 #include "apollo/ui/theme/glass_prefs.hpp"
 #include "apollo/ui/theme/theme.hpp"
 
@@ -386,6 +389,12 @@ void NowPlaying::onState() {
 
 player::CaseAndDisc* NowPlaying::leavingCase() const { return leaving_.data(); }
 
+void NowPlaying::setFading(bool fading) {
+    if (fading == fading_) return;
+    fading_ = fading;
+    polish();
+}
+
 void NowPlaying::showCase(const Song* song) {
     const QString key = player::caseKey(song);
     if (case_ && key == caseKey_) {
@@ -400,7 +409,12 @@ void NowPlaying::showCase(const Song* song) {
     if (animate) {
         leaving_ = case_;
         player::CaseAndDisc* old = case_;
-        auto* fade = new Tween(old->opacity(), [old](double v) { old->setOpacity(v); }, old);
+        // One picture from here on, made before the new case so the new one draws over it.
+        old->setOneLayer(true);
+        // Only the case and disc on show carry to the player bar.
+        shared::tag(old->jewelCase(), QString());
+        shared::tag(old->disc(), QString());
+        auto* fade = new Tween(old->fade(), [old](double v) { old->setFade(v); }, old);
         auto* slide = new Tween(0, [old](double t) {
             old->setX(-t * CASE_SLIDE * old->width());
             if (t >= 1) old->deleteLater();
@@ -464,7 +478,9 @@ void NowPlaying::updatePolish() {
     const double artH = std::max(0.0, blockTop - ART_PAD - artTop);
     place(artSlot_, colX, artTop, colW, artH);
     const double in = caseIn_->value();
-    case_->setOpacity(in);
+    case_->setFade(in);
+    // The column fading as the lyrics expand fades the pair too: one picture then as well.
+    case_->setOneLayer(fading_ || (caseAlpha > 0 && caseAlpha < 1));
     case_->setPosition(QPointF((1 - in) * CASE_SLIDE * colW, 0));
     case_->setSize(QSizeF(colW, artH));
 

@@ -14,12 +14,10 @@
 - **Layout by hand in `updatePolish`.** Geometry or state changes call `polish()`; Qt calls `updatePolish()` once
   before the next frame, which places every child like the the old UI toolkit Row it ports (weights 1 : 1 : 1.3, middle capped
   at 560 px, tools packed to the right). Many changes in one frame cost one layout.
-- **Painting once, moving many times.** The case and the three disc layers are drawn with `QPainter` into
-  premultiplied `QImage`s (at least 2× for crisp edges) only when the cover changes; spinning just sets
-  `setRotation` on the label layer, so the GPU turns a texture and the sheen layers above stay put under the light.
-- **the old UI toolkit's sweep gradient in Qt.** `QConicalGradient` runs counter-clockwise, the old UI toolkit's `sweepGradient`
-  clockwise, both from 3 o'clock, so stops go at `1 - t` (`sweep()` in `bar_art.cpp`).
-- **`CompositionMode_Clear` punches holes.** The spindle hole is cleared through each disc layer after painting.
+- **The art is the CD world.** `BarArt` holds a `cd::JewelCase` (58 × 54) over a `cd::Disc` (46 px at 30, 4) with its
+  own `cd::DiscSpin`, as Player uses the same JewelCase and Disc composables. They are tagged "np-case" and
+  "np-disc", so they fly into Now Playing and back (ui-shared.md); being drawn by the GPU at any size, they stay sharp
+  when the flight draws them large. (Earlier they were painted into `QImage`s, which blurred when scaled up.)
 - **Forward declarations keep the contract header light.** `player_bar.hpp` names `IconButton`, `ThinSlider`,
   `player::BarArt`… without including them; children are raw pointers owned by Qt's parent/child tree.
 - **Per-song overrides in `std::unordered_map`.** Heart and stars clicked here are kept by song id and shown at once,

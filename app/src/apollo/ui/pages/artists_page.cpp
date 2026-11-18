@@ -16,6 +16,7 @@
 #include "apollo/ui/scene/virtual_grid.hpp"
 #include "apollo/ui/shell/app_shell.hpp"
 #include "apollo/ui/shell/page_env.hpp"
+#include "apollo/ui/shell/shared_elements.hpp"
 #include "apollo/ui/theme/theme.hpp"
 
 namespace apollo::ui {
@@ -101,6 +102,8 @@ void ArtistCard::setArtist(const Artist& artist) {
     const QString name = QString::fromStdString(artist.name);
     disc_->setCover(artist.coverArt ? QString::fromStdString(*artist.coverArt) : QString());
     disc_->setPrint(name);
+    // Wherever the card is shown (Artists, Favourites, Search), its disc flies into the artist's page.
+    shared::tag(disc_, QStringLiteral("disc-%1").arg(QString::fromStdString(artist.id)));
     name_->setText(name);
     albums_->setText(artist.albumCount ? artistAlbumCount(*artist.albumCount) : QString());
     layout();

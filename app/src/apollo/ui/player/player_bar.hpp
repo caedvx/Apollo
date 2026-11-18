@@ -57,7 +57,6 @@ private:
     void updatePolish() override;
     void onState();
     void showPosition();
-    void showCover();
     void showMarks();
     void layoutLeft(double x, double width, double centreY);
     void layoutMiddle(double x, double width, double height);
@@ -100,7 +99,6 @@ private:
     std::optional<double> dragging_;
     int beforeMute_ = 100;
     std::string songId_;
-    std::optional<std::string> coverArt_;
     /// Heart and stars clicked here, shown at once while the parent saves them.
     std::unordered_map<std::string, bool> starred_;
     std::unordered_map<std::string, int> ratings_;
