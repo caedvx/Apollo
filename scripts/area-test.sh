@@ -10,7 +10,7 @@ dir=build/area-$area
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/apollo-build.lock"
 flock 9
 if [ ! -f "$dir/build.ninja" ]; then
-  cmake -S . -B "$dir" -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-g0" \
+  cmake -S . -B "$dir" -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-g0" \
     -DFETCHCONTENT_SOURCE_DIR_CATCH2="$deps/catch2-src" \
     -DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON="$deps/nlohmann_json-src"
 fi
