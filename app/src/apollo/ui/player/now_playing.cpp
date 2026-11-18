@@ -18,6 +18,7 @@
 #include "apollo/ui/library/widgets.hpp"
 #include "apollo/ui/lyrics/lyrics_view.hpp"
 #include "apollo/ui/player/bar_parts.hpp"
+#include "apollo/ui/player/now_playing_case.hpp"
 #include "apollo/ui/player/player_text.hpp"
 #include "apollo/ui/player/queue_panel.hpp"
 #include "apollo/ui/scene/rounded_rect.hpp"
@@ -40,8 +41,8 @@ constexpr double PAD_TOP = 24;
 constexpr double PAD_BOTTOM = 28;
 constexpr double BACK = 40;
 constexpr double ART_PAD = 12;
-constexpr double ART_MAX = 520;
-constexpr double ART_RADIUS = 14;
+// A new album's case slides in from a tenth of the art's width to the right; the old one leaves as far to the left.
+constexpr double CASE_SLIDE = 0.1;
 // Expanded lyrics: the dim over the left of the window, and how far the case column drifts as it fades.
 constexpr double EXPAND_DIM = 0.5;
 constexpr double EXPAND_DRIFT = 48;
@@ -166,8 +167,7 @@ NowPlaying::NowPlaying(UiContext& ui, services::PlayerActions& player, QQuickIte
     column_ = new QQuickItem(this);
     back_ = new IconButton(*ui_, QStringLiteral("keyboard_arrow_down"), QStringLiteral("Back to library"), column_, BACK, 26);
     artSlot_ = new QQuickItem(column_);
-    cover_ = new CoverImage(ui.covers, artSlot_);
-    cover_->setRadius(ART_RADIUS);
+    caseIn_ = new Tween(1, [this](double) { polish(); }, this);
 
     card_ = new Glass(*backdrop_, ui.glass, GlassKind::Card, RADIUS, column_);
     controls_ = new QQuickItem(column_);
@@ -206,6 +206,7 @@ NowPlaying::NowPlaying(UiContext& ui, services::PlayerActions& player, QQuickIte
         polish();
     }, this);
     queue_ = new QueuePanel(*ui_, player, false, panelBox_);
+    queue_->setTiles(layout_ == NowPlayingLayout::Spread);
     lyricsView_ = new lyrics::LyricsView(ui.glass, player, panelBox_);
     lyricsView_->setVisible(false);
 
@@ -277,6 +278,7 @@ void NowPlaying::setLayout(NowPlayingLayout layout) {
     layout_ = layout;
     const double size = layout == NowPlayingLayout::Card ? TITLE_SIZE : SPREAD_TITLE_SIZE;
     for (Text* line : title_) line->setFont(titleFont(size));
+    queue_->setTiles(layout == NowPlayingLayout::Spread);
     polish();
 }
 
@@ -348,7 +350,7 @@ void NowPlaying::onState() {
 
     const QString cover = song && song->coverArt ? qs(*song->coverArt) : QString();
     ambient_->setCover(cover);
-    cover_->setCover(cover);
+    showCase(song);
 
     title_[0]->setText(song ? qs(song->title) : QStringLiteral("Nothing playing"));
     QStringList detail;
@@ -380,6 +382,42 @@ void NowPlaying::onState() {
     mute_->setIcon(player::volumeIcon(state_.volume));
     volume_->setValue(state_.volume / 100.0);
     polish();
+}
+
+player::CaseAndDisc* NowPlaying::leavingCase() const { return leaving_.data(); }
+
+void NowPlaying::showCase(const Song* song) {
+    const QString key = player::caseKey(song);
+    if (case_ && key == caseKey_) {
+        case_->setSong(song);
+        case_->setPlaying(state_.playing);
+        return;
+    }
+    // Shown for the first time, or while nobody is looking: no transition, as the old UI toolkit composes it afresh.
+    const bool animate = case_ && isVisible();
+    caseKey_ = key;
+    delete leaving_.data();
+    if (animate) {
+        leaving_ = case_;
+        player::CaseAndDisc* old = case_;
+        auto* fade = new Tween(old->opacity(), [old](double v) { old->setOpacity(v); }, old);
+        auto* slide = new Tween(0, [old](double t) {
+            old->setX(-t * CASE_SLIDE * old->width());
+            if (t >= 1) old->deleteLater();
+        }, old);
+        fade->to(0, motion::QUICK);
+        slide->to(1, motion::MOVE);
+    } else {
+        delete case_;
+    }
+    case_ = new player::CaseAndDisc(*ui_, state_.playing, artSlot_);
+    case_->setSong(song);
+    if (animate) {
+        caseIn_->jump(0);
+        caseIn_->to(1, motion::MOVE);
+    } else {
+        caseIn_->jump(1);
+    }
 }
 
 void NowPlaying::showPosition() {
@@ -425,8 +463,10 @@ void NowPlaying::updatePolish() {
     const double artTop = PAD_TOP + BACK + ART_PAD;
     const double artH = std::max(0.0, blockTop - ART_PAD - artTop);
     place(artSlot_, colX, artTop, colW, artH);
-    const double side = std::max(0.0, std::min({artH, colW, ART_MAX}));
-    place(cover_, (colW - side) / 2, (artH - side) / 2, side, side);
+    const double in = caseIn_->value();
+    case_->setOpacity(in);
+    case_->setPosition(QPointF((1 - in) * CASE_SLIDE * colW, 0));
+    case_->setSize(QSizeF(colW, artH));
 
     // The panel widens over the window as the lyrics expand; in Card it is a floating glass card until then.
     const double panelNow = panelW + (w - panelW) * spread;

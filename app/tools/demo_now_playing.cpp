@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The shell with the real queue drawer and Now Playing, a fake player holding 30 songs (the 15th playing) and covers
 // read from ~/.cache/apollo/covers, for GPU captures.
-// Usage: apollo-demo-now-playing [--capture FILE] [--queue] [--now-playing] [--lyrics] [--empty]
-//          [--style liquid|balanced|frosted]
-// --empty leaves the queue at its last song, to see "Nothing queued".
+// Usage: apollo-demo-now-playing [--capture FILE] [--queue] [--now-playing] [--lyrics] [--empty] [--spread]
+//          [--paused] [--filled] [--next-album MS] [--style liquid|balanced|frosted]
+// --empty leaves the queue at its last song, to see "Nothing queued". --spread picks the Spread layout, --filled
+// a window filling the screen, --next-album skips to the next album after MS, to catch the case swap.
 #include <QDir>
 #include <QGuiApplication>
 #include <QHash>
@@ -18,6 +19,7 @@
 #include "apollo/services/api/player_actions.hpp"
 #include "apollo/services/exec/executor.hpp"
 #include "apollo/ui/art/cover_loader.hpp"
+#include "apollo/ui/player/now_playing_layout.hpp"
 #include "apollo/ui/scene/image.hpp"
 #include "apollo/ui/shell/app_shell.hpp"
 #include "apollo/ui/theme/glass_prefs.hpp"
@@ -95,7 +97,8 @@ std::vector<Song> thirtySongs() {
     std::vector<Song> songs;
     for (int i = 0; i < 30; ++i) {
         Song song{.id = "s" + std::to_string(i), .title = titles[i], .artist = artists[i % 6],
-                  .album = std::string("Album ") + char('A' + i / 3), .durationSec = 150 + (i * 37) % 180};
+                  .album = std::string("Album ") + char('A' + i / 3), .albumId = std::string("a") + char('A' + i / 3),
+                  .durationSec = 150 + (i * 37) % 180};
         // Three songs per album, so neighbours share a cover as on a real album.
         if (!files.isEmpty()) song.coverArt = dir.filePath(files[(i / 3 * 7) % files.size()]).toStdString();
         songs.push_back(song);
@@ -126,7 +129,7 @@ int main(int argc, char** argv) {
     FakePlayer player;
     player.s.queue = thirtySongs();
     player.s.index = has("--empty") ? 29 : 15;
-    player.s.playing = true;
+    player.s.playing = !has("--paused");
     player.s.positionMs = 74'000;
     player.s.durationMs = player.s.queue[static_cast<std::size_t>(player.s.index)].durationSec.value_or(0) * 1000LL;
     player.s.mixSeed = "Halcyon";
@@ -166,6 +169,11 @@ int main(int argc, char** argv) {
     if (has("--queue")) shell.setQueueOpen(true);
     if (has("--now-playing")) shell.setNowPlaying(true);
     if (has("--lyrics")) shell.setLyrics(true, false);
+    if (has("--spread")) shell.setNowPlayingLayout(NowPlayingLayout::Spread);
+    if (has("--filled")) shell.setWindowFilled(true);
+    if (const QString at = value("--next-album"); !at.isEmpty()) {
+        QTimer::singleShot(at.toInt(), &player, [&player] { player.jumpTo((player.s.index / 3 + 1) * 3); });
+    }
 
     window.show();
     size();

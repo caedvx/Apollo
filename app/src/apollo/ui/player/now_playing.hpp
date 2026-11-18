@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <QPointer>
 #include <QQuickItem>
 #include <QTimer>
 #include <array>
@@ -22,7 +23,6 @@ namespace apollo::ui {
 
 class AmbientCover;
 class Backdrop;
-class CoverImage;
 class Glass;
 class IconButton;
 class PillButton;
@@ -35,20 +35,19 @@ class RoundedRect;
 class Tween;
 
 namespace player {
+class CaseAndDisc;
 class RatingStars;
-}
+}  // namespace player
 namespace lyrics {
 class LyricsFeed;
 class LyricsView;
 }  // namespace lyrics
 
 /// The Now Playing screen (port of player/Player NowPlaying): the playing cover glowing behind everything, a back
-/// button, the big art, and the title, artist · album, heart and stars, seek bar, volume, transport, Mix this and the
+/// button, the shut case with its disc spinning beside it, and the title, artist · album, heart and stars, seek bar, volume, transport, Mix this and the
 /// audio-path badge, on one glass card (Card) or straight on the art (Spread). On the right the side panel shows Up
-/// next or the Focus lyrics; expanded, the lyrics spread over the whole window while the rest fades away. Its glass
+/// next (on a glass panel in Card, as glass tiles in Spread) or the Focus lyrics; expanded, the lyrics spread over the whole window while the rest fades away. Its glass
 /// bends its own art, not the dimmer library backdrop. Follows PlayerActions::stateChanged.
-///
-/// The art area is artSlot(): the 3D case and disc go there; until then it holds the cover.
 class NowPlaying : public QQuickItem {
     Q_OBJECT
 
@@ -72,8 +71,12 @@ public:
 
     QueuePanel* queue() const { return queue_; }
     lyrics::LyricsView* lyricsView() const { return lyricsView_; }
-    /// The box the case and disc fill, between the back button and the controls. Children are kept centred by them.
+    /// The box the case and disc fill, between the back button and the controls.
     QQuickItem* artSlot() const { return artSlot_; }
+    /// The case and disc showing the current song; a new album slides a new one in.
+    player::CaseAndDisc* caseAndDisc() const { return case_; }
+    /// The one sliding out after an album change, until it is gone.
+    player::CaseAndDisc* leavingCase() const;
 
 signals:
     /// The back button: return to the library.
@@ -96,6 +99,7 @@ private:
     void showPosition();
     void updateLyricsActive();
     void finishExpand();
+    void showCase(const Song* song);
     /// Lays out the title and controls in the column `x`..`x + width`; returns the top of the block.
     double layoutCard(double x, double width, double bottom);
     double layoutSpread(double x, double width, double bottom);
@@ -118,7 +122,12 @@ private:
     QQuickItem* column_;
     IconButton* back_;
     QQuickItem* artSlot_;
-    CoverImage* cover_;
+    // A new album fades and slides the new case in from the right while the old one leaves to the left (the old app's
+    // AnimatedContent keyed on the album).
+    player::CaseAndDisc* case_ = nullptr;
+    QPointer<player::CaseAndDisc> leaving_;
+    QString caseKey_;
+    Tween* caseIn_;
 
     Glass* card_;
     /// The title and controls: on the card in Card, on the art in Spread.

@@ -1,4 +1,4 @@
-# C++ notes: queue and Now Playing (app/src/apollo/ui/player/queue_panel.*, now_playing.*)
+# C++ notes: queue and Now Playing (app/src/apollo/ui/player/queue_panel.*, now_playing*.*)
 
 - **Pure rules apart from items, again.** `queue::remaining`, `subtitle`, `firstUpcoming` and `upcomingCount` take
   a `PlayerState` and return plain values, so the test checks the old app's rounding (`(secs + 59) / 60`, never below 0)
@@ -24,3 +24,14 @@
   it skips the macro (and moc); it still inherits `Pressable::clicked`.
 - **Interpolating a rectangle.** The tab pill's position and width are `a + (b - a) * t`, driven by one `Tween`
   from 0 to 1; every frame just calls `polish()`.
+- **Two layouts, one item.** Card puts the title and controls on a glass card and Up next on a floating glass panel;
+  Spread puts them straight on the art and turns the queue into tiles (`QueuePanel::setTiles`, the old app's
+  `tiles = !card`). Settings changes the layout live through `setLayout`; nothing is rebuilt, only re-laid out.
+- **The art slot is the CD world.** `player::CaseAndDisc` puts a `cd::JewelCase` (turned 14°) over a `cd::Disc` slid
+  55 % out to its right; the sizes come from `caseAndDiscLayout`, a pure function the test checks against the old app's
+  numbers. The disc owns a `cd::DiscSpin` built with the current `playing`, so a disc shown mid-song is already at speed.
+- **Keyed swaps (AnimatedContent by hand).** `caseKey` is the album id (or song id). Same key: the case just takes the
+  new song. New key: the old item becomes `leaving_` with its own two `Tween`s (fade over QUICK, slide over MOVE) and
+  `deleteLater()`s itself at the end; the new one fades and slides in. `QPointer` makes "already gone" a null check.
+- **Gaps in a virtual list.** Tiles are 8 px apart: `QueueList` overrides the three `VirtualView` hooks with a stride
+  of row height + gap, and no gap after the last row. Each row creates its `Glass` only the first time it's a tile.
