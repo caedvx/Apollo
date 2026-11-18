@@ -22,7 +22,7 @@ const Lyrics ENGLISH{true,
 
 const Lyrics HAND_TAGGED{true, {LyricLine{1000, "Hello", std::vector<Word>{{1000, 1500, "Hello"}}}}};
 
-/// Every token gets 100 ms and the same score, as the the old app tests did.
+/// Every token gets 100 ms and the same score.
 AlignOutput aligned(float score, const Lyrics& source) {
     AlignOutput out;
     out.lyrics.synced = source.synced;
@@ -131,7 +131,7 @@ TEST_CASE("the gate: low scores are rejected, good ones ready", "[aligner][job]"
 }
 
 TEST_CASE("a high mean with few good words is rejected", "[aligner][job]") {
-    const Lyrics five{false, {LyricLine{std::nullopt, "one two three four five", std::nullopt}}};
+    const Lyrics five{false, {LyricLine{std::nullopt, "you and the night is", std::nullopt}}};
     Fixture f(five);
     f.aligner.answer = [&](const Lyrics&) { return AlignOutput{five, {1.0f, 0.0f, 0.0f, 0.0f, 0.0f}}; };
     REQUIRE(f.job.run(adele()).status == AlignStatus::Rejected);
