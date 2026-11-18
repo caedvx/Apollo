@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 area=$1; shift
-deps=${APOLLO_DEPS:-/home/caedvx/Projects/Coding/CAEDVX/Apollo/build/dev/_deps}
+deps=${APOLLO_DEPS:-$(git rev-parse --path-format=absolute --git-common-dir)/../build/dev/_deps}
 dir=build/area-$area
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/apollo-build.lock"
 flock 9

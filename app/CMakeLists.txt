@@ -43,10 +43,9 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/icons/apollo.svg)
 else()
   set(apollo_icon ${apollo_packaging}/apollo.svg)
 endif()
-install(PROGRAMS $<TARGET_FILE:apollo> DESTINATION ${CMAKE_INSTALL_BINDIR} RENAME ${APOLLO_INSTALL_NAME})
-install(FILES ${apollo_packaging}/${APOLLO_INSTALL_NAME}.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-install(FILES ${apollo_icon} DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
-  RENAME ${APOLLO_INSTALL_NAME}.svg)
+install(PROGRAMS $<TARGET_FILE:apollo> DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES ${apollo_packaging}/apollo.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES ${apollo_icon} DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 
 # Logic tests for the UI layer (layout maths, springs, navigation); visual checks use scripts/gpu-capture.sh.
 file(GLOB ui_tests CONFIGURE_DEPENDS tests/*.cpp)

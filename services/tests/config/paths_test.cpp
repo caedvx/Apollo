@@ -41,8 +41,6 @@ TEST_CASE("XDG dirs win when set", "[paths]") {
     EnvOverride cache("XDG_CACHE_HOME", "/x/cache");
     REQUIRE(configDir() == "/x/config/apollo");
     REQUIRE(cacheDir() == "/x/cache/apollo");
-    REQUIRE(legacyConfigDir() == "/x/config/apollo");
-    REQUIRE(legacyCacheDir() == "/h/.cache/apollo");
 }
 
 TEST_CASE("blank XDG dirs fall back to HOME", "[paths]") {
@@ -51,8 +49,6 @@ TEST_CASE("blank XDG dirs fall back to HOME", "[paths]") {
     EnvOverride cache("XDG_CACHE_HOME", "");
     REQUIRE(currentDirs().config == "/h/.config/apollo");
     REQUIRE(currentDirs().cache == "/h/.cache/apollo");
-    REQUIRE(legacyDirs().config == "/h/.config/apollo");
-    REQUIRE(legacyDirs().cache == "/h/.cache/apollo");
 }
 
 TEST_CASE("unset HOME falls back to the user database", "[paths]") {
@@ -63,6 +59,6 @@ TEST_CASE("unset HOME falls back to the user database", "[paths]") {
     REQUIRE(user);
     const std::filesystem::path userHome = user->pw_dir;
     REQUIRE(configDir() == userHome / ".config" / "apollo");
-    REQUIRE(legacyCacheDir() == userHome / ".cache" / "apollo");
+    REQUIRE(cacheDir() == userHome / ".cache" / "apollo");
     REQUIRE(configDir().is_absolute());
 }

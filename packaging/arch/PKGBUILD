@@ -1,34 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Apollo, the C++ build. Build with scripts/package.sh; installing is the owner's call (docs/packaging.md).
+# Apollo. Build with scripts/package.sh; installing is the owner's call (docs/packaging.md).
 #
-# APOLLO_VARIANT picks the package:
-#   side    (default) apollo: binary apollo, "Apollo (C++)", installs next to the old package
-#   switch  apollo: binary apollo, replaces the old package and apollo (switch-over only)
 # APOLLO_SRC is the git checkout to build from (default: the repo holding this file).
 # APOLLO_JOBS caps build parallelism (default 4; the machine is short on memory).
 
-_variant=${APOLLO_VARIANT:-side}
 _src=${APOLLO_SRC:-$(realpath "$startdir/../..")}
 
-case $_variant in
-  side)
-    pkgname=apollo
-    _preset=release
-    pkgdesc="Apollo music player for Navidrome (C++ build, side by side with the old package)"
-    ;;
-  switch)
-    pkgname=apollo
-    _preset=release-switch
-    pkgdesc="Apollo music player for Navidrome"
-    conflicts=(the old package apollo)
-    replaces=(the old package apollo)
-    ;;
-  *)
-    echo "APOLLO_VARIANT must be side or switch, not '$_variant'" >&2
-    exit 1
-    ;;
-esac
-
+pkgname=apollo
+pkgdesc="Apollo music player for Navidrome"
 pkgver=0.1.0
 pkgrel=1
 arch=(x86_64)
@@ -57,16 +36,16 @@ pkgver() {
 
 build() {
   cd apollo
-  cmake --preset "$_preset"
-  cmake --build --preset "$_preset" -j "${APOLLO_JOBS:-4}"
+  cmake --preset release
+  cmake --build --preset release -j "${APOLLO_JOBS:-4}"
 }
 
 check() {
   cd apollo
-  QT_QPA_PLATFORM=offscreen ctest --preset "$_preset" -j "${APOLLO_JOBS:-4}"
+  QT_QPA_PLATFORM=offscreen ctest --preset release -j "${APOLLO_JOBS:-4}"
 }
 
 package() {
   cd apollo
-  DESTDIR="$pkgdir" cmake --install "build/$_preset"
+  DESTDIR="$pkgdir" cmake --install build/release
 }

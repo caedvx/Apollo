@@ -7,17 +7,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# Packaging. During parity the C++ build installs as apollo so it sits next to the the old app
-# the old package package; at switch-over it takes the plain apollo names (docs/packaging.md).
+# Packaging (docs/packaging.md).
 include(GNUInstallDirs)
-option(APOLLO_SIDE_BY_SIDE "Install as apollo, next to the the old app the old package package" ON)
-if(APOLLO_SIDE_BY_SIDE)
-  set(APOLLO_INSTALL_NAME apollo)
-else()
-  set(APOLLO_INSTALL_NAME apollo)
-endif()
 install(FILES LICENSE THIRD_PARTY.md app/fonts/OFL.txt
-  DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${APOLLO_INSTALL_NAME})
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/apollo)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   add_compile_options(-Wall -Wextra -Wpedantic -Werror -Wno-missing-field-initializers)
